@@ -9,9 +9,11 @@
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "test": "vitest run",
+    "test:db": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.db.config.ts",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm run lint && npm run types:fresh && npm run build",
     "types:fresh": "node scripts/types-fresh.mjs",
+    "db:push": "node --env-file=.env.local scripts/db-push.mjs",
     "types:gen": "node --env-file=.env.local scripts/gen-types.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },

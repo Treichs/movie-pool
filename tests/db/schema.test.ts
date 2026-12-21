@@ -1,0 +1,257 @@
+import { beforeAll, expect, test } from "vitest";
+
+import type { SupabaseClient } from "@/lib/supabase";
+
+import {
+  admin,
+  anon,
+  createPlayer,
+  createUser,
+  ok,
+  resetDb,
+  signIn,
+  type TestPlayer,
+} from "./helpers";
+
+const TABLES = [
+  "players",
+  "seasons",
+  "season_payouts",
+  "season_dues",
+  "weeks",
+  "films",
+  "bids",
+  "email_log",
+] as const;
+
+const HOUR = 3_600_000;
+const fromNow = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+
+const season = {
+  name: "Test season",
+  starts_on: "2027-03-05",
+  week_count: 2,
+  previews_counted: true,
+  buy_in: 50,
+  best_prize: 10,
+  dessert_penalty: 10,
+};
+
+let commissioner: TestPlayer;
+let bidder: TestPlayer;
+let commissionerClient: SupabaseClient;
+let bidderClient: SupabaseClient;
+let rivalClient: SupabaseClient;
+let outsiderClient: SupabaseClient;
+let seasonId: string;
+let weekId: string;
+let filmId: string;
+
+beforeAll(async () => {
+  await resetDb();
+
+  commissioner = await createPlayer("Commissioner", { isCommissioner: true });
+  bidder = await createPlayer("Bidder");
+  const rival = await createPlayer("Rival");
+  commissionerClient = await signIn(commissioner);
+  bidderClient = await signIn(bidder);
+  rivalClient = await signIn(rival);
+  outsiderClient = await signIn(await createUser());
+
+  seasonId = ok(await admin.from("seasons").insert(season).select("id").single()).id;
+  weekId = ok(
+    await admin
+      .from("weeks")
+      .insert({
+        season_id: seasonId,
+        number: 1,
+        weekend_of: "2027-03-05",
+        opens_at: fromNow(-2),
+        closes_at: fromNow(2),
+      })
+      .select("id")
+      .single()
+  ).id;
+  filmId = ok(
+    await admin
+      .from("films")
+      .insert({ season_id: seasonId, week_id: weekId, tmdb_id: 1, title: "Backrooms" })
+      .select("id")
+      .single()
+  ).id;
+  ok(
+    await admin
+      .from("bids")
+      .insert({ week_id: weekId, film_id: filmId, player_id: bidder.id, amount: 11 })
+      .select()
+  );
+  ok(
+    await admin
+      .from("season_payouts")
+      .insert({ season_id: seasonId, place: 1, amount: 100 })
+      .select()
+  );
+  ok(
+    await admin
+      .from("season_dues")
+      .insert({ season_id: seasonId, player_id: bidder.id })
+      .select()
+  );
+  ok(
+    await admin
+      .from("email_log")
+      .insert({ week_id: weekId, kind: "opens", player_id: bidder.id })
+      .select()
+  );
+});
+
+test("a second open season is refused", async () => {
+  const { error } = await admin.from("seasons").insert(season);
+  expect(error).toMatchObject({
+    code: "23505",
+    message: expect.stringContaining("seasons_one_open"),
+  });
+});
+
+test("overlapping week windows are refused, back-to-back ones are not", async () => {
+  const { closes_at } = ok(
+    await admin.from("weeks").select("closes_at").eq("id", weekId).single()
+  );
+  const second = { season_id: seasonId, number: 2, weekend_of: "2027-03-12" };
+
+  const overlap = await admin
+    .from("weeks")
+    .insert({ ...second, opens_at: fromNow(1), closes_at: fromNow(3) });
+  expect(overlap.error?.code).toBe("23P01");
+
+  const touching = await admin
+    .from("weeks")
+    .insert({ ...second, opens_at: closes_at, closes_at: fromNow(3) });
+  expect(touching.error).toBeNull();
+});
+
+test("a second commissioner is refused", async () => {
+  const { error } = await admin
+    .from("players")
+    .update({ is_commissioner: true })
+    .eq("id", bidder.id);
+  expect(error).toMatchObject({
+    code: "23505",
+    message: expect.stringContaining("players_one_commissioner"),
+  });
+});
+
+test("a film's season and a bid's week must match their parents", async () => {
+  const { id: otherSeasonId } = ok(
+    await admin
+      .from("seasons")
+      .insert({ ...season, ended_at: fromNow(-1) })
+      .select("id")
+      .single()
+  );
+  const film = await admin
+    .from("films")
+    .insert({ season_id: otherSeasonId, week_id: weekId, tmdb_id: 2, title: "Stray" });
+  expect(film.error?.code).toBe("23503");
+
+  const { id: otherWeekId } = ok(
+    await admin
+      .from("weeks")
+      .insert({
+        season_id: otherSeasonId,
+        number: 1,
+        weekend_of: "2026-03-06",
+        opens_at: fromNow(-20),
+        closes_at: fromNow(-10),
+      })
+      .select("id")
+      .single()
+  );
+  const bid = await admin.from("bids").insert({
+    week_id: otherWeekId,
+    film_id: filmId,
+    player_id: commissioner.id,
+    amount: 5,
+  });
+  expect(bid.error?.code).toBe("23503");
+});
+
+test("a signed-in user with no players row reads nothing; a player reads all", async () => {
+  for (const table of TABLES) {
+    expect(ok(await outsiderClient.from(table).select()), table).toEqual([]);
+    expect((await anon().from(table).select()).error?.code, table).toBe("42501");
+    expect(ok(await bidderClient.from(table).select()), table).not.toEqual([]);
+  }
+});
+
+test("nobody signed in can change who the commissioner is", async () => {
+  for (const client of [bidderClient, commissionerClient]) {
+    const role = await client
+      .from("players")
+      .update({ is_commissioner: true })
+      .eq("id", bidder.id);
+    expect(role.error?.code).toBe("42501");
+
+    const login = await client
+      .from("players")
+      .update({ user_id: bidder.userId })
+      .eq("id", commissioner.id);
+    expect(login.error?.code).toBe("42501");
+  }
+});
+
+test("only the commissioner renames players and ticks dues", async () => {
+  const rename = (client: SupabaseClient, display_name: string) =>
+    client.from("players").update({ display_name }).eq("id", bidder.id).select();
+  const tick = (client: SupabaseClient) =>
+    client
+      .from("season_dues")
+      .upsert({ season_id: seasonId, player_id: bidder.id, paid: true })
+      .select();
+
+  expect(ok(await rename(bidderClient, "Sneaky"))).toEqual([]);
+  expect((await tick(bidderClient)).error?.code).toBe("42501");
+
+  expect(ok(await rename(commissionerClient, "Renamed"))).toHaveLength(1);
+  expect(ok(await tick(commissionerClient))).toMatchObject([{ paid: true }]);
+});
+
+test("players cannot write bids directly", async () => {
+  const { error } = await bidderClient
+    .from("bids")
+    .update({ amount: 0 })
+    .eq("film_id", filmId);
+  expect(error?.code).toBe("42501");
+});
+
+// Last: it closes the week.
+test("a bid is sealed until close, from the commissioner too", async () => {
+  const read = async (client: SupabaseClient) => ({
+    bids: ok(await client.from("bids").select("amount")),
+    count: (await client.from("bids").select("*", { count: "exact", head: true })).count,
+    winners: ok(await client.from("film_winners").select("amount")),
+  });
+
+  for (const client of [rivalClient, commissionerClient]) {
+    expect(await read(client)).toEqual({ bids: [], count: 0, winners: [] });
+  }
+  expect(await read(bidderClient)).toEqual({
+    bids: [{ amount: 11 }],
+    count: 1,
+    winners: [],
+  });
+
+  ok(
+    await admin.from("weeks").update({ closes_at: fromNow(-1) }).eq("id", weekId).select()
+  );
+
+  for (const client of [rivalClient, commissionerClient, bidderClient]) {
+    expect(await read(client)).toEqual({
+      bids: [{ amount: 11 }],
+      count: 1,
+      winners: [{ amount: 11 }],
+    });
+  }
+  expect(await read(outsiderClient)).toEqual({ bids: [], count: 0, winners: [] });
+  expect((await anon().from("film_winners").select()).error?.code).toBe("42501");
+});
