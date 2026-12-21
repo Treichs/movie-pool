@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { createClient } from "@supabase/supabase-js";
+import { expect } from "vitest";
 
 import type { Database, SupabaseClient } from "@/lib/supabase";
 
@@ -35,8 +36,12 @@ export function ok<R extends { data: unknown; error: unknown }>({ data, error }:
   return data as NonNullable<Extract<R, { error: null }>["data"]>;
 }
 
-/** Deletes every app row, then the auth users these tests created. */
-export async function resetDb() {
+const HOUR = 3_600_000;
+export const fromNow = (hours: number) =>
+  new Date(Date.now() + hours * HOUR).toISOString();
+
+/** Deletes every season and everything under it. Players stay. */
+export async function resetSeasons() {
   const wipes = [
     () => admin.from("email_log").delete().not("week_id", "is", null),
     () => admin.from("bids").delete().not("id", "is", null),
@@ -45,12 +50,18 @@ export async function resetDb() {
     () => admin.from("season_dues").delete().not("season_id", "is", null),
     () => admin.from("season_payouts").delete().not("season_id", "is", null),
     () => admin.from("seasons").delete().not("id", "is", null),
-    () => admin.from("players").delete().not("id", "is", null),
   ];
   for (const wipe of wipes) {
     const { error } = await wipe();
     if (error) throw error;
   }
+}
+
+/** Deletes every app row, then the auth users these tests created. */
+export async function resetDb() {
+  await resetSeasons();
+  const { error } = await admin.from("players").delete().not("id", "is", null);
+  if (error) throw error;
 
   const { users } = ok(await admin.auth.admin.listUsers({ perPage: 1000 }));
   for (const user of users) {
@@ -102,4 +113,62 @@ export async function signIn({ email, password }: TestUser): Promise<SupabaseCli
   const client = anon();
   ok(await client.auth.signInWithPassword({ email, password }));
   return client;
+}
+
+/** A `create_season` payload that leaves every defaulted setting out. */
+export const SEASON = {
+  name: "Test season",
+  starts_on: "2027-03-05",
+  week_count: 3,
+  previews_counted: true,
+  buy_in: 50,
+  best_prize: 10,
+  dessert_penalty: 10,
+};
+
+/** Creates a season through `create_season`; week ids come back in order. */
+export async function startSeason(commissioner: SupabaseClient, settings = {}) {
+  const seasonId = ok(
+    await commissioner.rpc("create_season", { p: { ...SEASON, ...settings } })
+  );
+  const weeks = ok(
+    await admin.from("weeks").select("id").eq("season_id", seasonId).order("number")
+  );
+  return { seasonId, weekIds: weeks.map((week) => week.id) };
+}
+
+/** Moves a week's window past every rule, in hours from now. */
+export async function moveWeek(weekId: string, opens: number, closes: number) {
+  ok(
+    await admin
+      .from("weeks")
+      .update({ opens_at: fromNow(opens), closes_at: fromNow(closes) })
+      .eq("id", weekId)
+      .select()
+  );
+}
+
+let nextTmdbId = 1;
+
+export async function addFilm(commissioner: SupabaseClient, weekId: string, title: string) {
+  return ok(
+    await commissioner.rpc("add_film", {
+      week_id: weekId,
+      tmdb_id: nextTmdbId++,
+      title,
+      poster_path: null,
+      release_date: null,
+    })
+  );
+}
+
+/** The call must be refused with a sentence written for players. */
+export async function expectRefusal(
+  call: PromiseLike<{ error: unknown }>,
+  sentence: string
+) {
+  expect((await call).error).toMatchObject({
+    code: "P0001",
+    message: expect.stringContaining(sentence),
+  });
 }

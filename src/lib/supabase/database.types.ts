@@ -365,8 +365,35 @@ export type Database = {
       }
     }
     Functions: {
+      add_film: {
+        Args: {
+          poster_path: string
+          release_date: string
+          title: string
+          tmdb_id: number
+          week_id: string
+        }
+        Returns: string
+      }
+      create_season: { Args: { p: Json }; Returns: string }
       current_player_id: { Args: Record<PropertyKey, never>; Returns: string }
+      end_season: { Args: { season_id: string }; Returns: undefined }
       is_commissioner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      place_bids: { Args: { bids: Json; week_id: string }; Returns: undefined }
+      record_score: {
+        Args: { film_id: string; gross_m: number; tomatometer: number }
+        Returns: undefined
+      }
+      remaining_budget: {
+        Args: { player_id: string; season_id: string }
+        Returns: number
+      }
+      remove_film: { Args: { film_id: string }; Returns: undefined }
+      set_week_times: {
+        Args: { closes_at: string; opens_at: string; week_id: string }
+        Returns: undefined
+      }
+      transfer_commissioner: { Args: { player_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
@@ -500,4 +527,4 @@ export const Constants = {
   },
 } as const
 
-// @migrations-sha256 056a488d2b23eaef0034dd42ca5f2c278ab9732c0a53aa6f0acd30a73eba9b8e
+// @migrations-sha256 19ddd5abaaa652efc48e7845ace3a171049a1d802eec01c7787bf025c020af93
