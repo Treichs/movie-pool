@@ -45,3 +45,6 @@ next-env.d.ts
 
 # impeccable artifacts — critique snapshots and review screenshots
 .impeccable/
+
+# database dumps: real names, emails and bids
+/backups/
