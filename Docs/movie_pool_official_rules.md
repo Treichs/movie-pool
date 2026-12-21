@@ -156,6 +156,14 @@ Score = Opening Box Office (in $ millions) × Tomatometer (as a decimal)
 - **Tomatometer:** The Rotten Tomatoes critic score, converted to a decimal (e.g. 89% → 0.89).
 - **Every owner** of a film receives the **full score** — the score is not split among owners.
 **Example:** Backrooms opened to $81.4M with an 89% Tomatometer → 81.4 × 0.89 = **72.45 points**, awarded in full to each of its owners.
+
+> **Rule change — 2026-12-21. Previews count from Thursday at the earliest.**
+>
+> **What it was:** the commissioner chose whether previews counted, and also the weekday they started counting from, Monday through Thursday.
+>
+> **What it is now:** previews are a yes or no for the season, and Thursday is the earliest day that counts.
+>
+> **Why:** one fixed preview day keeps opening weekends comparable.
  
 ### 6.1 Score-Capture Timing
  
@@ -166,13 +174,13 @@ Because the Tomatometer changes over time, the score is locked in at a **fixed c
 - **No Tomatometer yet:** the film stays **pending**. It scores nothing yet, the standings mark it pending, and the commissioner captures and locks its score once a Tomatometer exists.
 - **Still pending when the season ends:** the film is treated as **removed** (§3). It scores for no one, and every winner is fully refunded.
 
-> **Rule change — 2026-12-21. A film with no Tomatometer is pending, and previews start no earlier than Thursday.**
+> **Rule change — 2026-12-21. A film with no Tomatometer is pending.**
 >
-> **What it was:** both numbers were recorded on Monday morning, with nothing said about a film that had no Tomatometer by then. The commissioner also chose the weekday previews started counting from, Monday through Thursday.
+> **What it was:** both numbers were recorded on Monday morning, with nothing said about a film that had no Tomatometer by then.
 >
-> **What it is now:** a film with no Tomatometer at Monday capture is pending until one exists, and is treated as removed if the season ends first. Previews are a yes or no for the season, and Thursday is the earliest day that counts.
+> **What it is now:** a film with no Tomatometer at Monday capture is pending until one exists, and is treated as removed if the season ends first.
 >
-> **Why:** a missing Tomatometer is not a zero. Scoring it as one would punish its owners for a number nobody had published, and leaving it unscored for good would keep money they could not get back. One fixed preview day keeps opening weekends comparable.
+> **Why:** a missing Tomatometer is not a zero. Scoring it as one would punish its owners for a number nobody had published, and leaving it unscored for good would keep money they could not get back.
 ---
  
 ## 7. Winning the Season

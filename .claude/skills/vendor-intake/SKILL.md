@@ -17,7 +17,9 @@ npx shadcn add <item> --view <path>      # a new file's contents, writes nothing
 ```
 
 - **Decline an overwrite you did not intend.** An item can bring its own copy of
-  a component that is already here.
+  a component that is already here. A `cn` import line as the only difference is
+  expected noise.
+- **After an add, check the `cn` import** is `@/lib/utils`, like its siblings.
 - **No new npm dependency without a reason.** If an item needs one, that is a
   decision for Chris.
 - **Check the engine.** This repo is `@base-ui/react`. A file importing

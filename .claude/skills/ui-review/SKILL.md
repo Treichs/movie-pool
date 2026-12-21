@@ -46,8 +46,8 @@ Run artifacts land in `.playwright-mcp/`: gitignored, delete what you generate.
    an accessible name. Nothing automated checks this.
 6. **Phone defects:** the page body must never pan sideways (`scrollWidth >
    clientWidth` on `documentElement`), though a table inside its own scroll area
-   may. Also touch targets under 44px, controls that only had a hover state, and
-   text that overflows rather than wraps.
+   may. Also controls too small or too close together to tap reliably, controls
+   that only had a hover state, and text that overflows rather than wraps.
 7. **Interact if the change is behavioural.** Re-snapshot before every click and
    verify the *effect*: an attribute, the text, the URL. Never trust the click.
 8. **Repeat at 1440x900.**

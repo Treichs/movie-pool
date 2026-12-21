@@ -26,8 +26,10 @@ question is not answered there, surface it — do not invent an answer.
 - **The clock decides open and closed.** A week stores two timestamps and every
   check compares them with the time now. Never store a status, and never make a
   scheduled job responsible for opening or closing.
-- **Money and standings are derived, never stored.** `src/lib/game` computes them
-  from the bids and scores. Removing a film only flags it; that is the refund.
+- **Winners, money and standings are derived, never stored.** The database decides
+  winners and remaining budget; `src/lib/game` computes points, awards and
+  payouts from them. Never add a second calculation of either. Removing a film
+  only flags it; that is the refund.
 
 ## Secrecy
 
@@ -39,13 +41,14 @@ exist. A count, an error or a loading state that hints at one is a defect.
   count and row metadata such as `xmax` still show that a bid exists.
 - **Select is granted by column.** A new column or table needs its own column
   grant. A table-wide grant brings the leak back.
-- **A new function is callable by everyone** until execute is revoked from
-  `public` and `anon`. Revoke it, then grant it to `authenticated`.
+- **A new function is callable by everyone** until execute is revoked. Revoke it
+  from `public`, `anon` and `authenticated`, then grant it to the one role that
+  calls it.
 
 ## Reads and writes
 
-- **Every page composer and every server action calls `requirePlayer()` or
-  `requireCommissioner()` itself**, before it reads or writes. The proxy lets
+- **Every page composer and every server action, sign-in aside, calls
+  `requirePlayer()` or `requireCommissioner()` itself**, before it reads or writes. The proxy lets
   server actions through, so it protects none of them.
 - **A write of several steps is a SQL function**, so it happens whole or not at
   all. A simple save is a server action under RLS.
