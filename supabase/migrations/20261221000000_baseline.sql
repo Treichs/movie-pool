@@ -1,5 +1,4 @@
 create extension if not exists citext with schema extensions;
-create extension if not exists btree_gist with schema extensions;
 
 -- Tables
 
@@ -85,6 +84,8 @@ create table public.films (
 );
 
 create index films_season_id_week_id_idx on public.films (season_id, week_id);
+create unique index films_once_per_season
+  on public.films (season_id, tmdb_id) where removed_at is null;
 
 create table public.bids (
   id uuid primary key default gen_random_uuid(),

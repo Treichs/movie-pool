@@ -1,12 +1,7 @@
 // GENERATED FILE — do not edit. Regenerate with `npm run types:gen`.
 //
-// The schema this project's client is bound to (ADR-416 gate 1 rule 1). Import
-// it through @/lib/supabase, never from here directly: that module is
-// where RPC argument nullability is corrected, and it explains why.
-//
+// Import it through @/lib/supabase, which corrects RPC argument nullability.
 // The trailing stamp fingerprints supabase/migrations/ at generation time.
-// scripts/governance/check-db-types.mjs recomputes it, so a migration added
-// without regenerating fails the build instead of rotting quietly.
 export type Json =
   | string
   | number
@@ -505,4 +500,4 @@ export const Constants = {
   },
 } as const
 
-// @migrations-sha256 9e33bc47c17fc4bc3708dca8514b3316a5fc291b67ccf7b526b5b25acf13a0b5
+// @migrations-sha256 056a488d2b23eaef0034dd42ca5f2c278ab9732c0a53aa6f0acd30a73eba9b8e

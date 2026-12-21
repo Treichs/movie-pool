@@ -211,17 +211,62 @@ test("only the commissioner renames players and ticks dues", async () => {
 
   expect(ok(await rename(bidderClient, "Sneaky"))).toEqual([]);
   expect((await tick(bidderClient)).error?.code).toBe("42501");
+  const plainUpdate = await bidderClient
+    .from("season_dues")
+    .update({ paid: true })
+    .eq("player_id", bidder.id)
+    .select();
+  expect(ok(plainUpdate)).toEqual([]);
 
   expect(ok(await rename(commissionerClient, "Renamed"))).toHaveLength(1);
   expect(ok(await tick(commissionerClient))).toMatchObject([{ paid: true }]);
 });
 
-test("players cannot write bids directly", async () => {
-  const { error } = await bidderClient
-    .from("bids")
-    .update({ amount: 0 })
-    .eq("film_id", filmId);
-  expect(error?.code).toBe("42501");
+test("nobody signed in can write bids, weeks, films or seasons directly", async () => {
+  for (const client of [bidderClient, commissionerClient]) {
+    const bid = { week_id: weekId, film_id: filmId, player_id: commissioner.id, amount: 1 };
+    const writes = {
+      "insert bid": client.from("bids").insert(bid),
+      "update bid": client.from("bids").update({ amount: 0 }).eq("film_id", filmId),
+      "delete bid": client.from("bids").delete().eq("film_id", filmId),
+      "insert week": client.from("weeks").insert({
+        season_id: seasonId,
+        number: 9,
+        weekend_of: "2027-05-07",
+        opens_at: fromNow(100),
+        closes_at: fromNow(101),
+      }),
+      "update week": client
+        .from("weeks")
+        .update({ closes_at: fromNow(-1) })
+        .eq("id", weekId),
+      "delete week": client.from("weeks").delete().eq("id", weekId),
+      "insert film": client
+        .from("films")
+        .insert({ season_id: seasonId, week_id: weekId, tmdb_id: 9, title: "Direct" }),
+      "update film": client.from("films").update({ gross_m: 1 }).eq("id", filmId),
+      "delete film": client.from("films").delete().eq("id", filmId),
+      "insert season": client.from("seasons").insert({ ...season, ended_at: fromNow(0) }),
+      "update season": client.from("seasons").update({ tiers: 9 }).eq("id", seasonId),
+      "delete season": client.from("seasons").delete().eq("id", seasonId),
+    };
+    for (const [name, write] of Object.entries(writes)) {
+      expect((await write).error?.code, name).toBe("42501");
+    }
+  }
+});
+
+test("a film is in a season once, unless it was removed", async () => {
+  const again = { season_id: seasonId, week_id: weekId, tmdb_id: 7, title: "Twice" };
+  const { id } = ok(await admin.from("films").insert(again).select("id").single());
+
+  expect((await admin.from("films").insert(again)).error).toMatchObject({
+    code: "23505",
+    message: expect.stringContaining("films_once_per_season"),
+  });
+
+  ok(await admin.from("films").update({ removed_at: fromNow(0) }).eq("id", id).select());
+  expect((await admin.from("films").insert(again)).error).toBeNull();
 });
 
 // Last: it closes the week.
