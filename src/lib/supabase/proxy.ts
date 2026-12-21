@@ -7,7 +7,8 @@ import type { Database } from "./types";
 
 // Refreshes the auth cookies on every request and writes them onto both the
 // forwarded request and the response, so Server Components see a live session
-// without being able to set cookies themselves.
+// without being able to set cookies themselves. A caller that answers with a
+// different response must carry its cookies over.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -19,7 +20,7 @@ export async function updateSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
@@ -27,14 +28,18 @@ export async function updateSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           );
+          // Keeps a CDN from caching one player's session for another.
+          Object.entries(headers).forEach(([name, value]) =>
+            response.headers.set(name, value)
+          );
         },
       },
     }
   );
 
-  // getUser() validates the token with Supabase; getSession() would trust the
-  // cookie unverified. It must run before the response is returned.
-  await supabase.auth.getUser();
+  // getClaims() verifies the token's signature and refreshes an expired one;
+  // getSession() would trust the cookie unverified.
+  const { data } = await supabase.auth.getClaims();
 
-  return response;
+  return { response, signedIn: data !== null };
 }
