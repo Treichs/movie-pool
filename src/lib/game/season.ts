@@ -1,6 +1,6 @@
 import { awards } from "./awards";
 import { payouts } from "./payouts";
-import { filmScore, round4 } from "./score";
+import { filmScore, pointsPerDollar, round4 } from "./score";
 import { seasonStandings, weeklyStats } from "./stats";
 import type { AwardHit, Payout, Standing, WeekStat, WinRow } from "./types";
 import { onSlate, weekState } from "./week";
@@ -167,7 +167,10 @@ export function seasonResults(data: SeasonData, now: Date): SeasonView {
     standings: standings.map((standing) => ({
       ...standing,
       name: names.get(standing.playerId)!,
-      moneyLeft: season.bankroll - standing.spent,
+      // As it stood after the last closed week.
+      moneyLeft:
+        stats.findLast((stat) => stat.playerId === standing.playerId)?.moneyLeft ??
+        season.bankroll,
       pending: wins.filter((win) => win.playerId === standing.playerId && win.score === null)
         .length,
     })),
@@ -181,17 +184,21 @@ export function seasonResults(data: SeasonData, now: Date): SeasonView {
 
 export type Totals = Pick<
   WeekStat,
-  "points" | "filmsWon" | "bid" | "spent" | "scoredSpent"
+  "points" | "filmsWon" | "bid" | "spent" | "scoredSpent" | "pointsPerDollar"
 >;
 
 export function addUp(rows: Totals[]): Totals {
-  const sum = (key: keyof Totals) => rows.reduce((total, row) => total + row[key], 0);
+  const sum = (key: Exclude<keyof Totals, "pointsPerDollar">) =>
+    rows.reduce((total, row) => total + row[key], 0);
+  const points = round4(sum("points"));
+  const scoredSpent = sum("scoredSpent");
   return {
-    points: round4(sum("points")),
+    points,
     filmsWon: sum("filmsWon"),
     bid: sum("bid"),
     spent: sum("spent"),
-    scoredSpent: sum("scoredSpent"),
+    scoredSpent,
+    pointsPerDollar: pointsPerDollar(points, scoredSpent),
   };
 }
 

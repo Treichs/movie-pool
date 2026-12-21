@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { SeasonResults } from "./_components/season-results";
+import { SeasonResults } from "@/components/season-results";
 import {
   Empty,
   EmptyDescription,
@@ -31,5 +31,5 @@ export default async function StandingsPage() {
       </>
     );
   }
-  return <SeasonResults title="Standings" view={view} playerId={session.player.id} />;
+  return <SeasonResults view={view} playerId={session.player.id} from="standings" />;
 }

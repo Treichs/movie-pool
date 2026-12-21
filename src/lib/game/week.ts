@@ -26,6 +26,18 @@ export function pickWeek<W extends SlateWeek>(weeks: W[], now: Date) {
   return empty ? { week: empty, next: null } : null;
 }
 
+/** The week asked for by id, or null; with no id, the one `pickWeek` picks. */
+export function chooseWeek<W extends SlateWeek>(
+  weeks: W[],
+  weekId: string | undefined,
+  now: Date
+) {
+  if (weekId === undefined) return pickWeek(weeks, now);
+  // An id from a URL may be in capitals, which the database reads as the same id.
+  const week = weeks.find(({ id }) => id === weekId.toLowerCase());
+  return week ? { week, next: null } : null;
+}
+
 /**
  * What `place_bids` holds back from a player's budget besides what they have
  * paid: their own `bids` in other weeks that have not closed. One exists when a

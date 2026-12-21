@@ -18,14 +18,17 @@ export function SignOutButton() {
       disabled={pending}
       focusableWhenDisabled
       onClick={() => {
-        clearDrafts();
         startTransition(async () => {
+          let failed = false;
           try {
             await signOut();
           } catch (error) {
-            // The redirect to /sign-in arrives as an error too.
+            // The redirect to /sign-in arrives as an error too, and means it worked.
             unstable_rethrow(error);
+            failed = true;
             toast.error("We couldn't sign you out. Check your connection, then try again.");
+          } finally {
+            if (!failed) clearDrafts();
           }
         });
       }}

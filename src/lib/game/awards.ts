@@ -1,5 +1,5 @@
 import { units4 } from "./score";
-import type { AwardHit, LeagueRecords, SeasonResult, WinRow } from "./types";
+import type { AwardHit, LeagueRecords, SeasonResult, Standing, WinRow } from "./types";
 
 // Every item that ties the best by `cmp` (positive = a is better than b).
 const ties = <T>(items: T[], cmp: (a: T, b: T) => number): T[] => {
@@ -21,6 +21,10 @@ export function awards(wins: WinRow[], minBid: number): { best: AwardHit[]; dess
     dessert: ties(q, (a, b) => ratioCmp(b, a)).map(hit),
   };
 }
+
+/** Everyone tied for 1st, unless nobody scored. */
+export const champions = <S extends Pick<Standing, "place" | "points">>(standings: S[]) =>
+  standings.filter((s) => s.place === 1 && s.points > 0);
 
 const withSeason = (seasons: SeasonResult[]) =>
   seasons.flatMap((s) => s.wins.map((w) => ({ w, seasonId: s.seasonId, minBid: s.minBid })));
@@ -47,12 +51,11 @@ export function leagueRecords(seasons: SeasonResult[]): LeagueRecords {
     })),
   );
 
-  const champions = new Map<string, number>();
-  for (const s of seasons) {
-    const top = s.standings.filter((st) => st.place === 1 && st.points > 0);
-    for (const st of top) champions.set(st.playerId, (champions.get(st.playerId) ?? 0) + 1);
+  const won = new Map<string, number>();
+  for (const { playerId } of seasons.flatMap((s) => champions(s.standings))) {
+    won.set(playerId, (won.get(playerId) ?? 0) + 1);
   }
-  const titles = [...champions].map(([playerId, count]) => ({ playerId, count }));
+  const titles = [...won].map(([playerId, count]) => ({ playerId, count }));
 
   return {
     highestSeasonTotal: record(

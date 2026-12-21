@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { heldElsewhere, onSlate, pickWeek, weekState } from "./week";
+import { chooseWeek, heldElsewhere, onSlate, pickWeek, weekState } from "./week";
 
 const at = (iso: string) => new Date(iso);
 type Film = { id: string; removed_at: string | null };
@@ -79,6 +79,24 @@ describe("pickWeek", () => {
 
   test("a season with no weeks has none to show", () => {
     expect(pickWeek([], at("2026-12-01T00:00:00Z"))).toBeNull();
+  });
+});
+
+describe("chooseWeek", () => {
+  const now = at("2026-12-22T00:00:00Z");
+  const weeks = [one, two, three];
+
+  test("the week asked for, whatever the case of its id", () => {
+    expect(chooseWeek(weeks, "week-1", now)).toEqual({ week: one, next: null });
+    expect(chooseWeek(weeks, "WEEK-1", now)).toEqual({ week: one, next: null });
+  });
+
+  test("null for a week that is not there, never another one", () => {
+    expect(chooseWeek(weeks, "week-9", now)).toBeNull();
+  });
+
+  test("the current week when none was asked for", () => {
+    expect(chooseWeek(weeks, undefined, now)?.week).toBe(three);
   });
 });
 

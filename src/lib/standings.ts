@@ -20,13 +20,13 @@ const SEASON = `id, name, bankroll, min_bid, best_prize, dessert_penalty, ended_
     films(id, title, removed_at, gross_m, tomatometer))` as const;
 
 /** The running season first, then ended ones, the latest first. */
-const seasonsInOrder = (supabase: SupabaseClient) =>
+export const seasonsInOrder = (supabase: SupabaseClient) =>
   supabase
     .from("seasons")
     .select(SEASON)
     .order("ended_at", { ascending: false, nullsFirst: true });
 
-async function getPlayers(supabase: SupabaseClient) {
+export async function getPlayers(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("players")
     .select("id, display_name, added_at")

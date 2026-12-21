@@ -70,7 +70,7 @@ export function FilmCard({
       {bids && (
         <CardContent>
           {bids.length ? (
-            <BidTable bids={bids} removed={removed} playerId={playerId} />
+            <BidTable title={film.title} bids={bids} removed={removed} playerId={playerId} />
           ) : (
             <p className="text-muted-foreground">Nobody bid on this film.</p>
           )}
@@ -93,16 +93,18 @@ function FilmFacts({ film, closed }: { film: WeekFilm; closed: boolean }) {
 }
 
 function BidTable({
+  title,
   bids,
   removed,
   playerId,
 }: {
+  title: string;
   bids: FilmBid[];
   removed: boolean;
   playerId: string;
 }) {
   return (
-    <Table>
+    <Table aria-label={`Bids on ${title}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Player</TableHead>
@@ -113,13 +115,16 @@ function BidTable({
       <TableBody>
         {bids.map((bid) => (
           <TableRow key={bid.playerId}>
-            <TableCell className="whitespace-normal wrap-anywhere">
+            <TableHead
+              scope="row"
+              className="h-auto p-2 font-normal whitespace-normal wrap-anywhere"
+            >
               <PlayerLink
                 id={bid.playerId}
                 name={bid.name}
                 you={bid.playerId === playerId}
               />
-            </TableCell>
+            </TableHead>
             <TableCell className="text-right tabular-nums">${bid.amount}</TableCell>
             <TableCell className="text-right">
               {removed ? "Refunded" : bid.won ? <Badge>Won</Badge> : "Lost"}

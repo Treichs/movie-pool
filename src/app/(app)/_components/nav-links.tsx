@@ -8,13 +8,14 @@ import { buttonVariants } from "@/components/ui/button";
 const ITEMS: { href: string; label: string; commissionerOnly?: boolean }[] = [
   { href: "/", label: "This week" },
   { href: "/standings", label: "Standings" },
+  { href: "/league", label: "League" },
 ];
 
 export function NavLinks({ isCommissioner }: { isCommissioner: boolean }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="-mx-2.5 flex sm:mx-0">
+    <nav aria-label="Main" className="-mx-2.5 flex">
       {ITEMS.filter((item) => isCommissioner || !item.commissionerOnly).map(
         ({ href, label }) => {
           const current = href === "/" ? pathname === "/" : pathname.startsWith(href);

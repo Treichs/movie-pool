@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { playerSeason, seasonResults, type SeasonData, type SeasonRow } from "./season";
+import { addUp, playerSeason, seasonResults, type SeasonData, type SeasonRow } from "./season";
 
 const NOW = new Date("2026-12-21T12:00:00Z");
 
@@ -93,6 +93,12 @@ describe("seasonResults", () => {
     expect(view.dessert.map((d) => d.money)).toEqual([5, 5]);
   });
 
+  test("a $0 bid costs nothing, wins nothing and changes nothing", () => {
+    const zero = { ...data, bids: [...data.bids, bid("w1", "backrooms", "c", 0, false)] };
+    expect(seasonResults(zero, NOW)).toEqual(view);
+    expect(row("c")).toMatchObject({ points: 0, spent: 0, moneyLeft: 100, efficiency: null });
+  });
+
   test("a week that never had a film did not open, so it is not a week played", () => {
     const empty = { ...season, weeks: [week(1, "03", [])] };
     expect(seasonResults({ ...data, season: empty, bids: [] }, NOW).weeks).toEqual([]);
@@ -118,7 +124,7 @@ describe("playerSeason", () => {
 
   test("season totals and one row per closed week", () => {
     const mine = playerSeason(view, "a")!;
-    expect(mine.totals).toEqual({ points: 72.446, filmsWon: 2, bid: 18, spent: 18, scoredSpent: 11 });
+    expect(mine.totals).toEqual({ points: 72.446, filmsWon: 2, bid: 18, spent: 18, scoredSpent: 11, pointsPerDollar: 72.446 / 11 });
     expect(mine.weeks.map((w) => [w.weekId, w.rank, w.moneyLeft, w.pending])).toEqual([
       ["w1", 1, 89, 0],
       ["w2", 1, 82, 1],
@@ -127,5 +133,34 @@ describe("playerSeason", () => {
 
   test("null for a player who was not in the season", () => {
     expect(playerSeason(view, "z")).toBeNull();
+  });
+});
+
+describe("addUp", () => {
+  test("league totals over two seasons: the ratio is of the sums, not a mean of ratios", () => {
+    const past: SeasonData = {
+      season: {
+        ...season,
+        id: "s0",
+        ended_at: "2026-11-20T00:00:00Z",
+        weeks: [week(1, "01", [film("old", 12.4, 75)])],
+      },
+      players: data.players,
+      bids: [bid("w1", "old", "a", 3, true)],
+    };
+    const totals = [data, past].map((one) => playerSeason(seasonResults(one, NOW), "a")!.totals);
+    // 72.446 + 9.3 on 11 + 3 scored dollars; the 7 on a pending film is only spent.
+    expect(addUp(totals)).toEqual({
+      points: 81.746,
+      filmsWon: 3,
+      bid: 21,
+      spent: 21,
+      scoredSpent: 14,
+      pointsPerDollar: 81.746 / 14,
+    });
+  });
+
+  test("nothing spent has no ratio", () => {
+    expect(addUp([]).pointsPerDollar).toBeNull();
   });
 });

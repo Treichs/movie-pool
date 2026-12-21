@@ -2,9 +2,9 @@ import "server-only";
 
 import { filmScore } from "@/lib/game/score";
 import {
+  chooseWeek,
   heldElsewhere,
   onSlate,
-  pickWeek,
   type WeekState,
   weekState,
 } from "@/lib/game/week";
@@ -81,8 +81,7 @@ export async function getWeekView(
   if (!found) return null;
 
   const { weeks, ...season } = found;
-  const asked = weeks.find((week) => week.id === weekId);
-  const picked = asked ? { week: asked, next: null } : pickWeek(weeks, now);
+  const picked = chooseWeek(weeks, weekId, now);
   if (!picked) return null;
   const { week, next } = picked;
   const state = weekState(week, now);

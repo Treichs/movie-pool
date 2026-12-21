@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { EfficiencyNote } from "@/components/efficiency-note";
 import { PlayerLink } from "@/components/player-link";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -26,15 +27,18 @@ import {
 import { formatDate, formatPoints, formatRatio } from "@/lib/format";
 import type { AwardHolder, SeasonView } from "@/lib/standings";
 
-/** A season's standings, awards and weeks. `playerId` is who is looking. */
+/**
+ * A season's standings, awards and weeks. `playerId` is who is looking. `from`
+ * is where a week's results lead back to, when that is not the season's page.
+ */
 export function SeasonResults({
-  title,
   view,
   playerId,
+  from,
 }: {
-  title: string;
   view: SeasonView;
   playerId: string;
+  from?: "standings";
 }) {
   const { season, weeks } = view;
   const ended = season.endedAt !== null;
@@ -43,7 +47,7 @@ export function SeasonResults({
     <>
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold">{title}</h1>
+          <h1 className="text-2xl font-semibold">Standings</h1>
           {ended && <Badge variant="secondary">Ended</Badge>}
         </div>
         <p className="text-sm wrap-anywhere text-muted-foreground">
@@ -57,9 +61,11 @@ export function SeasonResults({
       {weeks.length === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyTitle>No results yet</EmptyTitle>
+            <EmptyTitle>{ended ? "No results" : "No results yet"}</EmptyTitle>
             <EmptyDescription>
-              Standings show up here once the first week closes.
+              {ended
+                ? "This season ended before a week closed."
+                : "Standings show up here once the first week closes."}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -82,7 +88,7 @@ export function SeasonResults({
             ended={ended}
             playerId={playerId}
           />
-          <Weeks weeks={weeks} />
+          <Weeks weeks={weeks} from={from} />
         </>
       )}
     </>
@@ -92,7 +98,7 @@ export function SeasonResults({
 function StandingsTable({ view, playerId }: { view: SeasonView; playerId: string }) {
   return (
     <section className="flex flex-col gap-2">
-      <Table>
+      <Table aria-label="Standings">
         <TableHeader>
           <TableRow>
             <TableHead>Place</TableHead>
@@ -108,7 +114,10 @@ function StandingsTable({ view, playerId }: { view: SeasonView; playerId: string
           {view.standings.map((row) => (
             <TableRow key={row.playerId}>
               <TableCell>{row.place}</TableCell>
-              <TableCell className="min-w-32 whitespace-normal wrap-anywhere">
+              <TableHead
+                scope="row"
+                className="h-auto min-w-32 p-2 font-normal whitespace-normal wrap-anywhere"
+              >
                 <PlayerLink
                   id={row.playerId}
                   name={row.name}
@@ -119,7 +128,7 @@ function StandingsTable({ view, playerId }: { view: SeasonView; playerId: string
                     {row.pending} pending
                   </Badge>
                 )}
-              </TableCell>
+              </TableHead>
               <TableCell className="text-right font-medium">
                 {formatPoints(row.points)}
               </TableCell>
@@ -131,11 +140,7 @@ function StandingsTable({ view, playerId }: { view: SeasonView; playerId: string
           ))}
         </TableBody>
       </Table>
-      <p className="text-sm text-muted-foreground">
-        Efficiency is points per dollar spent on films that have a score.
-        {view.standings.some((row) => row.pending > 0) &&
-          " A pending film has no score yet: its cost is spent, and its points come later."}
-      </p>
+      <EfficiencyNote pending={view.standings.some((row) => row.pending > 0)} />
     </section>
   );
 }
@@ -203,7 +208,7 @@ function Award({
   );
 }
 
-function Weeks({ weeks }: { weeks: SeasonView["weeks"] }) {
+function Weeks({ weeks, from }: { weeks: SeasonView["weeks"]; from?: "standings" }) {
   return (
     <Card>
       <CardHeader>
@@ -217,7 +222,7 @@ function Weeks({ weeks }: { weeks: SeasonView["weeks"] }) {
           {weeks.toReversed().map((week) => (
             <li key={week.id}>
               <Link
-                href={`/standings/${week.id}`}
+                href={`/standings/${week.id}${from ? `?from=${from}` : ""}`}
                 className="-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-muted"
               >
                 <span className="font-medium underline decoration-muted-foreground/50 underline-offset-4">

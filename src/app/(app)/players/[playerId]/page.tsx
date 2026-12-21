@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { EfficiencyNote } from "@/components/efficiency-note";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -63,7 +64,8 @@ export default async function PlayerPage({
             {current?.weeks.length ? (
               <>
                 <Stats rows={seasonTotals(current)} />
-                <WeeklyStats weeks={current.weeks} />
+                {current.standing.pending > 0 && <EfficiencyNote pending />}
+                <WeeklyStats weeks={current.weeks} playerId={player.id} />
               </>
             ) : (
               <Empty>
@@ -103,10 +105,7 @@ const sharedTotals = (totals: Totals): Row[] => [
   ["Films won", totals.filmsWon],
   ["Bid", `$${totals.bid}`],
   ["Spent", `$${totals.spent}`],
-  [
-    "Points per dollar",
-    formatRatio(totals.scoredSpent > 0 ? totals.points / totals.scoredSpent : null),
-  ],
+  ["Points per dollar", formatRatio(totals.pointsPerDollar)],
 ];
 
 const seasonTotals = ({ standing, totals }: PlayerSeason): Row[] => [
@@ -130,11 +129,17 @@ function Stats({ rows }: { rows: Row[] }) {
   );
 }
 
-function WeeklyStats({ weeks }: { weeks: PlayerSeason["weeks"] }) {
+function WeeklyStats({
+  weeks,
+  playerId,
+}: {
+  weeks: PlayerSeason["weeks"];
+  playerId: string;
+}) {
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-medium">Week by week</h3>
-      <Table>
+      <Table aria-label="Week by week">
         <TableHeader>
           <TableRow>
             <TableHead>Week</TableHead>
@@ -150,9 +155,9 @@ function WeeklyStats({ weeks }: { weeks: PlayerSeason["weeks"] }) {
         <TableBody className="tabular-nums">
           {weeks.map((week) => (
             <TableRow key={week.weekId}>
-              <TableCell>
+              <TableHead scope="row" className="h-auto p-2 font-normal">
                 <Link
-                  href={`/standings/${week.weekId}`}
+                  href={`/standings/${week.weekId}?from=${playerId}`}
                   className="-my-2 inline-block py-2 underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                 >
                   Week {week.weekNumber}
@@ -162,7 +167,7 @@ function WeeklyStats({ weeks }: { weeks: PlayerSeason["weeks"] }) {
                     {week.pending} pending
                   </Badge>
                 )}
-              </TableCell>
+              </TableHead>
               <TableCell className="text-right font-medium">
                 {formatPoints(week.points)}
               </TableCell>
