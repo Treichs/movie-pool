@@ -1,9 +1,7 @@
 "use server";
 
-import { redirect } from "next/navigation";
-
 import { type ActionResult, fail, ok } from "@/lib/action-result";
-import { authMessage } from "@/lib/auth-message";
+import { authFailure, CHECK_ADDRESS } from "@/lib/auth-message";
 import { createClient } from "@/lib/supabase/server";
 
 const readEmail = (form: FormData) =>
@@ -13,7 +11,7 @@ const readEmail = (form: FormData) =>
 export async function requestCode(form: FormData): Promise<ActionResult<string>> {
   const email = readEmail(form);
   if (!/^\S+@\S+\.\S+$/.test(email)) {
-    return fail(authMessage({ code: "email_address_invalid" }), "email");
+    return fail(CHECK_ADDRESS, "email");
   }
 
   const supabase = await createClient();
@@ -21,13 +19,10 @@ export async function requestCode(form: FormData): Promise<ActionResult<string>>
     email,
     options: { shouldCreateUser: false },
   });
-  return error ? fail(authMessage(error), "email") : ok(email);
+  return error ? authFailure(error, "email") : ok(email);
 }
 
-export async function verifyCode(
-  _previous: ActionResult | null,
-  form: FormData
-): Promise<ActionResult> {
+export async function verifyCode(form: FormData): Promise<ActionResult> {
   const token = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(token)) {
     return fail("Enter the 6-digit code from the email.", "code");
@@ -39,6 +34,5 @@ export async function verifyCode(
     token,
     type: "email",
   });
-  if (error) return fail(authMessage(error), "code");
-  redirect("/");
+  return error ? authFailure(error, "code") : ok(undefined);
 }

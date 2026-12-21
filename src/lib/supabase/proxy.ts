@@ -3,6 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { authUnavailable } from "../auth-message";
 import type { Database } from "./types";
 
 // Refreshes the auth cookies on every request and writes them onto both the
@@ -39,7 +40,8 @@ export async function updateSession(request: NextRequest) {
 
   // getClaims() verifies the token's signature and refreshes an expired one;
   // getSession() would trust the cookie unverified.
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
 
-  return { response, signedIn: data !== null };
+  // When Auth can't be reached nobody knows who this is: the page says so.
+  return { response, signedOut: !data && !(error && authUnavailable(error)) };
 }

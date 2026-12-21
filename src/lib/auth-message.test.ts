@@ -1,30 +1,45 @@
-import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
-import { expect, test } from "vitest";
+import {
+  AuthApiError,
+  AuthInvalidJwtError,
+  AuthRetryableFetchError,
+  AuthSessionMissingError,
+} from "@supabase/supabase-js";
+import { afterEach, expect, test, vi } from "vitest";
 
-import { authMessage, NOT_ON_LIST } from "./auth-message";
+import { authFailure, authMessage, authUnavailable, NOT_ON_LIST } from "./auth-message";
 
-test("an unknown email is told to ask the commissioner", () => {
-  expect(NOT_ON_LIST).toBe("This email isn't on the list. Ask the commissioner.");
-  expect(
-    authMessage(new AuthApiError("Signups not allowed for otp", 422, "otp_disabled"))
-  ).toBe(NOT_ON_LIST);
+afterEach(() => vi.restoreAllMocks());
+
+test.each([
+  ["otp_disabled", 422, /^This email isn't on the list\. Ask the commissioner\.$/],
+  ["otp_expired", 403, /wrong or has expired/],
+  ["email_address_invalid", 400, /Check the address/],
+  ["validation_failed", 400, /Check the address/],
+  ["over_email_send_rate_limit", 429, /about a minute/],
+  ["over_request_rate_limit", 429, /a few minutes/],
+  ["unexpected_failure", 500, /isn't working right now/],
+])("%s", (code, status, message) => {
+  expect(authMessage(new AuthApiError("raw", status, code))).toMatch(message);
 });
 
-test("a wrong or expired code says so", () => {
-  expect(authMessage(new AuthApiError("Token has expired", 403, "otp_expired"))).toMatch(
-    /wrong or has expired/
-  );
+test("only an unexpected error is logged, without its message", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(authFailure(new AuthApiError("raw", 422, "otp_disabled"), "email")).toEqual({
+    ok: false,
+    error: NOT_ON_LIST,
+    field: "email",
+  });
+  expect(log).not.toHaveBeenCalled();
+
+  authFailure(new AuthApiError("mail to pat@example.com failed", 500, "unexpected_failure"));
+  expect(log).toHaveBeenCalledOnce();
+  expect(JSON.stringify(log.mock.calls)).not.toContain("pat@example.com");
 });
 
-test.each(["over_email_send_rate_limit", "over_request_rate_limit"])(
-  "%s says to wait",
-  (code) => {
-    expect(authMessage(new AuthApiError("slow down", 429, code))).toMatch(/Too many tries/);
-  }
-);
-
-test("an unreachable service never blames the email or the code", () => {
-  expect(authMessage(new AuthRetryableFetchError("fetch failed", 0))).toMatch(
-    /isn't working right now/
-  );
+test("an outage is not a sign-out", () => {
+  expect(authUnavailable(new AuthRetryableFetchError("fetch failed", 0))).toBe(true);
+  expect(authUnavailable(new AuthApiError("down", 503, undefined))).toBe(true);
+  expect(authUnavailable(new AuthSessionMissingError())).toBe(false);
+  expect(authUnavailable(new AuthInvalidJwtError("bad signature"))).toBe(false);
+  expect(authUnavailable(new AuthApiError("gone", 400, "refresh_token_not_found"))).toBe(false);
 });

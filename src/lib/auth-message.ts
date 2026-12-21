@@ -1,7 +1,14 @@
+import { type ActionResult, fail } from "@/lib/action-result";
+
+type AuthFailure = { code?: string; status?: number };
+
 export const NOT_ON_LIST = "This email isn't on the list. Ask the commissioner.";
+export const CHECK_ADDRESS =
+  "Check the address. It should look like name@example.com.";
+const UNEXPECTED = "Sign-in isn't working right now. Try again in a few minutes.";
 
 /** What to tell the player when Supabase Auth refuses. */
-export function authMessage({ code, status }: { code?: string; status?: number }) {
+export function authMessage({ code, status }: AuthFailure) {
   switch (code) {
     // Auth's answers to an unknown email while sign-ups are off.
     case "otp_disabled":
@@ -12,8 +19,25 @@ export function authMessage({ code, status }: { code?: string; status?: number }
     case "otp_expired":
       return "That code is wrong or has expired. Check it, or send a new one.";
     case "email_address_invalid":
-      return "Enter a full email address, like name@example.com.";
+    case "validation_failed":
+      return CHECK_ADDRESS;
+    // Auth sends each person one email a minute.
+    case "over_email_send_rate_limit":
+      return "Wait about a minute before asking for another email.";
   }
   if (status === 429) return "Too many tries. Wait a few minutes, then try again.";
-  return "Sign-in isn't working right now. Try again in a few minutes.";
+  return UNEXPECTED;
 }
+
+/** A refused server action. Logs what we didn't expect, never who it was. */
+export function authFailure(error: AuthFailure, field?: string): ActionResult<never> {
+  const message = authMessage(error);
+  if (message === UNEXPECTED) {
+    console.error("Supabase Auth error", { code: error.code, status: error.status });
+  }
+  return fail(message, field);
+}
+
+/** Auth didn't answer properly, as opposed to answering "not signed in" (a 4xx). */
+export const authUnavailable = ({ status }: AuthFailure) =>
+  !status || status === 429 || status >= 500;
