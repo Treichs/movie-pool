@@ -16,9 +16,10 @@ export function AutoRefresh({ at }: { at: string | null }) {
   useEffect(() => {
     const moment = at ? Date.parse(at) : Infinity;
     let last = Date.now();
+    let running = false;
 
     const timer = setInterval(() => {
-      if (document.hidden) return;
+      if (running || document.hidden) return;
       const now = Date.now();
       // Past the moment the page should have changed. If this device's clock is
       // fast the server disagrees, so ask again shortly.
@@ -26,12 +27,15 @@ export function AutoRefresh({ at }: { at: string | null }) {
       if (now - last < wait) return;
 
       last = now;
+      running = true;
       startTransition(async () => {
         try {
           await refreshPage();
         } catch (error) {
           unstable_rethrow(error);
           // No connection. The next turn tries again.
+        } finally {
+          running = false;
         }
       });
     }, 1_000);

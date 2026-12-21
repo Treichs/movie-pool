@@ -1,12 +1,15 @@
 import { describe, expect, test } from "vitest";
 
-import { onSlate, pickWeek, weekState } from "./week";
+import { heldElsewhere, onSlate, pickWeek, weekState } from "./week";
 
 const at = (iso: string) => new Date(iso);
-const week = (number: number, opens_at: string, closes_at: string) => ({
+type Film = { id: string; removed_at: string | null };
+const week = (number: number, opens_at: string, closes_at: string, films?: Film[]) => ({
+  id: `week-${number}`,
   number,
   opens_at,
   closes_at,
+  films: films ?? [{ id: `film-${number}`, removed_at: null }],
 });
 
 const one = week(1, "2026-12-07T17:00:00+00:00", "2026-12-10T17:00:00+00:00");
@@ -43,6 +46,37 @@ describe("pickWeek", () => {
     expect(pickWeek(weeks, at("2027-02-01T00:00:00Z"))).toEqual({ week: three, next: null });
   });
 
+  test("a closed week with no films does not hide the results before it", () => {
+    const empty = { ...two, films: [] };
+    expect(pickWeek([one, empty, three], at("2026-12-18T00:00:00Z"))).toEqual({
+      week: one,
+      next: three,
+    });
+  });
+
+  test("a week with no films does not open: the last results stay until it has one", () => {
+    const during = at("2026-12-22T00:00:00Z");
+    expect(pickWeek([one, two, { ...three, films: [] }], during)?.week).toBe(two);
+    expect(pickWeek([one, two, three], during)?.week).toBe(three);
+  });
+
+  test("a film removed before bidding opened leaves the week with no films", () => {
+    const films = [{ id: "a", removed_at: "2026-12-20T00:00:00+00:00" }];
+    expect(pickWeek([two, { ...three, films }], at("2026-12-22T00:00:00Z"))?.week).toBe(two);
+  });
+
+  test("a film removed during bidding does not: its refund stays on show", () => {
+    const removed = { ...three, films: [{ id: "a", removed_at: "2026-12-21T18:00:00+00:00" }] };
+    expect(pickWeek([two, removed], at("2026-12-22T00:00:00Z"))?.week).toBe(removed);
+  });
+
+  test("with no results to keep, the first week to come, else the empty week", () => {
+    const empty = { ...one, films: [] };
+    const during = at("2026-12-08T00:00:00Z");
+    expect(pickWeek([empty, two], during)).toEqual({ week: two, next: null });
+    expect(pickWeek([empty], during)).toEqual({ week: empty, next: null });
+  });
+
   test("a season with no weeks has none to show", () => {
     expect(pickWeek([], at("2026-12-01T00:00:00Z"))).toBeNull();
   });
@@ -65,5 +99,29 @@ describe("onSlate", () => {
 
   test("a film with a visible bid stays, even if the open time moved later", () => {
     expect(onSlate(film("2026-12-13T00:00:00+00:00"), two, [{ film_id: "a" }])).toBe(true);
+  });
+});
+
+describe("heldElsewhere", () => {
+  const now = at("2026-12-22T00:00:00Z");
+  const postponed = week(4, "2026-12-28T17:00:00+00:00", "2026-12-31T17:00:00+00:00", [
+    { id: "kept", removed_at: null },
+    { id: "gone", removed_at: "2026-12-21T00:00:00+00:00" },
+  ]);
+  const weeks = [two, three, postponed];
+  const bids = [
+    { week_id: two.id, film_id: "film-2", amount: 1 },
+    { week_id: three.id, film_id: "film-3", amount: 10 },
+    { week_id: postponed.id, film_id: "kept", amount: 100 },
+    { week_id: postponed.id, film_id: "gone", amount: 1000 },
+  ];
+
+  test("counts only films still up for bids in other weeks that have not closed", () => {
+    expect(heldElsewhere(bids, weeks, three.id, now)).toBe(100);
+    expect(heldElsewhere(bids, weeks, postponed.id, now)).toBe(10);
+  });
+
+  test("a week stops being held the moment it closes", () => {
+    expect(heldElsewhere(bids, weeks, three.id, at("2026-12-31T17:00:00Z"))).toBe(0);
   });
 });

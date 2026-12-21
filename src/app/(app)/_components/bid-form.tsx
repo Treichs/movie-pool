@@ -1,10 +1,20 @@
 "use client";
 
+import { CircleCheckIcon } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { toast } from "sonner";
 
 import { saveBids } from "../actions";
+import { type Draft, parseDraft, readDraft, saveDraft } from "./bid-draft";
 import { Poster } from "./poster";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -19,7 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { type ActionResult, fail } from "@/lib/action-result";
-import { parseBid } from "@/lib/game/bid";
+import { belowMinimum, parseBid } from "@/lib/game/bid";
 import { cn } from "@/lib/utils";
 
 export type BidFilm = {
@@ -29,12 +39,15 @@ export type BidFilm = {
   inTheatres: string | null;
 };
 
+const neverChanges = () => () => {};
+
 export function BidForm({
   weekId,
   minBid,
   remaining,
   films,
   myBids,
+  draftKey,
 }: {
   weekId: string;
   minBid: number;
@@ -42,18 +55,45 @@ export function BidForm({
   films: BidFilm[];
   /** Saved bids by film id. */
   myBids: Record<string, number>;
+  /** Where unsaved bids are kept, so a page that fails to load can't lose them. */
+  draftKey: string;
 }) {
-  // Only what the player has typed, so a refresh never overwrites it.
-  const [typed, setTyped] = useState<Record<string, string>>({});
-  const [editedSinceSave, setEditedSinceSave] = useState(false);
+  // Null while hydrating, so the first render matches the server's.
+  const stored = useSyncExternalStore(neverChanges, () => readDraft(draftKey), () => null);
+  const restored = useMemo(() => parseDraft(stored), [stored]);
+  // Only what the player has typed, so a refresh never overwrites it. Null until
+  // they type here; until then a draft from before the page reloaded counts.
+  const [edits, setEdits] = useState<Draft | null>(null);
+  const typed = edits ?? restored;
+  useEffect(() => {
+    if (edits) saveDraft(draftKey, edits);
+  }, [draftKey, edits]);
+  // The result the player has since typed over. An edit made while a save is
+  // still running marks the old result, never the one about to arrive.
+  const [dismissed, setDismissed] = useState<ActionResult | null>(null);
   const form = useRef<HTMLFormElement>(null);
 
   const [result, submit, pending] = useActionState(
     async (_previous: ActionResult | null, data: FormData): Promise<ActionResult> => {
-      setEditedSinceSave(false);
+      const low = films.find(({ id }) => {
+        const bid = parseBid(String(data.get(`bid-${id}`)));
+        return bid.ok && belowMinimum(bid.amount, minBid);
+      });
+      if (low) return fail(`Enter $0, or $${minBid} or more.`, `bid-${low.id}`);
+
       try {
         const next = await saveBids(data);
-        if (next.ok) toast.success("Bids saved");
+        if (next.ok) {
+          // Saved values come from the server from now on. Anything typed while
+          // the save was running stays.
+          const unsent = (draft: Draft) =>
+            Object.fromEntries(
+              Object.entries(draft).filter(([id, value]) => value !== data.get(`bid-${id}`))
+            );
+          startTransition(() => setEdits((now) => unsent(now ?? restored)));
+          // Also at once, in case the page that comes back fails to load.
+          saveDraft(draftKey, unsent(parseDraft(readDraft(draftKey))));
+        }
         // The form is about to give way to the results, and the message with it.
         else if (next.field === "week") toast.error(next.error);
         return next;
@@ -67,7 +107,8 @@ export function BidForm({
     null
   );
 
-  const refusal = result && !result.ok && !editedSinceSave ? result : null;
+  const current = result === dismissed ? null : result;
+  const refusal = current && !current.ok ? current : null;
   useEffect(() => {
     if (!result || result.ok || !result.field) return;
     const control = form.current?.elements.namedItem(result.field);
@@ -131,8 +172,9 @@ export function BidForm({
                     autoComplete="off"
                     value={value}
                     onChange={(event) => {
-                      setTyped({ ...typed, [film.id]: event.target.value });
-                      setEditedSinceSave(true);
+                      const { value } = event.target;
+                      setEdits((now) => ({ ...(now ?? restored), [film.id]: value }));
+                      setDismissed(result);
                     }}
                     aria-invalid={!!error}
                     aria-describedby={error ? `${name}-error` : undefined}
@@ -149,8 +191,22 @@ export function BidForm({
               Total ${total} of your ${remaining}
               {over > 0 && `, $${over} too much`}
             </p>
-            <p className="text-muted-foreground">
-              {unsaved ? "Not saved" : hasSavedBids ? "Saved" : "No bids"}
+            <p
+              role="status"
+              className="flex items-center gap-1 text-muted-foreground [&_svg]:size-4"
+            >
+              {unsaved ? (
+                "Not saved"
+              ) : current?.ok ? (
+                <>
+                  <CircleCheckIcon aria-hidden />
+                  Bids saved
+                </>
+              ) : hasSavedBids ? (
+                "Saved"
+              ) : (
+                "No bids"
+              )}
             </p>
           </div>
           {!refusal?.field && <FieldError>{refusal?.error}</FieldError>}

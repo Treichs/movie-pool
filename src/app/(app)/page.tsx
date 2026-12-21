@@ -94,6 +94,7 @@ export default async function ThisWeekPage() {
             inTheatres: film.release_date && formatDate(film.release_date),
           }))}
           myBids={view.myBids}
+          draftKey={`bids:${session.player.id}:${week.id}`}
         />
       )}
       {films
@@ -104,6 +105,7 @@ export default async function ThisWeekPage() {
             key={film.id}
             film={film}
             bids={results?.[film.id]}
+            myBid={view.myBids[film.id]}
             playerId={session.player.id}
           />
         ))}
@@ -143,7 +145,7 @@ function WeekTimes({
           Week {next.number} opens {formatTorontoTime(next.opens_at)}, Toronto time.
         </p>
       )}
-      <p>You have ${remaining} left for the season.</p>
+      <p>You have ${remaining} left to bid.</p>
     </div>
   );
 }

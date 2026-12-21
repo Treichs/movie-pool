@@ -1,7 +1,13 @@
 import "server-only";
 
 import { filmScore } from "@/lib/game/score";
-import { onSlate, pickWeek, type WeekState, weekState } from "@/lib/game/week";
+import {
+  heldElsewhere,
+  onSlate,
+  pickWeek,
+  type WeekState,
+  weekState,
+} from "@/lib/game/week";
 import { getSeasonBids } from "@/lib/season-bids";
 import type { Player } from "@/lib/session";
 import type { SupabaseClient, Tables } from "@/lib/supabase";
@@ -29,7 +35,10 @@ export type WeekView = {
   films: WeekFilm[];
   /** This player's bids by film id. No entry is no bid; 0 is a $0 bid. */
   myBids: Record<string, number>;
-  /** This player's bankroll less what they have paid in closed weeks. */
+  /**
+   * The most this player may bid on this week: their bankroll less what they
+   * have paid, and less their bids in other weeks that have not closed.
+   */
   remaining: number;
   /** The week that opens next, when the week was not asked for by id. */
   next: Week | null;
@@ -60,7 +69,9 @@ export async function getWeekView(
 
   const seasons = supabase
     .from("seasons")
-    .select("id, name, min_bid, weeks(id, number, weekend_of, opens_at, closes_at)");
+    .select(
+      "id, name, min_bid, weeks(id, number, weekend_of, opens_at, closes_at, films(id, removed_at))"
+    );
   const { data: found, error: seasonError } = await (
     seasonId ? seasons.eq("id", seasonId) : seasons.is("ended_at", null)
   ).maybeSingle();
@@ -90,9 +101,8 @@ export async function getWeekView(
 
   const closed = state === "closed";
   // The close can pass between `now` and the read, and then others' bids come too.
-  const bids = seasonBids.filter(
-    (bid) => bid.week_id === week.id && (closed || bid.player_id === player.id)
-  );
+  const mine = seasonBids.filter((bid) => bid.player_id === player.id);
+  const bids = (closed ? seasonBids : mine).filter((bid) => bid.week_id === week.id);
   const names = new Map(players.data!.map(({ id, display_name }) => [id, display_name]));
   const slate = films.data!.filter((film) => onSlate(film, week, bids));
 
@@ -105,11 +115,11 @@ export async function getWeekView(
       score: film.gross_m === null ? null : filmScore(film.gross_m, film.tomatometer),
     })),
     myBids: Object.fromEntries(
-      bids
-        .filter((bid) => bid.player_id === player.id)
+      mine
+        .filter((bid) => bid.week_id === week.id)
         .map((bid) => [bid.film_id, bid.amount])
     ),
-    remaining: budget.data!,
+    remaining: budget.data! - heldElsewhere(mine, weeks, week.id, now),
     next,
     results: closed
       ? Object.fromEntries(

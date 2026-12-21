@@ -7,3 +7,7 @@ export function parseBid(typed: string): ParsedBid {
   const dollars = text.match(/^\$?(\d+)$/)?.[1];
   return dollars ? { ok: true, amount: Number(dollars) } : { ok: false };
 }
+
+/** $0 and no bid are always allowed. */
+export const belowMinimum = (amount: number | null, minBid: number) =>
+  !!amount && amount < minBid;

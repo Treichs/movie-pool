@@ -23,10 +23,13 @@ import type { FilmBid, WeekFilm } from "@/lib/week";
 export function FilmCard({
   film,
   bids,
+  myBid,
   playerId,
 }: {
   film: WeekFilm;
   bids?: FilmBid[];
+  /** Shown only while `bids` is missing, as in a week that was postponed. */
+  myBid?: number;
   playerId: string;
 }) {
   const removed = film.removed_at !== null;
@@ -47,10 +50,12 @@ export function FilmCard({
             </CardDescription>
           </div>
         </CardTitle>
-        {(removed || bids) && (
+        {(removed || bids || myBid !== undefined) && (
           <CardAction>
             {removed ? (
               <Badge variant="outline">Removed</Badge>
+            ) : !bids ? (
+              <span className="font-medium tabular-nums">Your bid: ${myBid}</span>
             ) : film.score === null ? (
               <Badge variant="outline">Pending</Badge>
             ) : (
