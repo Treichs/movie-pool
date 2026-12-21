@@ -6,7 +6,7 @@ import type { AwardHit, Standing } from "./types";
 
 const standings = (...rows: [string, number][]): Standing[] => {
   const places = competitionPlaces(rows.map(([, points]) => points));
-  return rows.map(([playerId, points], i) => ({ playerId, points, spent: 0, efficiency: null, place: places[i] }));
+  return rows.map(([playerId, points], i) => ({ playerId, points, spent: 0, efficiency: null, efficiencyPlace: null, place: places[i] }));
 };
 const hit = (playerId: string, filmId = "f"): AwardHit => ({ playerId, filmId, ratio: 1 });
 const placeMoney = (rows: ReturnType<typeof payouts>) => rows.map((r) => r.placeMoney);

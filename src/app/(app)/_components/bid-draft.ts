@@ -3,6 +3,11 @@
 // throw when the browser blocks it; typing then works without surviving that.
 export type Draft = Record<string, string>;
 
+const PREFIX = "bids:";
+
+export const draftKey = (playerId: string, weekId: string) =>
+  `${PREFIX}${playerId}:${weekId}`;
+
 export function saveDraft(key: string, draft: Draft) {
   try {
     if (Object.keys(draft).length) sessionStorage.setItem(key, JSON.stringify(draft));
@@ -19,5 +24,24 @@ export function readDraft(key: string): string | null {
   }
 }
 
-export const parseDraft = (stored: string | null): Draft =>
-  stored ? JSON.parse(stored) : {};
+/** Anything that is not a draft reads as an empty one, so it can't break the form. */
+export function parseDraft(stored: string | null): Draft {
+  try {
+    const draft: unknown = JSON.parse(stored ?? "");
+    if (typeof draft !== "object" || draft === null || Array.isArray(draft)) return {};
+    return Object.fromEntries(
+      Object.entries(draft).filter(([, value]) => typeof value === "string")
+    );
+  } catch {
+    return {};
+  }
+}
+
+/** Every player's and week's drafts in this tab. */
+export function clearDrafts() {
+  try {
+    Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index))
+      .filter((key) => key?.startsWith(PREFIX))
+      .forEach((key) => sessionStorage.removeItem(key!));
+  } catch {}
+}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 
 import { AutoRefresh } from "./_components/auto-refresh";
+import { draftKey } from "./_components/bid-draft";
 import { BidForm } from "./_components/bid-form";
-import { FilmCard } from "./_components/film-card";
 import { TimeLeft } from "./_components/time-left";
+import { FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
 import {
   Empty,
@@ -83,7 +84,7 @@ export default async function ThisWeekPage() {
       )}
       {bidding && (
         <BidForm
-          key={week.id}
+          key={draftKey(session.player.id, week.id)}
           weekId={week.id}
           minBid={season.min_bid}
           remaining={view.remaining}
@@ -94,7 +95,7 @@ export default async function ThisWeekPage() {
             inTheatres: film.release_date && formatDate(film.release_date),
           }))}
           myBids={view.myBids}
-          draftKey={`bids:${session.player.id}:${week.id}`}
+          draftKey={draftKey(session.player.id, week.id)}
         />
       )}
       {films

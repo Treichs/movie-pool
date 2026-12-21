@@ -31,6 +31,7 @@ export type Standing = {
   spent: number;
   efficiency: number | null;
   place: number;
+  efficiencyPlace: number | null; // null without a scored spend
 };
 
 export type AwardHit = { playerId: string; filmId: string; ratio: number };

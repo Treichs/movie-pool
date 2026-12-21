@@ -1,4 +1,4 @@
-import { round4 } from "./score";
+import { round4, units4 } from "./score";
 import type { BidRow, Player, Standing, WeekStat, WinRow } from "./types";
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -54,8 +54,17 @@ export function seasonStandings(players: Player[], stats: WeekStat[]): Standing[
       points,
       spent: sum(mine.map((s) => s.spent)),
       efficiency: scoredSpent > 0 ? points / scoredSpent : null,
+      // Dividing whole numbers, so equal ratios are equal floats. -1 is below any ratio.
+      ratio: scoredSpent > 0 ? units4(points) / scoredSpent : -1,
     };
   });
   const places = competitionPlaces(rows.map((r) => r.points));
-  return rows.map((r, i) => ({ ...r, place: places[i] })).sort((a, b) => a.place - b.place);
+  const efficiencyPlaces = competitionPlaces(rows.map((r) => r.ratio));
+  return rows
+    .map(({ ratio, ...row }, i) => ({
+      ...row,
+      place: places[i],
+      efficiencyPlace: ratio < 0 ? null : efficiencyPlaces[i],
+    }))
+    .sort((a, b) => a.place - b.place);
 }

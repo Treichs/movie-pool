@@ -1,12 +1,15 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
 import { parseBid } from "@/lib/game/bid";
 import { weekState } from "@/lib/game/week";
 import { requirePlayer } from "@/lib/session";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Replaces all of this player's bids for the week. Fields are named
@@ -50,4 +53,21 @@ export async function saveBids(form: FormData): Promise<ActionResult> {
 export async function refreshPage() {
   await requirePlayer();
   refresh();
+}
+
+/**
+ * Signs out this device only. No requirePlayer(): it must also work once the
+ * session has expired, and it touches nothing but the caller's own cookies.
+ */
+export async function signOut() {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) {
+    // Supabase keeps an expired session's cookies when Auth can't be reached.
+    const store = await cookies();
+    for (const { name } of store.getAll()) {
+      if (name.startsWith("sb-")) store.delete(name);
+    }
+  }
+  redirect("/sign-in");
 }

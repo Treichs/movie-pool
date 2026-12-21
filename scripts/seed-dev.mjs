@@ -1,10 +1,11 @@
-// Fill the test project with fake players and one season to look at. Safe to run
-// again: it replaces the season below and leaves everyone else alone.
+// Fill the test project with fake players, a running season and an ended one. Safe
+// to run again: it replaces those two seasons and leaves everyone else alone.
 // Run: npm run seed:dev                (the first fake player is commissioner)
 //      npm run seed:dev -- <email>     (this address is commissioner)
 import { createClient } from "@supabase/supabase-js";
 
 const SEASON = "Fake season (seed:dev)";
+const PAST_SEASON = "Fake past season (seed:dev)";
 const DOMAIN = "@seed-dev.example.com";
 const FAKES = ["Fake Fiona", "Fake Gus", "Fake Hana", "Fake Ivan", "Fake Judy"];
 const emailOf = (name) => name.toLowerCase().replace(" ", ".") + DOMAIN;
@@ -33,7 +34,8 @@ const WEEKS = [
   {
     week: -1,
     films: [
-      { title: "Loud Robots", gross_m: 44.1, tomatometer: 63, bids: [null, 12, 10, 3, 9] },
+      // Leaves two pairs tied in the standings: Gus and Ivan, Fiona and Hana.
+      { title: "Loud Robots", gross_m: 44.1, tomatometer: 63, bids: [null, 12, 3, 10, 9] },
       { title: "No Reviews Yet", gross_m: 6.8, tomatometer: null, bids: [2, null, null, 7, 1] },
     ],
   },
@@ -55,6 +57,23 @@ const WEEKS = [
   },
   { week: 1, films: [{ title: "Next Week's Big One" }, { title: "Quiet Little Drama" }] },
   { week: 2, films: [] },
+];
+
+const PAST_WEEKS = [
+  {
+    week: -6,
+    films: [
+      { title: "Last Year's Hit", gross_m: 60, tomatometer: 90, bids: [20, 15, 15, null, 4] },
+      { title: "The Flop", gross_m: 2.5, tomatometer: 20, bids: [null, 8, null, 5, 1] },
+    ],
+  },
+  {
+    week: -5,
+    films: [
+      { title: "Late Bloomer", gross_m: 12.4, tomatometer: 75, bids: [3, null, 2, 6, 1] },
+      { title: "Never Reviewed", removed: true, bids: [null, 4, null, null, null] },
+    ],
+  },
 ];
 
 const supabase = createClient(
@@ -85,7 +104,7 @@ async function deleteSeededSeason() {
     throw new Error(`Refused: "${open[0].name}" is running and this script didn't make it.`);
   }
   const seasons = await run(
-    supabase.from("seasons").select("id, weeks(id)").eq("name", SEASON)
+    supabase.from("seasons").select("id, weeks(id)").in("name", [SEASON, PAST_SEASON])
   );
   for (const { id, weeks } of seasons) {
     const weekIds = weeks.map((week) => week.id);
@@ -138,43 +157,37 @@ async function chooseCommissioner(wanted) {
   return wanted;
 }
 
-async function main() {
-  refuseUnlessTestProject();
-  const email = process.argv[2]?.trim().toLowerCase();
-  if (email && !/^\S+@\S+\.\S+$/.test(email)) {
-    throw new Error("Usage: npm run seed:dev -- <email>");
-  }
-
-  await deleteSeededSeason();
-
-  const { users } = await run(supabase.auth.admin.listUsers({ perPage: 1000 }));
-  const fakes = [];
-  for (const name of FAKES) fakes.push(await ensurePlayer(users, emailOf(name), name));
-  const wanted = email
-    ? (fakes.find((fake) => fake.email === email) ??
-      (await ensurePlayer(users, email, email.split("@")[0])))
-    : fakes[0];
-  const commissioner = await chooseCommissioner(wanted);
-
-  // Straight into the tables: the functions refuse bids and films in the past.
+/** Straight into the tables: the functions refuse bids and films in the past. */
+async function seedSeason(name, plan, fakes, endedAt) {
   const season = await run(
     supabase
       .from("seasons")
       .insert({
-        name: SEASON,
-        starts_on: dateOnly(daysFrom(friday, 7 * WEEKS[0].week)),
-        week_count: WEEKS.length,
+        name,
+        starts_on: dateOnly(daysFrom(friday, 7 * plan[0].week)),
+        week_count: plan.length,
         previews_counted: true,
         buy_in: 50,
         best_prize: 10,
         dessert_penalty: 10,
+        ended_at: endedAt,
       })
       .select()
       .single()
   );
 
+  await run(
+    supabase.from("season_payouts").insert(
+      [150, 60, 40].map((amount, index) => ({
+        season_id: season.id,
+        place: index + 1,
+        amount,
+      }))
+    )
+  );
+
   let tmdbId = 990_000_001;
-  for (const [index, { week, films }] of WEEKS.entries()) {
+  for (const [index, { week, films }] of plan.entries()) {
     const closesAt = daysFrom(closes, 7 * week);
     const { id: weekId } = await run(
       supabase
@@ -215,8 +228,30 @@ async function main() {
       if (rows.length) await run(supabase.from("bids").insert(rows));
     }
   }
+}
 
-  console.log(`Seeded "${SEASON}". Bidding is open until ${closes.toISOString()}.`);
+async function main() {
+  refuseUnlessTestProject();
+  const email = process.argv[2]?.trim().toLowerCase();
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+    throw new Error("Usage: npm run seed:dev -- <email>");
+  }
+
+  await deleteSeededSeason();
+
+  const { users } = await run(supabase.auth.admin.listUsers({ perPage: 1000 }));
+  const fakes = [];
+  for (const name of FAKES) fakes.push(await ensurePlayer(users, emailOf(name), name));
+  const wanted = email
+    ? (fakes.find((fake) => fake.email === email) ??
+      (await ensurePlayer(users, email, email.split("@")[0])))
+    : fakes[0];
+  const commissioner = await chooseCommissioner(wanted);
+
+  await seedSeason(PAST_SEASON, PAST_WEEKS, fakes, daysFrom(closes, -30).toISOString());
+  await seedSeason(SEASON, WEEKS, fakes, null);
+
+  console.log(`Seeded "${PAST_SEASON}" and "${SEASON}". Bidding is open until ${closes.toISOString()}.`);
   console.log(`Commissioner: ${commissioner.email}`);
   console.log(`Fake players: ${fakes.map((fake) => fake.email).join(", ")}`);
   console.log("Sign in with: npm run dev:sign-in -- <email>");

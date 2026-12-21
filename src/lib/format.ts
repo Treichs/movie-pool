@@ -21,6 +21,9 @@ export const formatDate = (date: string) => calendarDate.format(new Date(date));
 
 export const formatPoints = (points: number) => points.toFixed(2);
 
+/** Points per dollar; null when nothing was spent on a scored film. */
+export const formatRatio = (ratio: number | null) => ratio?.toFixed(2) ?? "None";
+
 export function formatTimeLeft(seconds: number) {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);

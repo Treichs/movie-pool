@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 const ITEMS: { href: string; label: string; commissionerOnly?: boolean }[] = [
   { href: "/", label: "This week" },
+  { href: "/standings", label: "Standings" },
 ];
 
 export function NavLinks({ isCommissioner }: { isCommissioner: boolean }) {

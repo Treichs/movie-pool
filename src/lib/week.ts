@@ -11,6 +11,7 @@ import {
 import { getSeasonBids } from "@/lib/season-bids";
 import type { Player } from "@/lib/session";
 import type { SupabaseClient, Tables } from "@/lib/supabase";
+import { isUuid } from "@/lib/uuid";
 
 export type Week = Pick<
   Tables<"weeks">,
@@ -46,11 +47,12 @@ export type WeekView = {
   results?: Record<string, FilmBid[]>;
 };
 
-/** One week as this player may see it. Null when there is no week to show. */
+/** One week as this player may see it. Null when there is no such week, or none to show. */
 export async function getWeekView(
   { supabase, player }: { supabase: SupabaseClient; player: Player },
   weekId?: string
 ): Promise<WeekView | null> {
+  if (weekId !== undefined && !isUuid(weekId)) return null;
   // Taken before any read, so a week called closed here is already closed in
   // the database when its bids are read below.
   const now = new Date();

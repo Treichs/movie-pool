@@ -99,16 +99,16 @@ describe("seasonStandings", () => {
     );
     const standings = seasonStandings([A, B, C], stats);
     expect(standings).toEqual([
-      { playerId: "A", points: 5, spent: 10, efficiency: 0.5, place: 1 },
-      { playerId: "B", points: 5, spent: 10, efficiency: 0.5, place: 1 },
-      { playerId: "C", points: 0, spent: 0, efficiency: null, place: 3 },
+      { playerId: "A", points: 5, spent: 10, efficiency: 0.5, place: 1, efficiencyPlace: 1 },
+      { playerId: "B", points: 5, spent: 10, efficiency: 0.5, place: 1, efficiencyPlace: 1 },
+      { playerId: "C", points: 0, spent: 0, efficiency: null, place: 3, efficiencyPlace: null },
     ]);
   });
 
   test("a player added mid-season has 0 points and appears", () => {
     expect(seasonStandings([A, C], [])).toEqual([
-      { playerId: "A", points: 0, spent: 0, efficiency: null, place: 1 },
-      { playerId: "C", points: 0, spent: 0, efficiency: null, place: 1 },
+      { playerId: "A", points: 0, spent: 0, efficiency: null, place: 1, efficiencyPlace: null },
+      { playerId: "C", points: 0, spent: 0, efficiency: null, place: 1, efficiencyPlace: null },
     ]);
   });
 
@@ -138,5 +138,21 @@ describe("seasonStandings", () => {
       [0.6, 1],
     ]);
     expect(stats.map((s) => s.rank)).toEqual([1, 1]);
+  });
+
+  test("efficiency ranks on its own: ties by exact ratio, nobody without a scored spend", () => {
+    expect(0.6 / 6).not.toBe(0.2 / 2);
+    const stats = weeklyStats(
+      [A, B, C],
+      [1],
+      [win(1, "f1", "A", 6, 0.6), win(1, "f2", "B", 2, 0.2), win(1, "f3", "C", 5, null)],
+      [],
+      100,
+    );
+    expect(seasonStandings([A, B, C], stats).map((s) => [s.playerId, s.efficiencyPlace])).toEqual([
+      ["A", 1],
+      ["B", 1],
+      ["C", null],
+    ]);
   });
 });

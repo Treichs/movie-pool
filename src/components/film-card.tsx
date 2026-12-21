@@ -1,4 +1,5 @@
-import { Poster } from "./poster";
+import { PlayerLink } from "@/components/player-link";
+import { Poster } from "@/components/poster";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -113,8 +114,11 @@ function BidTable({
         {bids.map((bid) => (
           <TableRow key={bid.playerId}>
             <TableCell className="whitespace-normal wrap-anywhere">
-              {bid.name}
-              {bid.playerId === playerId && " (you)"}
+              <PlayerLink
+                id={bid.playerId}
+                name={bid.name}
+                you={bid.playerId === playerId}
+              />
             </TableCell>
             <TableCell className="text-right tabular-nums">${bid.amount}</TableCell>
             <TableCell className="text-right">

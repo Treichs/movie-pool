@@ -15,7 +15,7 @@ import { toast } from "sonner";
 
 import { saveBids } from "../actions";
 import { type Draft, parseDraft, readDraft, saveDraft } from "./bid-draft";
-import { Poster } from "./poster";
+import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import {

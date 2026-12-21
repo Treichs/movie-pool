@@ -53,6 +53,7 @@ const standing = (playerId: string, points: number, place: number): Standing => 
   points,
   spent: 0,
   efficiency: null,
+  efficiencyPlace: null,
   place,
 });
 const season = (seasonId: string, standings: Standing[], wins: WinRow[], minBid = 1): SeasonResult => ({
