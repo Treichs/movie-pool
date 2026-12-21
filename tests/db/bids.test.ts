@@ -5,10 +5,13 @@ import type { SupabaseClient } from "@/lib/supabase";
 import {
   addFilm,
   admin,
+  analyzeBids,
+  anon,
   createPlayer,
   createUser,
   expectRefusal,
   fromNow,
+  holdSeasonLock,
   moveWeek,
   ok,
   resetDb,
@@ -31,6 +34,7 @@ let outsiderClient: SupabaseClient;
 let seasonId: string;
 let week1: string;
 let week2: string;
+let week3: string;
 let filmA: string;
 let filmB: string;
 
@@ -50,7 +54,7 @@ beforeEach(async () => {
   await resetSeasons();
   ({
     seasonId,
-    weekIds: [week1, week2],
+    weekIds: [week1, week2, week3],
   } = await startSeason(commissionerClient));
   await moveWeek(week1, -2, 2);
   filmA = await addFilm(commissionerClient, week1, "Backrooms");
@@ -71,6 +75,9 @@ const storedBids = async () =>
       .eq("player_id", bidder.id)
       .order("amount", { ascending: false })
   );
+
+const seasonBids = (client: SupabaseClient) =>
+  client.rpc("season_bids", { p_season_id: seasonId });
 
 const remaining = async (client = bidderClient) =>
   ok(
@@ -105,14 +112,17 @@ test("backrooms resolves to six winners", async () => {
   );
   await moveWeek(week1, -2, -1);
 
-  const winners = ok(
-    await bidderClient
-      .from("film_winners")
-      .select("amount")
-      .eq("film_id", filmA)
-      .order("amount", { ascending: false })
-  );
-  expect(winners.map((winner) => winner.amount)).toEqual([11, 8, 6, 6, 6, 6]);
+  const bids = ok(await seasonBids(bidderClient).order("amount", { ascending: false }));
+  expect(bids.map((bid) => [bid.amount, bid.won])).toEqual([
+    [11, true],
+    [8, true],
+    [6, true],
+    [6, true],
+    [6, true],
+    [6, true],
+    [5, false],
+    [0, false],
+  ]);
 });
 
 test("a new set of bids replaces the old one, and $0 is stored", async () => {
@@ -258,57 +268,163 @@ test("two simultaneous sets of bids leave exactly one", async () => {
   }
 });
 
+/**
+ * Queues `first`, then a bid, behind a held season lock, so the two run back to
+ * back in that order. Returns the bid's result.
+ */
+async function raceBid(first: () => PromiseLike<{ error: unknown }>) {
+  const released = holdSeasonLock(5);
+  // The lock is held once a call that needs it stops answering. This one is
+  // always refused, so it changes nothing.
+  const answers = () =>
+    Promise.race([
+      commissionerClient
+        .rpc("record_score", { film_id: filmB, gross_m: null, tomatometer: null })
+        .then(() => true),
+      sleepUntil(Date.now() + 1_000).then(() => false),
+    ]);
+  while (await answers());
+
+  const firstDone = Promise.resolve(first());
+  await sleepUntil(Date.now() + 700);
+  const bid = await place(week1, [{ film_id: filmA, amount: 5 }]);
+  expect((await firstDone).error).toBeNull();
+  await released;
+  return bid;
+}
+
+test("a bid racing remove_film can't land on the removed film", async () => {
+  const bid = raceBid(() => commissionerClient.rpc("remove_film", { film_id: filmA }));
+  await expectRefusal(bid, "Backrooms was removed");
+  expect(await storedBids()).toEqual([]);
+}, 60_000);
+
+test("a bid racing set_week_times is held to the new times", async () => {
+  const bid = raceBid(() =>
+    commissionerClient.rpc("set_week_times", {
+      week_id: week1,
+      opens_at: fromNow(1),
+      closes_at: fromNow(2),
+    })
+  );
+  await expectRefusal(bid, "not opened yet");
+  expect(await storedBids()).toEqual([]);
+}, 60_000);
+
+test("a bid racing end_season can't land in the ended season", async () => {
+  await moveWeek(week2, -8, -7);
+  await moveWeek(week3, -6, -5);
+  const bid = raceBid(async () => {
+    await moveWeek(week1, -2, -1);
+    return commissionerClient.rpc("end_season", { season_id: seasonId });
+  });
+  await expectRefusal(bid, "This season has ended.");
+  expect(await storedBids()).toEqual([]);
+}, 60_000);
+
 test("bids are sealed until the close, from the commissioner too", async () => {
   ok(await place(week1, [{ film_id: filmA, amount: 11 }]));
-  const read = async (client: SupabaseClient) => ({
-    bids: ok(await client.from("bids").select("amount")),
-    winners: ok(await client.from("film_winners").select("amount")),
-    remaining: await remaining(client),
-  });
+  const bid = { week_id: week1, film_id: filmA, player_id: bidder.id, amount: 11 };
 
   for (const client of [rivalClient, commissionerClient]) {
-    expect(await read(client)).toEqual({ bids: [], winners: [], remaining: 100 });
+    expect(ok(await seasonBids(client))).toEqual([]);
+    expect(await remaining(client)).toBe(100);
   }
+  expect(ok(await seasonBids(bidderClient))).toEqual([{ ...bid, won: false }]);
 
   await moveWeek(week1, -2, -1);
-  for (const client of [rivalClient, commissionerClient]) {
-    expect(await read(client)).toEqual({
-      bids: [{ amount: 11 }],
-      winners: [{ amount: 11 }],
-      remaining: 89,
-    });
+  for (const client of [rivalClient, commissionerClient, bidderClient]) {
+    expect(ok(await seasonBids(client))).toEqual([{ ...bid, won: true }]);
+    expect(await remaining(client)).toBe(89);
+  }
+
+  await expectRefusal(seasonBids(outsiderClient), "Only players");
+  expect((await seasonBids(anon())).error?.code).toBe("42501");
+});
+
+test("bids can't be read directly, or through the films they are on", async () => {
+  ok(await place(week1, [{ film_id: filmA, amount: 11 }]));
+  await moveWeek(week1, -2, -1);
+
+  for (const client of [bidderClient, rivalClient, commissionerClient]) {
+    for (const count of ["exact", "planned", "estimated"] as const) {
+      const reads = {
+        bids: client.from("bids").select("*", { count }),
+        film_winners: client.from("film_winners").select("*", { count }),
+        embedded: client.from("films").select("id, bids!inner(id)", { count }),
+      };
+      for (const [name, read] of Object.entries(reads)) {
+        const { data, count: total, error } = await read;
+        expect({ data, total, code: error?.code }, `${name} ${count}`).toEqual({
+          data: null,
+          total: null,
+          code: "42501",
+        });
+      }
+    }
   }
 });
 
-test("row counts do not give away a sealed bid", async () => {
+test("row counts do not give away sealed bids", async () => {
   const counts = async () => {
     const seen: Record<string, unknown> = {};
-    for (const count of ["exact", "estimated"] as const) {
-      const bids = () => rivalClient.from("bids").select("*", { count });
+    for (const count of ["exact", "planned", "estimated"] as const) {
+      const bids = () =>
+        rivalClient.rpc("season_bids", { p_season_id: seasonId }, { count });
       const reads = {
         all: bids(),
         week: bids().eq("week_id", week1),
         film: bids().eq("film_id", filmA),
         player: bids().eq("player_id", bidder.id),
         amount: bids().eq("film_id", filmA).gte("amount", 10),
-        winners: rivalClient.from("film_winners").select("*", { count }),
+        films: rivalClient.from("films").select("*", { count }),
       };
       for (const [name, read] of Object.entries(reads)) {
         const { data, count: total, error } = await read;
-        seen[`${name} ${count}`] = { rows: data?.length, total, error };
+        expect(error, `${name} ${count}`).toBeNull();
+        expect(total, `${name} ${count}`).toEqual(expect.any(Number));
+        seen[`${name} ${count}`] = { rows: data?.length, total };
       }
     }
     return seen;
   };
 
-  const withoutBid = await counts();
-  ok(await place(week1, [{ film_id: filmA, amount: 11 }]));
-  expect(await counts()).toEqual(withoutBid);
-});
+  const films = [filmA, filmB];
+  for (let i = 0; i < 6; i++) {
+    films.push(await addFilm(commissionerClient, week1, `Film ${i}`));
+  }
+  const players = ok(
+    await admin
+      .from("players")
+      .insert(
+        Array.from({ length: 9 }, (_, i) => ({
+          email: `counted-${i}@db-test.example.com`,
+          display_name: `Counted ${i}`,
+        }))
+      )
+      .select("id")
+  );
+  await analyzeBids();
+  const withoutBids = await counts();
 
-// Known leak: once Postgres has analyzed the table, a count=planned request
-// returns the planner's guess, which is higher for a film or player with bids.
-test.todo("planned row counts do not give away a sealed bid");
+  ok(
+    await admin
+      .from("bids")
+      .insert(
+        films.flatMap((film_id) =>
+          [bidder, ...players].map(({ id: player_id }) => ({
+            week_id: week1,
+            film_id,
+            player_id,
+            amount: 11,
+          }))
+        )
+      )
+      .select()
+  );
+  await analyzeBids();
+  expect(await counts()).toEqual(withoutBids);
+});
 
 test("someone who is not a player can neither bid nor read a budget", async () => {
   await expectRefusal(place(week1, [], outsiderClient), "Only players");

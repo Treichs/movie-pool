@@ -20,7 +20,6 @@ const TABLES = [
   "season_dues",
   "weeks",
   "films",
-  "bids",
   "email_log",
 ] as const;
 
@@ -176,11 +175,15 @@ test("a film's season and a bid's week must match their parents", async () => {
   expect(bid.error?.code).toBe("23503");
 });
 
-test("a signed-in user with no players row reads nothing; a player reads all", async () => {
+test("a signed-in user with no players row reads nothing; a player reads all but bids", async () => {
   for (const table of TABLES) {
     expect(ok(await outsiderClient.from(table).select()), table).toEqual([]);
     expect((await anon().from(table).select()).error?.code, table).toBe("42501");
     expect(ok(await bidderClient.from(table).select()), table).not.toEqual([]);
+  }
+  for (const client of [anon(), outsiderClient, bidderClient, commissionerClient]) {
+    expect((await client.from("bids").select()).error?.code).toBe("42501");
+    expect((await client.from("film_winners").select()).error?.code).toBe("42501");
   }
 });
 
@@ -271,19 +274,20 @@ test("a film is in a season once, unless it was removed", async () => {
 
 // Last: it closes the week.
 test("a bid is sealed until close, from the commissioner too", async () => {
-  const read = async (client: SupabaseClient) => ({
-    bids: ok(await client.from("bids").select("amount")),
-    count: (await client.from("bids").select("*", { count: "exact", head: true })).count,
-    winners: ok(await client.from("film_winners").select("amount")),
-  });
+  const read = async (client: SupabaseClient) => {
+    const { data, count, error } = await client
+      .rpc("season_bids", { p_season_id: seasonId }, { count: "exact" })
+      .select("amount, won");
+    return { bids: data, count, code: error?.code };
+  };
 
   for (const client of [rivalClient, commissionerClient]) {
-    expect(await read(client)).toEqual({ bids: [], count: 0, winners: [] });
+    expect(await read(client)).toEqual({ bids: [], count: 0, code: undefined });
   }
   expect(await read(bidderClient)).toEqual({
-    bids: [{ amount: 11 }],
+    bids: [{ amount: 11, won: false }],
     count: 1,
-    winners: [],
+    code: undefined,
   });
 
   ok(
@@ -292,11 +296,11 @@ test("a bid is sealed until close, from the commissioner too", async () => {
 
   for (const client of [rivalClient, commissionerClient, bidderClient]) {
     expect(await read(client)).toEqual({
-      bids: [{ amount: 11 }],
+      bids: [{ amount: 11, won: true }],
       count: 1,
-      winners: [{ amount: 11 }],
+      code: undefined,
     });
   }
-  expect(await read(outsiderClient)).toEqual({ bids: [], count: 0, winners: [] });
-  expect((await anon().from("film_winners").select()).error?.code).toBe("42501");
+  expect(await read(outsiderClient)).toEqual({ bids: null, count: null, code: "P0001" });
+  expect(await read(anon())).toEqual({ bids: null, count: null, code: "42501" });
 });

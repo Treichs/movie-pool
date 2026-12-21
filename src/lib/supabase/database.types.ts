@@ -389,6 +389,16 @@ export type Database = {
         Returns: number
       }
       remove_film: { Args: { film_id: string }; Returns: undefined }
+      season_bids: {
+        Args: { p_season_id: string }
+        Returns: {
+          amount: number
+          film_id: string
+          player_id: string
+          week_id: string
+          won: boolean
+        }[]
+      }
       set_week_times: {
         Args: { closes_at: string; opens_at: string; week_id: string }
         Returns: undefined
@@ -527,4 +537,4 @@ export const Constants = {
   },
 } as const
 
-// @migrations-sha256 19ddd5abaaa652efc48e7845ace3a171049a1d802eec01c7787bf025c020af93
+// @migrations-sha256 c2f3768cb2b4d31704f96ae0941460d2241fe2d6172c325ab2e42cf58bc9b9de

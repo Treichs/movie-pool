@@ -103,10 +103,15 @@ test("a removed film refunds its winners", async () => {
     );
   await moveWeek(week1, -2, -1);
   expect(await remaining()).toBe(89);
+  expect(
+    ok(await bidderClient.rpc("season_bids", { p_season_id: seasonId }))
+  ).toMatchObject([{ film_id: filmId, amount: 11, won: true }]);
 
   ok(await commissionerClient.rpc("remove_film", { film_id: filmId }));
   expect(await remaining()).toBe(100);
-  expect(ok(await bidderClient.from("film_winners").select())).toEqual([]);
+  expect(
+    ok(await bidderClient.rpc("season_bids", { p_season_id: seasonId }))
+  ).toMatchObject([{ film_id: filmId, amount: 11, won: false }]);
 
   await expectRefusal(
     commissionerClient.rpc("remove_film", { film_id: filmId }),

@@ -299,6 +299,7 @@ test("nobody signed out can call any function", async () => {
       season_id: NOBODY,
       player_id: NOBODY,
     }),
+    season_bids: client.rpc("season_bids", { p_season_id: NOBODY }),
     transfer_commissioner: client.rpc("transfer_commissioner", { player_id: NOBODY }),
     end_season: client.rpc("end_season", { season_id: NOBODY }),
     current_player_id: client.rpc("current_player_id"),

@@ -258,6 +258,34 @@ begin
 end
 $$;
 
+-- The only way a signed-in user reads bids. A direct select, even one that RLS
+-- empties, lets a client ask for a planned row count, and the planner's guess
+-- gives away which films and players have bids. The planner cannot see inside
+-- this function. The RLS policy on bids stays as a second lock.
+create function public.season_bids(p_season_id uuid)
+returns table (week_id uuid, film_id uuid, player_id uuid, amount integer, won boolean)
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  me uuid := public.current_player_id();
+begin
+  if me is null then
+    raise exception 'Only players can do this.';
+  end if;
+
+  return query
+  select b.week_id, b.film_id, b.player_id, b.amount, fw.film_id is not null
+  from public.bids b
+  join public.weeks w on w.id = b.week_id
+  left join public.film_winners fw
+    on fw.film_id = b.film_id and fw.player_id = b.player_id
+  where w.season_id = p_season_id
+    and (b.player_id = me or w.closes_at <= now());
+end
+$$;
+
+revoke select on public.bids, public.film_winners from authenticated;
+
 create function public.place_bids(week_id uuid, bids jsonb) returns void
 language plpgsql security definer set search_path = ''
 as $$
@@ -422,6 +450,7 @@ revoke execute on function
   public.remove_film(uuid),
   public.record_score(uuid, numeric, integer),
   public.remaining_budget(uuid, uuid),
+  public.season_bids(uuid),
   public.place_bids(uuid, jsonb),
   public.transfer_commissioner(uuid),
   public.end_season(uuid)
@@ -433,6 +462,7 @@ grant execute on function
   public.remove_film(uuid),
   public.record_score(uuid, numeric, integer),
   public.remaining_budget(uuid, uuid),
+  public.season_bids(uuid),
   public.place_bids(uuid, jsonb),
   public.transfer_commissioner(uuid),
   public.end_season(uuid)

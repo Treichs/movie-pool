@@ -1,4 +1,6 @@
+import { exec } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { promisify } from "node:util";
 
 import { createClient } from "@supabase/supabase-js";
 import { expect } from "vitest";
@@ -147,6 +149,19 @@ export async function moveWeek(weekId: string, opens: number, closes: number) {
       .select()
   );
 }
+
+/** Runs SQL as the database owner, for what the API can't do. */
+const runSql = (sql: string) =>
+  promisify(exec)(`npx supabase db query --remote=${testRef} --yes "${sql}"`);
+
+/** Refreshes the planner's statistics on bids, as autovacuum does in a real season. */
+export const analyzeBids = () => runSql("analyze public.bids");
+
+/** Holds the lock every season write takes, for this many seconds once it has it. */
+export const holdSeasonLock = (seconds: number) =>
+  runSql(
+    `begin; select id from public.seasons for no key update; select pg_sleep(${seconds}); commit;`
+  );
 
 let nextTmdbId = 1;
 
