@@ -1,0 +1,32 @@
+const torontoTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Toronto",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const calendarDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+});
+
+/** A moment in Toronto. Say "Toronto time" beside it. */
+export const formatTorontoTime = (iso: string) => torontoTime.format(new Date(iso));
+
+/** A `date` column, which has no time or zone. */
+export const formatDate = (date: string) => calendarDate.format(new Date(date));
+
+export const formatPoints = (points: number) => points.toFixed(2);
+
+export function formatTimeLeft(seconds: number) {
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  const minutes = Math.floor((seconds % 3_600) / 60);
+  if (days > 0) return `${days} ${days === 1 ? "day" : "days"} ${hours} h`;
+  if (hours > 0) return `${hours} h ${minutes} min`;
+  if (minutes > 0) return `${minutes} min ${seconds % 60} s`;
+  return `${seconds} s`;
+}
