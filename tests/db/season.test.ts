@@ -159,6 +159,28 @@ test("create_season refuses a second open season and a backwards window", async 
   expect(ok(await admin.from("seasons").select())).toHaveLength(1);
 });
 
+test("create_season takes null payouts as none", async () => {
+  const { seasonId } = await startSeason(commissionerClient, { payouts: null });
+  expect(
+    ok(await admin.from("season_payouts").select().eq("season_id", seasonId))
+  ).toEqual([]);
+});
+
+test("create_season refuses weeks that overlap an earlier season", async () => {
+  const { seasonId } = await startSeason(commissionerClient);
+  ok(
+    await admin
+      .from("seasons")
+      .update({ ended_at: fromNow(0) })
+      .eq("id", seasonId)
+      .select()
+  );
+  await expectRefusal(
+    commissionerClient.rpc("create_season", { p: SEASON }),
+    "These weeks overlap a week of an earlier season."
+  );
+});
+
 test("set_week_times moves a week, and refuses times that can't work", async () => {
   const { seasonId, weekIds } = await startSeason(commissionerClient);
 
@@ -180,6 +202,17 @@ test("set_week_times moves a week, and refuses times that can't work", async () 
   await expectRefusal(setTimes(weekIds[0], 2, 1), "must open before it closes");
   await expectRefusal(setTimes(weekIds[1], 4, 8), "overlaps another week");
   await expectRefusal(setTimes(NOBODY, 4, 8), "That week does not exist.");
+  for (const missing of [{ opens_at: null }, { closes_at: null }]) {
+    await expectRefusal(
+      commissionerClient.rpc("set_week_times", {
+        week_id: weekIds[0],
+        opens_at,
+        closes_at,
+        ...missing,
+      }),
+      "Enter both an opening and a closing time."
+    );
+  }
 
   await moveWeek(weekIds[0], -2, -1);
   await expectRefusal(setTimes(weekIds[0], -2, 1), "has closed");

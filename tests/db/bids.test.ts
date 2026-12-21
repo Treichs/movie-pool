@@ -25,7 +25,9 @@ const SECOND = 1 / 3600;
 const sleepUntil = (time: number) =>
   new Promise((resolve) => setTimeout(resolve, time - Date.now()));
 
+let commissioner: TestPlayer;
 let bidder: TestPlayer;
+let rival: TestPlayer;
 let commissionerClient: SupabaseClient;
 let bidderClient: SupabaseClient;
 let rivalClient: SupabaseClient;
@@ -40,9 +42,9 @@ let filmB: string;
 
 beforeAll(async () => {
   await resetDb();
-  const commissioner = await createPlayer("Commissioner", { isCommissioner: true });
+  commissioner = await createPlayer("Commissioner", { isCommissioner: true });
   bidder = await createPlayer("Bidder");
-  const rival = await createPlayer("Rival");
+  rival = await createPlayer("Rival");
   commissionerClient = await signIn(commissioner);
   bidderClient = await signIn(bidder);
   rivalClient = await signIn(rival);
@@ -63,7 +65,7 @@ beforeEach(async () => {
 
 const place = (
   weekId: string,
-  bids: { film_id: string; amount: unknown }[],
+  bids: { film_id?: string; amount: unknown }[],
   client = bidderClient
 ) => client.rpc("place_bids", { week_id: weekId, bids: bids as never });
 
@@ -168,6 +170,9 @@ test("a bad bid is refused and the bids already placed stay", async () => {
     place(week1, [{ film_id: elsewhere, amount: 6 }]),
     "not in this week"
   );
+  for (const bid of [{ film_id: "nonsense", amount: 6 }, { amount: 6 }]) {
+    await expectRefusal(place(week1, [bid]), "not in this week");
+  }
   await expectRefusal(
     place(week1, [{ film_id: removed, amount: 6 }]),
     "Pulled was removed"
@@ -272,7 +277,10 @@ test("two simultaneous sets of bids leave exactly one", async () => {
  * Queues `first`, then a bid, behind a held season lock, so the two run back to
  * back in that order. Returns the bid's result.
  */
-async function raceBid(first: () => PromiseLike<{ error: unknown }>) {
+async function raceBid(
+  first: () => PromiseLike<{ error: unknown }>,
+  prepare = async () => {}
+) {
   const released = holdSeasonLock(5);
   // The lock is held once a call that needs it stops answering. This one is
   // always refused, so it changes nothing.
@@ -283,8 +291,12 @@ async function raceBid(first: () => PromiseLike<{ error: unknown }>) {
         .then(() => true),
       sleepUntil(Date.now() + 1_000).then(() => false),
     ]);
-  while (await answers());
+  const giveUp = Date.now() + 20_000;
+  while (await answers()) {
+    if (Date.now() > giveUp) throw new Error("The season lock was never held.");
+  }
 
+  await prepare();
   const firstDone = Promise.resolve(first());
   await sleepUntil(Date.now() + 700);
   const bid = await place(week1, [{ film_id: filmA, amount: 5 }]);
@@ -314,10 +326,10 @@ test("a bid racing set_week_times is held to the new times", async () => {
 test("a bid racing end_season can't land in the ended season", async () => {
   await moveWeek(week2, -8, -7);
   await moveWeek(week3, -6, -5);
-  const bid = raceBid(async () => {
-    await moveWeek(week1, -2, -1);
-    return commissionerClient.rpc("end_season", { season_id: seasonId });
-  });
+  const bid = raceBid(
+    () => commissionerClient.rpc("end_season", { season_id: seasonId }),
+    () => moveWeek(week1, -2, -1)
+  );
   await expectRefusal(bid, "This season has ended.");
   expect(await storedBids()).toEqual([]);
 }, 60_000);
@@ -340,6 +352,29 @@ test("bids are sealed until the close, from the commissioner too", async () => {
 
   await expectRefusal(seasonBids(outsiderClient), "Only players");
   expect((await seasonBids(anon())).error?.code).toBe("42501");
+});
+
+test("season_bids comes back in film, then player order", async () => {
+  const everyBid = [filmA, filmB].flatMap((film_id) =>
+    [bidder.id, commissioner.id, rival.id].map((player_id) => ({ film_id, player_id }))
+  );
+  const inOrder = everyBid.sort((a, b) =>
+    a.film_id + a.player_id < b.film_id + b.player_id ? -1 : 1
+  );
+  // Stored backwards, so table order can't pass for sorted order.
+  ok(
+    await admin
+      .from("bids")
+      .insert(inOrder.toReversed().map((bid) => ({ ...bid, week_id: week1, amount: 1 })))
+      .select()
+  );
+  await moveWeek(week1, -2, -1);
+  expect(
+    ok(await seasonBids(bidderClient)).map(({ film_id, player_id }) => ({
+      film_id,
+      player_id,
+    }))
+  ).toEqual(inOrder);
 });
 
 test("bids can't be read directly, or through the films they are on", async () => {

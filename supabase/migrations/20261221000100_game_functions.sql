@@ -52,7 +52,7 @@ begin
 
   insert into public.season_payouts (season_id, place, amount)
   select season.id, payout.place, payout.amount
-  from jsonb_to_recordset(p->'payouts') as payout (place integer, amount integer);
+  from jsonb_to_recordset(nullif(p->'payouts', 'null')) as payout (place integer, amount integer);
 
   -- (11 - dow) % 7 + 1 is the days from a weekday to the Friday after it:
   -- Thursday 1, Monday 4, Friday 7.
@@ -106,6 +106,9 @@ begin
   select w.* into week from public.weeks w where w.id = set_week_times.week_id;
   if week.closes_at <= clock_timestamp() then
     raise exception 'Bidding for this week has closed, so its times can''t change.';
+  end if;
+  if set_week_times.opens_at is null or set_week_times.closes_at is null then
+    raise exception 'Enter both an opening and a closing time.';
   end if;
   if set_week_times.closes_at <= clock_timestamp() then
     raise exception 'The close must be in the future.';
@@ -280,11 +283,31 @@ begin
   left join public.film_winners fw
     on fw.film_id = b.film_id and fw.player_id = b.player_id
   where w.season_id = p_season_id
-    and (b.player_id = me or w.closes_at <= now());
+    and (b.player_id = me or w.closes_at <= now())
+  order by b.film_id, b.player_id;
 end
 $$;
 
-revoke select on public.bids, public.film_winners from authenticated;
+-- Select is granted by column because a table-level grant includes xmax, which
+-- shows the film, player and season rows a sealed bid has locked. This also
+-- takes away bids and film_winners. A new column needs its own grant.
+revoke select on all tables in schema public from authenticated;
+grant select (id, user_id, email, display_name, is_commissioner, added_at)
+  on public.players to authenticated;
+grant select (
+  id, name, starts_on, week_count, bankroll, min_bid, tiers, open_dow, open_time,
+  close_dow, close_time, reminder_hours, previews_counted, buy_in, best_prize,
+  dessert_penalty, ended_at
+) on public.seasons to authenticated;
+grant select (season_id, place, amount) on public.season_payouts to authenticated;
+grant select (season_id, player_id, paid) on public.season_dues to authenticated;
+grant select (id, season_id, number, weekend_of, opens_at, closes_at)
+  on public.weeks to authenticated;
+grant select (
+  id, season_id, week_id, tmdb_id, title, poster_path, release_date, removed_at,
+  gross_m, tomatometer, scored_at
+) on public.films to authenticated;
+grant select (week_id, kind, player_id, sent_at) on public.email_log to authenticated;
 
 create function public.place_bids(week_id uuid, bids jsonb) returns void
 language plpgsql security definer set search_path = ''
@@ -341,7 +364,7 @@ begin
     end if;
 
     select f.* into film from public.films f
-    where f.week_id = week.id and f.id = (bid->>'film_id')::uuid;
+    where f.week_id = week.id and f.id::text = bid->>'film_id';
     if not found then
       raise exception 'That film is not in this week.';
     end if;

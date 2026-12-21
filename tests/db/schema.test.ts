@@ -10,6 +10,7 @@ import {
   ok,
   resetDb,
   signIn,
+  tableLevelSelects,
   type TestPlayer,
 } from "./helpers";
 
@@ -185,6 +186,39 @@ test("a signed-in user with no players row reads nothing; a player reads all but
     expect((await client.from("bids").select()).error?.code).toBe("42501");
     expect((await client.from("film_winners").select()).error?.code).toBe("42501");
   }
+});
+
+// Placing a bid locks its film, player and season rows, and each keeps the id of
+// the transaction that locked it in xmax.
+test("row metadata can't be read, so it can't show who bid on what", async () => {
+  for (const table of TABLES) {
+    for (const client of [rivalClient, commissionerClient]) {
+      for (const column of ["xmax", "xmin", "cmin", "cmax", "ctid", "tableoid"]) {
+        const { error } = await client.from(table).select(column);
+        expect(error?.code, `${table} select ${column}`).toBe("42501");
+      }
+      const filtered = await client.from(table).select("*").filter("xmax", "neq", "0");
+      expect(filtered.error?.code, `${table} filter`).toBe("42501");
+      // Postgres can't sort xmax for anyone: 42883, before it checks permission.
+      const byXmax = await client.from(table).select("*").order("xmax" as never);
+      expect(byXmax.error?.code, `${table} order by xmax`).toBe("42883");
+      const byCtid = await client.from(table).select("*").order("ctid" as never);
+      expect(byCtid.error?.code, `${table} order by ctid`).toBe("42501");
+
+      expect(ok(await client.from(table).select("*")), table).not.toEqual([]);
+    }
+  }
+
+  const update = commissionerClient
+    .from("players")
+    .update({ display_name: "Commissioner" })
+    .eq("id", commissioner.id);
+  expect((await update.select("xmax")).error?.code).toBe("42501");
+});
+
+// A table-level grant covers xmax, and Supabase gives one to every new table.
+test("no table is readable as a whole, only by named columns", async () => {
+  expect(await tableLevelSelects()).toEqual([]);
 });
 
 test("nobody signed in can change who the commissioner is", async () => {

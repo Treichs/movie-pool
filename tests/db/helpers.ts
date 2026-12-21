@@ -157,6 +157,15 @@ const runSql = (sql: string) =>
 /** Refreshes the planner's statistics on bids, as autovacuum does in a real season. */
 export const analyzeBids = () => runSql("analyze public.bids");
 
+/** Public tables and views a signed-in or signed-out user may select as a whole. */
+export async function tableLevelSelects(): Promise<string[]> {
+  const { stdout } = await promisify(exec)(
+    `npx supabase db query --remote=${testRef} --yes -o json "select r.rolname || ' ' || c.relname as grant_found from pg_class c cross join pg_roles r where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p', 'f') and r.rolname in ('anon', 'authenticated') and has_table_privilege(r.oid, c.oid, 'select')"`
+  );
+  const { rows } = JSON.parse(stdout) as { rows: { grant_found: string }[] };
+  return rows.map((row) => row.grant_found);
+}
+
 /** Holds the lock every season write takes, for this many seconds once it has it. */
 export const holdSeasonLock = (seconds: number) =>
   runSql(
