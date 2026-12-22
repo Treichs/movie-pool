@@ -28,15 +28,20 @@ export async function sendEmail(
     return { ok: false, error: "Idempotency key exceeds 256 characters" };
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_KEY}`,
-      "Content-Type": "application/json",
-      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
-    },
-    body: JSON.stringify({ from: FROM, to: [to], subject, html }),
-  });
-  if (res.ok) return { ok: true };
-  return { ok: false, error: `${res.status} ${await res.text()}` };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_KEY}`,
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      body: JSON.stringify({ from: FROM, to: [to], subject, html }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, error: `${res.status} ${await res.text()}` };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.name : "Network error" };
+  }
 }
