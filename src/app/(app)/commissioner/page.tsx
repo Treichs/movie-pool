@@ -29,6 +29,16 @@ export default async function CommissionerPage() {
       description: "Add films from TMDB, remove one, or move a week's bidding times.",
     },
     {
+      href: "/commissioner/scores",
+      title: "Scores",
+      description: "Enter each closed week's grosses and Tomatometers, and end the season.",
+    },
+    {
+      href: "/commissioner/dues",
+      title: "Dues and payouts",
+      description: "Tick who has paid the buy-in, and see what each player is owed.",
+    },
+    {
       href: "/commissioner/players",
       title: "Players",
       description: `${players.count} on the list. Add, rename, or hand over the role.`,
