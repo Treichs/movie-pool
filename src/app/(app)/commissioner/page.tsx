@@ -24,6 +24,11 @@ export default async function CommissionerPage() {
         : "No season is running. Start the next one here.",
     },
     {
+      href: "/commissioner/weeks",
+      title: "Films and weeks",
+      description: "Add films from TMDB, remove one, or move a week's bidding times.",
+    },
+    {
       href: "/commissioner/players",
       title: "Players",
       description: `${players.count} on the list. Add, rename, or hand over the role.`,

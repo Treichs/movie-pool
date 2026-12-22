@@ -1,10 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { addPlayer, handOver, updatePlayer } from "../actions";
-import { useActionForm } from "./use-action-form";
+import { announced, useActionForm } from "./use-action-form";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -32,21 +31,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import type { ActionResult } from "@/lib/action-result";
 
 type ErrorFor = (field: string) => string | null;
-
-/** Shows a success notice; a refusal shows in the form. */
-const announced =
-  (action: (form: FormData) => Promise<ActionResult>, then?: () => void) =>
-  async (form: FormData) => {
-    const result = await action(form);
-    if (result.ok) {
-      if (result.notice) toast.success(result.notice);
-      then?.();
-    }
-    return result;
-  };
 
 /** Name and email fields. `id` keeps the fields of each form apart. */
 function NameAndEmail({
