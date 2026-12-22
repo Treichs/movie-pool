@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { seasonPot } from "@/lib/game/payouts";
 import { requireCommissioner } from "@/lib/session";
 import { getSeasonView } from "@/lib/standings";
 
@@ -48,8 +49,11 @@ export default async function DuesPage() {
   const ended = view.season.endedAt !== null;
   // The standings decide who was in the season, so the pot and the dues list agree.
   const players = view.standings;
-  const paid = new Set(season.season_dues.filter((due) => due.paid).map((due) => due.player_id));
-  const pot = season.buy_in * players.length + season.dessert_penalty;
+  const inSeason = new Set(players.map((row) => row.playerId));
+  const paid = new Set(
+    season.season_dues.filter((due) => due.paid && inSeason.has(due.player_id)).map((due) => due.player_id),
+  );
+  const pot = seasonPot(season.buy_in, players.length, season.dessert_penalty, view.dessert.length);
   const places = season.season_payouts.reduce((total, { amount }) => total + amount, 0);
   const paidOut = places + season.best_prize;
   const names = new Map(players.map((row) => [row.playerId, row]));
@@ -71,8 +75,8 @@ export default async function DuesPage() {
           </CardTitle>
           <CardDescription>
             ${season.buy_in} buy-in × {players.length}{" "}
-            {players.length === 1 ? "player" : "players"}, plus the ${season.dessert_penalty}{" "}
-            Dessert penalty.
+            {players.length === 1 ? "player" : "players"}
+            {view.dessert.length > 0 && `, plus the $${season.dessert_penalty} Dessert penalty`}.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 tabular-nums">

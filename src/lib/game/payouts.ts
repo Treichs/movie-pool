@@ -10,6 +10,10 @@ function splitDollars(total: number, ids: string[], order: string[]): Map<string
 
 const distinct = (hits: AwardHit[]) => [...new Set(hits.map((h) => h.playerId))];
 
+/** The Dessert penalty joins the pot only when someone holds the Dessert Prize to pay it. */
+export const seasonPot = (buyIn: number, players: number, dessertPenalty: number, dessertHolders: number) =>
+  buyIn * players + (dessertHolders > 0 ? dessertPenalty : 0);
+
 export function payouts(
   standings: Standing[],
   places: { place: number; amount: number }[],

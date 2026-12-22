@@ -134,7 +134,7 @@ export function EndSeasonForm({
                 so {refunded.length === 1 ? "it scores" : "they score"} for no one and every
                 winner is refunded:
               </p>
-              <ul className="list-disc pl-5">
+              <ul className="max-h-48 list-disc overflow-y-auto pl-5">
                 {refunded.map((film) => (
                   <li key={film.id} className="wrap-anywhere">
                     {film.title} (week {film.week})

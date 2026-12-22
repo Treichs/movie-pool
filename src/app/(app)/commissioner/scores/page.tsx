@@ -60,7 +60,8 @@ export default async function ScoresPage() {
         .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
     );
   const toScore = films.filter((film) => film.tomatometer === null);
-  const locked = films.filter((film) => film.tomatometer !== null).reverse();
+  const locked = films.filter((film) => film.tomatometer !== null)
+    .sort((a, b) => b.week - a.week);
   const lastClose = weeks.at(-1)?.closes_at;
   const canEnd = weeks.every((week) => weekState(week, now) === "closed");
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { payouts } from "./payouts";
+import { payouts, seasonPot } from "./payouts";
 import { competitionPlaces } from "./stats";
 import type { AwardHit, Standing } from "./types";
 
@@ -111,4 +111,13 @@ test("total paid always equals the places, plus the prize, minus the penalty", (
     expect(rows.reduce((t, r) => t + r.total, 0)).toBe(expected);
     expect(rows.every((r) => Number.isInteger(r.total))).toBe(true);
   }
+});
+
+describe("seasonPot", () => {
+  test("adds the Dessert penalty when someone holds the prize", () => {
+    expect(seasonPot(20, 5, 10, 1)).toBe(110);
+  });
+  test("leaves it out when nobody holds the prize", () => {
+    expect(seasonPot(20, 5, 10, 0)).toBe(100);
+  });
 });
