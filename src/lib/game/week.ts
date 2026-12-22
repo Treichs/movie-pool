@@ -39,27 +39,6 @@ export function chooseWeek<W extends SlateWeek>(
 }
 
 /**
- * What `place_bids` holds back from a player's budget besides what they have
- * paid: their own `bids` in other weeks that have not closed. One exists when a
- * week was bid on and then postponed.
- */
-export function heldElsewhere(
-  bids: { week_id: string; film_id: string; amount: number }[],
-  weeks: SlateWeek[],
-  weekId: string,
-  now: Date
-) {
-  const held = new Set(
-    weeks
-      .filter((week) => week.id !== weekId && weekState(week, now) !== "closed")
-      .flatMap((week) => week.films)
-      .filter((film) => film.removed_at === null)
-      .map((film) => film.id)
-  );
-  return bids.reduce((sum, bid) => (held.has(bid.film_id) ? sum + bid.amount : sum), 0);
-}
-
-/**
  * A removed film stays on show once it could have been bid on. `bids` are the
  * ones this player may see; an open time moved later can postdate the removal.
  */

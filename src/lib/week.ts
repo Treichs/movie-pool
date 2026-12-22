@@ -1,13 +1,7 @@
 import "server-only";
 
 import { filmScore } from "@/lib/game/score";
-import {
-  chooseWeek,
-  heldElsewhere,
-  onSlate,
-  type WeekState,
-  weekState,
-} from "@/lib/game/week";
+import { chooseWeek, onSlate, type WeekState, weekState } from "@/lib/game/week";
 import { getSeasonBids } from "@/lib/season-bids";
 import type { Player } from "@/lib/session";
 import type { SupabaseClient, Tables } from "@/lib/supabase";
@@ -36,10 +30,7 @@ export type WeekView = {
   films: WeekFilm[];
   /** This player's bids by film id. No entry is no bid; 0 is a $0 bid. */
   myBids: Record<string, number>;
-  /**
-   * The most this player may bid on this week: their bankroll less what they
-   * have paid, and less their bids in other weeks that have not closed.
-   */
+  /** The most this player may bid on this week, as `place_bids` counts it. */
   remaining: number;
   /** The week that opens next, when the week was not asked for by id. */
   next: Week | null;
@@ -94,7 +85,7 @@ export async function getWeekView(
       .order("title")
       .order("id"),
     getSeasonBids(supabase, season.id),
-    supabase.rpc("remaining_budget", { season_id: season.id, player_id: player.id }),
+    supabase.rpc("available_budget", { week_id: week.id }),
     supabase.from("players").select("id, display_name"),
   ]);
   const error = films.error ?? budget.error ?? players.error;
@@ -120,7 +111,7 @@ export async function getWeekView(
         .filter((bid) => bid.week_id === week.id)
         .map((bid) => [bid.film_id, bid.amount])
     ),
-    remaining: budget.data! - heldElsewhere(mine, weeks, week.id, now),
+    remaining: budget.data!,
     next,
     results: closed
       ? Object.fromEntries(
