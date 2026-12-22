@@ -1,3 +1,4 @@
+import { torontoInput } from "../weeks/_components/week-input";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 
 /** ISO weekdays: Monday is 1. */
@@ -56,7 +57,7 @@ const beforeFriday = (dow: number, time: string) => {
  * Reads the season form. Every check the database would make is made here
  * first, so a mistake gets a sentence instead of a generic failure.
  */
-export function parseSeason(form: FormData): ActionResult<SeasonInput> {
+export function parseSeason(form: FormData, now = new Date()): ActionResult<SeasonInput> {
   const text = (field: string) => String(form.get(field) ?? "").trim();
 
   const whole = (field: string, label: string, least: number, most = LARGEST) => {
@@ -113,6 +114,15 @@ export function parseSeason(form: FormData): ActionResult<SeasonInput> {
     const windowMinutes = beforeFriday(open_dow, open_time) - beforeFriday(close_dow, close_time);
     if (windowMinutes <= 0) {
       throw new Refusal("Bidding must open before it closes.", "close_time");
+    }
+    // The first week's close as Toronto wall-clock text, compared as text.
+    const firstClose = new Date(start);
+    firstClose.setUTCDate(firstClose.getUTCDate() - (((11 - close_dow) % 7) + 1));
+    if (`${firstClose.toISOString().slice(0, 10)}T${close_time}` <= torontoInput(now)) {
+      throw new Refusal(
+        "Bidding for that weekend has already closed. Choose a later Friday.",
+        "starts_on"
+      );
     }
     const reminder_hours = whole("reminder_hours", "reminder", 1);
     // A reminder at or before the open would go out before anyone can bid.

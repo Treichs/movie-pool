@@ -115,6 +115,18 @@ describe("parseSeason", () => {
     );
   });
 
+  test("a start whose first week has already closed is refused", () => {
+    // The weekend of Friday 2027-05-07 closes Thursday 2027-05-06 at 12:00 in Toronto (16:00 UTC).
+    const refused = {
+      ok: false,
+      field: "starts_on",
+      error: "Bidding for that weekend has already closed. Choose a later Friday.",
+    };
+    expect(parseSeason(form(), new Date("2027-05-06T16:00:00Z"))).toEqual(refused);
+    expect(parseSeason(form(), new Date("2027-05-08T12:00:00Z"))).toEqual(refused);
+    expect(parseSeason(form(), new Date("2027-05-06T15:59:00Z")).ok).toBe(true);
+  });
+
   test("a Thursday 10:00 open before a Thursday 12:00 close is fine", () => {
     expect(parseSeason(form({ open_dow: "4", open_time: "10:00", reminder_hours: "1" })).ok).toBe(
       true

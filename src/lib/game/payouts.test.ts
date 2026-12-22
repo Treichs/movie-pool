@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { payouts, seasonPot } from "./payouts";
+import { payouts, seasonPaidOut, seasonPot } from "./payouts";
 import { competitionPlaces } from "./stats";
 import type { AwardHit, Standing } from "./types";
 
@@ -119,5 +119,14 @@ describe("seasonPot", () => {
   });
   test("leaves it out when nobody holds the prize", () => {
     expect(seasonPot(20, 5, 10, 0)).toBe(100);
+  });
+});
+
+describe("seasonPaidOut", () => {
+  test("adds the Best Efficiency prize when someone holds it", () => {
+    expect(seasonPaidOut(places, 10, 2)).toBe(110);
+  });
+  test("leaves it out when nobody holds it", () => {
+    expect(seasonPaidOut(places, 10, 0)).toBe(100);
   });
 });

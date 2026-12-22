@@ -22,8 +22,8 @@ export const searchFilms = serverAction(
 );
 
 /**
- * Puts a film on a week's slate as the search showed it. The search asks TMDB
- * for the US release date, which a film's own record does not hold.
+ * Puts a film on a week's slate as the search showed it. The date is TMDB's
+ * primary release date, which can differ from the US one.
  */
 export const addFilm = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();

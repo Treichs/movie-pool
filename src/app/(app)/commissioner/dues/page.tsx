@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PaidSwitch } from "./_components/paid-switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { seasonPot } from "@/lib/game/payouts";
+import { seasonPaidOut, seasonPot } from "@/lib/game/payouts";
 import { requireCommissioner } from "@/lib/session";
 import { getSeasonView } from "@/lib/standings";
 
@@ -26,10 +27,27 @@ export const metadata: Metadata = { title: "Dues and payouts | The Movie Pool" }
 
 const dollars = (amount: number) => (amount < 0 ? `−$${-amount}` : `$${amount}`);
 
-export default async function DuesPage() {
+export default async function DuesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ season?: string | string[] }>;
+}) {
   const { supabase } = await requireCommissioner();
-  // The running season, else the one that ended last: dues stay open for late payers.
-  const view = await getSeasonView({ supabase });
+  // The running season and the one that ended last: late payers can still be ticked.
+  const { data: latest, error: seasonsError } = await supabase
+    .from("seasons")
+    .select("id, name, ended_at")
+    .order("ended_at", { ascending: false, nullsFirst: true })
+    .limit(2);
+  if (seasonsError) throw seasonsError;
+  const choices = [
+    latest.find((season) => season.ended_at === null),
+    latest.find((season) => season.ended_at !== null),
+  ].filter((season) => season !== undefined);
+  const asked = (await searchParams).season;
+  const chosen = choices.find(({ id }) => id === asked) ?? choices[0];
+  const other = choices.find((season) => season !== chosen);
+  const view = chosen ? await getSeasonView({ supabase }, chosen.id) : null;
   if (!view) {
     return (
       <>
@@ -55,7 +73,8 @@ export default async function DuesPage() {
   );
   const pot = seasonPot(season.buy_in, players.length, season.dessert_penalty, view.dessert.length);
   const places = season.season_payouts.reduce((total, { amount }) => total + amount, 0);
-  const paidOut = places + season.best_prize;
+  const bestPrize = view.best.length > 0 ? season.best_prize : 0;
+  const paidOut = seasonPaidOut(season.season_payouts, season.best_prize, view.best.length);
   const names = new Map(players.map((row) => [row.playerId, row]));
 
   return (
@@ -66,6 +85,14 @@ export default async function DuesPage() {
           {ended && <Badge variant="secondary">Ended</Badge>}
         </div>
         <p className="text-sm wrap-anywhere text-muted-foreground">{view.season.name}</p>
+        {other && (
+          <Link
+            href={`/commissioner/dues?season=${other.id}`}
+            className="-my-2 self-start py-2 text-sm wrap-anywhere underline underline-offset-4"
+          >
+            {other.ended_at ? `Dues for ${other.name}, which has ended` : `Dues for ${other.name}`}
+          </Link>
+        )}
       </header>
 
       <Card>
@@ -85,8 +112,13 @@ export default async function DuesPage() {
             <dd className="text-right font-medium">${pot}</dd>
             <dt>Paid places</dt>
             <dd className="text-right">${places}</dd>
-            <dt>Best Efficiency prize</dt>
-            <dd className="text-right">${season.best_prize}</dd>
+            <dt>
+              Best Efficiency prize
+              {view.best.length === 0 && (
+                <span className="text-muted-foreground"> (nobody holds it)</span>
+              )}
+            </dt>
+            <dd className="text-right">${bestPrize}</dd>
           </dl>
           {paidOut !== pot && (
             <Alert variant="destructive">

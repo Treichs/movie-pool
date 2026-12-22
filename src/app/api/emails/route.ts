@@ -114,7 +114,11 @@ export async function POST(request: Request) {
       const email = players.find(({ id }) => id === playerId)!.email;
       const films = slates.get(weekId)!.map((film) => film.title);
       const { subject, html } = weeklyEmail(kind, week, films, SITE_URL);
-      const result = await sendEmail(email, subject, html, `${kind}/${weekId}:${playerId}`);
+      // Resend answers a reused key with its first send, so a retry with changed
+      // content needs its own key.
+      const content = createHash("sha256").update(`${subject}\n${html}`).digest("hex").slice(0, 16);
+      const key = `${kind}/${weekId}:${playerId}/${content}`;
+      const result = await sendEmail(email, subject, html, key);
       if (result.ok) {
         sent++;
       } else {

@@ -146,7 +146,21 @@ test("each due email is logged first, then sent once with its idempotency key", 
   expect(subject).toBe("Bidding is open for week 2");
   expect(html).toContain("Backrooms");
   expect(html).not.toContain("Gone");
-  expect(key).toBe("opens/w1:p1");
+  expect(key).toMatch(/^opens\/w1:p1\/[0-9a-f]{16}$/);
+});
+
+test("changed content is sent under a new idempotency key, the same content under the same", async () => {
+  const keyOf = async () => {
+    vi.mocked(sendEmail).mockClear();
+    await call(`Bearer ${SECRET}`);
+    return vi.mocked(sendEmail).mock.calls[0][3]!;
+  };
+  const first = await keyOf();
+  expect(await keyOf()).toBe(first);
+  db.weeks[0].films = [{ title: "Stray", removed_at: null }];
+  const changed = await keyOf();
+  expect(changed).not.toBe(first);
+  expect(changed.length).toBeLessThan(256);
 });
 
 test("a failed send removes its log row so the next run retries", async () => {

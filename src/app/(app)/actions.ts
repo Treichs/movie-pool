@@ -8,6 +8,7 @@ import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
 import { parseBid } from "@/lib/game/bid";
 import { weekState } from "@/lib/game/week";
+import { serverAction } from "@/lib/server-action";
 import { requirePlayer } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
  * `bid-<film id>`; a blank one means no bid. A refusal marked `week` means the
  * week is no longer open, so the form that sent it is about to disappear.
  */
-export async function saveBids(form: FormData): Promise<ActionResult> {
+export const saveBids = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requirePlayer();
   const weekId = String(form.get("week") ?? "");
 
@@ -44,7 +45,7 @@ export async function saveBids(form: FormData): Promise<ActionResult> {
     .maybeSingle();
   const open = week && weekState(week, new Date()) === "open";
   return dbFailure(error, open ? undefined : "week");
-}
+});
 
 /**
  * Re-reads the current page. `router.refresh()` would reload the whole page
