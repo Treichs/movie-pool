@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { seasonPaidOut, seasonPot } from "@/lib/game/payouts";
+import { bestPrizePaid, seasonPaidOut, seasonPot } from "@/lib/game/payouts";
 import { requireCommissioner } from "@/lib/session";
 import { getSeasonView } from "@/lib/standings";
 
@@ -73,7 +73,7 @@ export default async function DuesPage({
   );
   const pot = seasonPot(season.buy_in, players.length, season.dessert_penalty, view.dessert.length);
   const places = season.season_payouts.reduce((total, { amount }) => total + amount, 0);
-  const bestPrize = view.best.length > 0 ? season.best_prize : 0;
+  const bestPrize = bestPrizePaid(season.best_prize, view.best.length);
   const paidOut = seasonPaidOut(season.season_payouts, season.best_prize, view.best.length);
   const names = new Map(players.map((row) => [row.playerId, row]));
 

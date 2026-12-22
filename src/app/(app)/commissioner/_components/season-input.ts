@@ -1,4 +1,4 @@
-import { torontoInput } from "../weeks/_components/week-input";
+import { torontoInput } from "@/lib/toronto-time";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 
 /** ISO weekdays: Monday is 1. */

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@/lib/supabase";
 
 import {
   admin,
+  addDays,
   anon,
   apiDefaultGrants,
   createPlayer,
@@ -11,6 +12,7 @@ import {
   ok,
   resetDb,
   signIn,
+  startsOn,
   tableLevelSelects,
   type TestPlayer,
 } from "./helpers";
@@ -30,7 +32,7 @@ const fromNow = (hours: number) => new Date(Date.now() + hours * HOUR).toISOStri
 
 const season = {
   name: "Test season",
-  starts_on: "2027-03-05",
+  starts_on: startsOn(),
   week_count: 2,
   previews_counted: true,
   buy_in: 50,
@@ -66,7 +68,7 @@ beforeAll(async () => {
       .insert({
         season_id: seasonId,
         number: 1,
-        weekend_of: "2027-03-05",
+        weekend_of: season.starts_on,
         opens_at: fromNow(-2),
         closes_at: fromNow(2),
       })
@@ -118,7 +120,7 @@ test("overlapping week windows are refused, back-to-back ones are not", async ()
   const { closes_at } = ok(
     await admin.from("weeks").select("closes_at").eq("id", weekId).single()
   );
-  const second = { season_id: seasonId, number: 2, weekend_of: "2027-03-12" };
+  const second = { season_id: seasonId, number: 2, weekend_of: addDays(season.starts_on, 7) };
 
   const overlap = await admin
     .from("weeks")

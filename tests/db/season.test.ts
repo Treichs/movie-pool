@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@/lib/supabase";
 
 import {
   addFilm,
+  addDays,
   admin,
   anon,
   createPlayer,
@@ -15,7 +16,9 @@ import {
   resetSeasons,
   SEASON,
   signIn,
+  springStart,
   startSeason,
+  torontoMoment,
   type TestPlayer,
 } from "./helpers";
 
@@ -112,36 +115,27 @@ test("create_season keeps the settings it is given", async () => {
   // A Friday open is the Friday before, never the release day itself.
   expect((await weeksOf(seasonId))[0]).toEqual({
     number: 1,
-    weekend_of: "2027-03-05",
-    opens_at: "2027-02-26T14:30:00+00:00",
-    closes_at: "2027-03-04T01:00:00+00:00",
+    weekend_of: SEASON.starts_on,
+    opens_at: torontoMoment(`${addDays(SEASON.starts_on, -7)}T09:30`),
+    closes_at: torontoMoment(`${addDays(SEASON.starts_on, -2)}T20:00`),
   });
 });
 
 test("weeks keep noon across DST", async () => {
-  const { seasonId } = await startSeason(commissionerClient);
+  // Toronto springs forward on a Sunday between weeks 2 and 3: noon is 17:00Z before, 16:00Z after.
+  const start = springStart();
+  const { seasonId } = await startSeason(commissionerClient, { starts_on: start });
 
-  // Toronto springs forward on 2027-03-14: noon is 17:00Z before, 16:00Z after.
-  expect(await weeksOf(seasonId)).toEqual([
-    {
-      number: 1,
-      weekend_of: "2027-03-05",
-      opens_at: "2027-03-01T17:00:00+00:00",
-      closes_at: "2027-03-04T17:00:00+00:00",
-    },
-    {
-      number: 2,
-      weekend_of: "2027-03-12",
-      opens_at: "2027-03-08T17:00:00+00:00",
-      closes_at: "2027-03-11T17:00:00+00:00",
-    },
-    {
-      number: 3,
-      weekend_of: "2027-03-19",
-      opens_at: "2027-03-15T16:00:00+00:00",
-      closes_at: "2027-03-18T16:00:00+00:00",
-    },
-  ]);
+  const week = (number: number, noonUtc: string) => {
+    const friday = addDays(start, 7 * (number - 1));
+    return {
+      number,
+      weekend_of: friday,
+      opens_at: `${addDays(friday, -4)}T${noonUtc}:00:00+00:00`,
+      closes_at: `${addDays(friday, -1)}T${noonUtc}:00:00+00:00`,
+    };
+  };
+  expect(await weeksOf(seasonId)).toEqual([week(1, "17"), week(2, "17"), week(3, "16")]);
 });
 
 test("create_season refuses a second open season and a backwards window", async () => {

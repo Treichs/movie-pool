@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 import { removeFilm, setWeekTimes } from "../actions";
-import { torontoInput } from "./week-input";
+import { torontoInput } from "@/lib/toronto-time";
 import { announced, useActionForm } from "../../_components/use-action-form";
 import {
   AlertDialog,

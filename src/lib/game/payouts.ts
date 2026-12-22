@@ -14,9 +14,12 @@ const distinct = (hits: AwardHit[]) => [...new Set(hits.map((h) => h.playerId))]
 export const seasonPot = (buyIn: number, players: number, dessertPenalty: number, dessertHolders: number) =>
   buyIn * players + (dessertHolders > 0 ? dessertPenalty : 0);
 
-/** What the pot pays out: every place, plus the Best Efficiency prize only when someone holds it. */
+/** The Best Efficiency prize is paid only when someone holds it. */
+export const bestPrizePaid = (bestPrize: number, bestHolders: number) => (bestHolders > 0 ? bestPrize : 0);
+
+/** What the pot pays out: every place, plus the Best Efficiency prize when it is paid. */
 export const seasonPaidOut = (places: { amount: number }[], bestPrize: number, bestHolders: number) =>
-  places.reduce((total, { amount }) => total + amount, 0) + (bestHolders > 0 ? bestPrize : 0);
+  places.reduce((total, { amount }) => total + amount, 0) + bestPrizePaid(bestPrize, bestHolders);
 
 export function payouts(
   standings: Standing[],

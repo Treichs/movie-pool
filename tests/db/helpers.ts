@@ -5,6 +5,8 @@ import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { expect } from "vitest";
 
+import { nextFriday } from "@/app/(app)/commissioner/_components/season-input";
+import { fromTorontoInput } from "@/app/(app)/commissioner/weeks/_components/week-input";
 import type { Database, SupabaseClient } from "@/lib/supabase";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -117,10 +119,37 @@ export async function signIn({ email, password }: TestUser): Promise<SupabaseCli
   return client;
 }
 
+export const addDays = (date: string, days: number) => {
+  const day = new Date(`${date}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+};
+
+/** The first Friday at least two weeks away in Toronto, so its first week is still open. */
+export const startsOn = () => nextFriday(new Date(Date.now() + 13 * 24 * HOUR));
+
+/**
+ * A Friday whose three-week season crosses the March clock change: the Sunday
+ * after week 2 is the second Sunday of March, so weeks 1 and 2 close in
+ * standard time and week 3 in daylight time.
+ */
+export function springStart() {
+  for (let year = new Date().getUTCFullYear(); ; year++) {
+    const march1 = new Date(Date.UTC(year, 2, 1, 12));
+    const secondSunday = addDays(march1.toISOString().slice(0, 10), ((7 - march1.getUTCDay()) % 7) + 7);
+    const start = addDays(secondSunday, -9);
+    if (start >= startsOn()) return start;
+  }
+}
+
+/** The ISO time a Toronto wall-clock time falls on, as Postgres prints it. */
+export const torontoMoment = (value: string) =>
+  fromTorontoInput(value)!.replace(".000Z", "+00:00");
+
 /** A `create_season` payload that leaves every defaulted setting out. */
 export const SEASON = {
   name: "Test season",
-  starts_on: "2027-03-05",
+  starts_on: startsOn(),
   week_count: 3,
   previews_counted: true,
   buy_in: 50,

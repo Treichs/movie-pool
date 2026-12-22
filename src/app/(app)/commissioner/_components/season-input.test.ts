@@ -2,6 +2,9 @@ import { describe, expect, test } from "vitest";
 
 import { nextFriday, parseSeason } from "./season-input";
 
+// Well before the 2027-05-07 weekend closes, whatever the real date.
+const NOW = new Date("2027-01-01T12:00:00Z");
+
 const DEFAULTS: Record<string, string> = {
   name: "Summer 2027",
   starts_on: "2027-05-07",
@@ -33,7 +36,7 @@ const form = (changes: Record<string, string | null> = {}) => {
 
 describe("parseSeason", () => {
   test("reads every setting and the payouts by place", () => {
-    expect(parseSeason(form())).toEqual({
+    expect(parseSeason(form(), NOW)).toEqual({
       ok: true,
       notice: undefined,
       data: {
@@ -63,13 +66,14 @@ describe("parseSeason", () => {
 
   test("a switched-off toggle sends nothing and reads as no; no payout fields is no places", () => {
     const parsed = parseSeason(
-      form({ previews_counted: null, "payout-1": null, "payout-2": null, "payout-3": null })
+      form({ previews_counted: null, "payout-1": null, "payout-2": null, "payout-3": null }),
+      NOW
     );
     expect(parsed).toMatchObject({ ok: true, data: { previews_counted: false, payouts: [] } });
   });
 
   test("dollar signs and thousands commas are fine", () => {
-    expect(parseSeason(form({ bankroll: "$1,000" }))).toMatchObject({
+    expect(parseSeason(form({ bankroll: "$1,000" }), NOW)).toMatchObject({
       ok: true,
       data: { bankroll: 1000 },
     });
@@ -91,7 +95,7 @@ describe("parseSeason", () => {
     [{ "payout-2": "-5" }, "payout-2", "Enter the payout for place 2 as a whole number."],
     [{ dessert_penalty: "" }, "dessert_penalty", "Enter the Dessert penalty as a whole number."],
   ])("%o is refused on %s", (changes, field, error) => {
-    expect(parseSeason(form(changes))).toEqual({ ok: false, field, error });
+    expect(parseSeason(form(changes), NOW)).toEqual({ ok: false, field, error });
   });
 
   test.each([
@@ -101,7 +105,7 @@ describe("parseSeason", () => {
     // Thursday 09:00 to 12:00.
     [{ open_dow: "4", open_time: "09:00", reminder_hours: "3" }, "fewer than 3 hours"],
   ])("%o is refused: the reminder would come before bidding opens", (changes, hours) => {
-    expect(parseSeason(form(changes))).toEqual({
+    expect(parseSeason(form(changes), NOW)).toEqual({
       ok: false,
       field: "reminder_hours",
       error: `The reminder must come after bidding opens: ${hours} before the close.`,
@@ -109,8 +113,8 @@ describe("parseSeason", () => {
   });
 
   test("a reminder an hour inside the window is fine", () => {
-    expect(parseSeason(form({ reminder_hours: "71" })).ok).toBe(true);
-    expect(parseSeason(form({ open_dow: "4", open_time: "09:00", reminder_hours: "2" })).ok).toBe(
+    expect(parseSeason(form({ reminder_hours: "71" }), NOW).ok).toBe(true);
+    expect(parseSeason(form({ open_dow: "4", open_time: "09:00", reminder_hours: "2" }), NOW).ok).toBe(
       true
     );
   });
@@ -128,7 +132,7 @@ describe("parseSeason", () => {
   });
 
   test("a Thursday 10:00 open before a Thursday 12:00 close is fine", () => {
-    expect(parseSeason(form({ open_dow: "4", open_time: "10:00", reminder_hours: "1" })).ok).toBe(
+    expect(parseSeason(form({ open_dow: "4", open_time: "10:00", reminder_hours: "1" }), NOW).ok).toBe(
       true
     );
   });
