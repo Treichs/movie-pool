@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import { clock } from "@/lib/clock";
 import { SITE_URL, sendEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dueEmails, type EmailLogRow, weeklyEmail } from "@/lib/weekly-email";
@@ -7,6 +8,10 @@ import { dueEmails, type EmailLogRow, weeklyEmail } from "@/lib/weekly-email";
 export const maxDuration = 60;
 
 const PAGE = 1000;
+// maxDuration is 60 s and one send can take 10 s, so stop claiming at 40 s.
+const BUDGET_MS = 40_000;
+// Resend allows 10 requests a second per team by default.
+const SEND_GAP_MS = 120;
 const digest = (text: string) => createHash("sha256").update(text).digest();
 
 /** Fails closed: with CRON_SECRET unset, no header matches. */
@@ -38,6 +43,7 @@ const failure = (error: unknown) => {
 export async function POST(request: Request) {
   if (!authorized(request)) return new Response(null, { status: 401 });
 
+  const startedAt = clock.now();
   const now = new Date();
   const nowIso = now.toISOString();
   const admin = createAdminClient();
@@ -94,7 +100,10 @@ export async function POST(request: Request) {
 
     let sent = 0;
     let failed = 0;
+    let stuck = 0;
     for (const { weekId, kind, playerId } of due) {
+      // Past the budget, claim nothing: the next run sends the rest.
+      if (clock.now() - startedAt >= BUDGET_MS) break;
       const row = { week_id: weekId, kind, player_id: playerId };
       // The primary key is the claim: a run that overlaps this one is refused here.
       const claim = await admin.from("email_log").insert(row);
@@ -108,14 +117,19 @@ export async function POST(request: Request) {
       const result = await sendEmail(email, subject, html, `${kind}/${weekId}:${playerId}`);
       if (result.ok) {
         sent++;
-        continue;
+      } else {
+        failed++;
+        console.error("Weekly email not sent", { kind, weekId, playerId, error: result.error });
+        // A row that stays means this email is not retried: count it, do not stop.
+        const release = await admin.from("email_log").delete().match(row);
+        if (release.error) {
+          stuck++;
+          console.error("Weekly email log row not released", { code: release.error.code });
+        }
       }
-      failed++;
-      console.error("Weekly email not sent", { kind, weekId, playerId, error: result.error });
-      const release = await admin.from("email_log").delete().match(row);
-      if (release.error) throw release.error;
+      await clock.sleep(SEND_GAP_MS);
     }
-    return Response.json({ sent, failed });
+    return Response.json({ sent, failed, stuck });
   } catch (error) {
     return failure(error);
   }
