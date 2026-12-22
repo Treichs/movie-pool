@@ -375,6 +375,7 @@ export type Database = {
         }
         Returns: string
       }
+      available_budget: { Args: { week_id: string }; Returns: number }
       create_season: { Args: { p: Json }; Returns: string }
       current_player_id: { Args: Record<PropertyKey, never>; Returns: string }
       end_season: { Args: { season_id: string }; Returns: undefined }
@@ -537,4 +538,4 @@ export const Constants = {
   },
 } as const
 
-// @migrations-sha256 ee7e1aec17dfdecb42e519acc749f0939dd2235778dfc98ba99011e70e73ee54
+// @migrations-sha256 6d6ed3155d14d1e28d919dfbb7703abaf3429154f35105db972005d73f2178d3

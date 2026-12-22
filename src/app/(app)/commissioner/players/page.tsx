@@ -9,7 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { signedInUserIds } from "@/lib/auth-users";
 import { requireCommissioner } from "@/lib/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Players | The Movie Pool" };
 
@@ -21,9 +23,11 @@ export default async function PlayersPage() {
     .order("display_name")
     .order("id");
   if (error) throw error;
+  const signedIn = await signedInUserIds(createAdminClient());
+  const hasSignedIn = (userId: string | null) => userId !== null && signedIn.has(userId);
 
-  // Someone whose sign-in was deleted can't take the role.
-  const candidates = players.filter(({ id, user_id }) => id !== me.id && user_id !== null);
+  // A mistyped email never signs in, so the role can't go to one.
+  const candidates = players.filter(({ id, user_id }) => id !== me.id && hasSignedIn(user_id));
 
   return (
     <>
@@ -55,7 +59,8 @@ export default async function PlayersPage() {
             <h2>Player list</h2>
           </CardTitle>
           <CardDescription>
-            A new email is where they sign in from then on.
+            A new email is where they sign in from then on. Once someone has signed in,
+            only the project owner can change their email.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -71,6 +76,7 @@ export default async function PlayersPage() {
                   // A fresh form once a save comes back, showing what was stored.
                   key={`${player.display_name}\n${player.email}`}
                   player={{ id: player.id, name: player.display_name, email: player.email }}
+                  emailLocked={hasSignedIn(player.user_id)}
                 />
               </li>
             ))}
@@ -94,7 +100,7 @@ export default async function PlayersPage() {
             />
           ) : (
             <p className="text-sm text-muted-foreground">
-              Add another player to hand the role to.
+              Nobody else has signed in yet. The role can go only to someone who has.
             </p>
           )}
         </CardContent>

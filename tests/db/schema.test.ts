@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@/lib/supabase";
 import {
   admin,
   anon,
+  apiDefaultGrants,
   createPlayer,
   createUser,
   ok,
@@ -219,6 +220,11 @@ test("row metadata can't be read, so it can't show who bid on what", async () =>
 // A table-level grant covers xmax, and Supabase gives one to every new table.
 test("no table is readable as a whole, only by named columns", async () => {
   expect(await tableLevelSelects()).toEqual([]);
+});
+
+// Supabase's defaults would open every new table and function to the API roles.
+test("a new table, sequence or function starts with no grant to the API roles", async () => {
+  expect(await apiDefaultGrants()).toEqual([]);
 });
 
 test("nobody signed in can change who the commissioner is", async () => {

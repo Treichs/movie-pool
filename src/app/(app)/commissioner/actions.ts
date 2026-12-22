@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { parseSeason } from "./_components/season-input";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { findAuthUser } from "@/lib/auth-users";
 import { dbFailure } from "@/lib/db-failure";
 import { GENERIC_FAILURE, serverAction } from "@/lib/server-action";
 import { requireCommissioner } from "@/lib/session";
@@ -31,17 +32,6 @@ function readPlayer(form: FormData) {
   if (name.length > 50) return fail("Keep the name to 50 characters.", "name");
   if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter an email like name@example.com.", "email");
   return ok({ name, email });
-}
-
-/** Auth's own record of an email, if it has one. */
-async function findAuthUser(admin: ReturnType<typeof createAdminClient>, email: string) {
-  const perPage = 1000;
-  for (let page = 1; ; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
-    if (error) throw error;
-    const user = data.users.find((found) => found.email?.toLowerCase() === email);
-    if (user || data.users.length < perPage) return user ?? null;
-  }
 }
 
 /**
@@ -82,7 +72,10 @@ export const addPlayer = serverAction(async (form: FormData): Promise<ActionResu
     .from("players")
     .insert({ user_id: user.id, email, display_name: name });
   if (insertError) {
-    if (created) await admin.auth.admin.deleteUser(user.id);
+    if (created) {
+      const { error } = await admin.auth.admin.deleteUser(user.id);
+      if (error) console.error("Auth user not removed after a failed add", { code: error.code });
+    }
     if (insertError.code === "23505") return fail(EMAIL_IN_USE, "email");
     return dbFailure(insertError);
   }
@@ -91,7 +84,12 @@ export const addPlayer = serverAction(async (form: FormData): Promise<ActionResu
   return ok(undefined, `${name} is on the list and can sign in.`);
 });
 
-/** Renames a player, or changes their email both here and where they sign in. */
+/**
+ * Renames a player, or changes their email both here and where they sign in.
+ * The email of someone who has signed in stays with the project owner: a
+ * commissioner who moved it to an address of their own could sign in as that
+ * player and read their sealed bids.
+ */
 export const updatePlayer = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const id = String(form.get("id") ?? "");
@@ -100,7 +98,7 @@ export const updatePlayer = serverAction(async (form: FormData): Promise<ActionR
   const { name, email } = input.data;
 
   const { data: player, error } = isUuid(id)
-    ? await supabase.from("players").select("user_id, email").eq("id", id).maybeSingle()
+    ? await supabase.from("players").select("user_id, email, display_name").eq("id", id).maybeSingle()
     : { data: null, error: null };
   if (error) return dbFailure(error);
   if (!player) return fail("That player no longer exists.");
@@ -118,6 +116,14 @@ export const updatePlayer = serverAction(async (form: FormData): Promise<ActionR
     if (taken) return fail(`${taken.display_name} already plays with that email.`, "email");
   }
   if (moved) {
+    const found = await admin.auth.admin.getUserById(player.user_id!);
+    if (found.error) throw found.error;
+    if (found.data.user.last_sign_in_at) {
+      return fail(
+        `${player.display_name} has signed in, so only the project owner can change their email.`,
+        "email"
+      );
+    }
     // Auth answers a taken email with a bare 500, so ask it first.
     const holder = await findAuthUser(admin, email);
     if (holder && holder.id !== player.user_id) return fail(EMAIL_IN_USE, "email");
@@ -138,7 +144,13 @@ export const updatePlayer = serverAction(async (form: FormData): Promise<ActionR
     .eq("id", id);
   if (saveError) {
     // Sign-in must keep matching the list.
-    if (moved) await admin.auth.admin.updateUserById(player.user_id!, { email: oldEmail });
+    if (moved) {
+      const { error } = await admin.auth.admin.updateUserById(player.user_id!, {
+        email: oldEmail,
+        email_confirm: true,
+      });
+      if (error) console.error("Auth email not put back", { code: error.code });
+    }
     if (saveError.code === "23505") return fail(EMAIL_IN_USE, "email");
     return dbFailure(saveError);
   }

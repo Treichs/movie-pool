@@ -34,12 +34,16 @@ import { Spinner } from "@/components/ui/spinner";
 
 type ErrorFor = (field: string) => string | null;
 
-/** Name and email fields. `id` keeps the fields of each form apart. */
+/**
+ * Name and email fields. `id` keeps the fields of each form apart. A locked
+ * email is shown as text and sent unchanged.
+ */
 function NameAndEmail({
   id,
   who,
   name,
   email,
+  emailLocked = false,
   errorFor,
 }: {
   id: string;
@@ -47,11 +51,12 @@ function NameAndEmail({
   who?: string;
   name?: string;
   email?: string;
+  emailLocked?: boolean;
   errorFor: ErrorFor;
 }) {
   return (
     <>
-      {(["name", "email"] as const).map((field) => {
+      {(emailLocked ? (["name"] as const) : (["name", "email"] as const)).map((field) => {
         const error = errorFor(field);
         const control = `${id}-${field}`;
         return (
@@ -74,6 +79,15 @@ function NameAndEmail({
           </Field>
         );
       })}
+      {emailLocked && (
+        <div className="flex flex-col gap-1 text-sm">
+          <input type="hidden" name="email" value={email} />
+          <p className="wrap-anywhere">{email}</p>
+          <p className="text-muted-foreground">
+            Has signed in, so only the project owner can change this email.
+          </p>
+        </div>
+      )}
     </>
   );
 }
@@ -102,8 +116,10 @@ function AddPlayerFields({ onAdded }: { onAdded: () => void }) {
 
 export function EditPlayerForm({
   player,
+  emailLocked,
 }: {
   player: { id: string; name: string; email: string };
+  emailLocked: boolean;
 }) {
   const form = useActionForm(announced(updatePlayer));
   return (
@@ -115,6 +131,7 @@ export function EditPlayerForm({
           who={player.name}
           name={player.name}
           email={player.email}
+          emailLocked={emailLocked}
           errorFor={form.errorFor}
         />
         <FieldError>{form.formError}</FieldError>
@@ -169,7 +186,7 @@ export function HandOverForm({ players }: { players: { id: string; name: string 
             </SelectContent>
           </Select>
           <FieldDescription id="player-description">
-            Only players who have signed up can be chosen. You keep playing.
+            Only players who have signed in can be chosen. You keep playing.
           </FieldDescription>
           <FieldError id="player-error">{error}</FieldError>
         </Field>

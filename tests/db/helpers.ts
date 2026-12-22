@@ -166,6 +166,18 @@ export async function tableLevelSelects(): Promise<string[]> {
   return rows.map((row) => row.grant_found);
 }
 
+/**
+ * Grants the API roles would get on a new public table, sequence or function,
+ * as `<object type> <acl entry>`. PUBLIC shows as an entry starting with "=".
+ */
+export async function apiDefaultGrants(): Promise<string[]> {
+  const { stdout } = await promisify(exec)(
+    `npx supabase db query --remote=${testRef} --yes -o json "select d.defaclobjtype::text || ' ' || a as grant_found from pg_default_acl d cross join unnest(d.defaclacl::text[]) a where d.defaclrole = 'postgres'::regrole and (d.defaclnamespace = 0 or d.defaclnamespace = 'public'::regnamespace) and (a like 'anon=%' or a like 'authenticated=%' or a like '=%')"`
+  );
+  const { rows } = JSON.parse(stdout) as { rows: { grant_found: string }[] };
+  return rows.map((row) => row.grant_found);
+}
+
 /** Holds the lock every season write takes, for this many seconds once it has it. */
 export const holdSeasonLock = (seconds: number) =>
   runSql(

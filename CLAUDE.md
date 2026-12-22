@@ -41,9 +41,11 @@ exist. A count, an error or a loading state that hints at one is a defect.
   count and row metadata such as `xmax` still show that a bid exists.
 - **Select is granted by column.** A new column or table needs its own column
   grant. A table-wide grant brings the leak back.
-- **A new function is callable by everyone** until execute is revoked. Revoke it
-  from `public`, `anon` and `authenticated`, then grant it to the one role that
-  calls it.
+- **New tables, sequences and functions start with no grants** to `anon`,
+  `authenticated` or `public`: Supabase's defaults would open each one to the
+  API before a forgotten revoke was noticed. Grant each the one role that needs
+  it, in the migration that creates it. Still revoke execute explicitly: the
+  defaults cover only objects that `postgres` creates.
 
 ## Reads and writes
 

@@ -86,6 +86,9 @@ const remaining = async (client = bidderClient) =>
     await client.rpc("remaining_budget", { season_id: seasonId, player_id: bidder.id })
   );
 
+const available = async (weekId: string, client = bidderClient) =>
+  ok(await client.rpc("available_budget", { week_id: weekId }));
+
 test("backrooms resolves to six winners", async () => {
   const amounts = [11, 8, 6, 6, 6, 6, 5, 0];
   const players = ok(
@@ -255,6 +258,9 @@ test("bids in a week that was opened and then postponed count against the cap", 
   ok(await move(week2, -1, 2));
   const next = await addFilm(commissionerClient, week2, "Next");
 
+  // The week page shows the same number place_bids enforces.
+  expect(await available(week2)).toBe(40);
+  expect(await available(week1)).toBe(100);
   await expectRefusal(
     place(week2, [{ film_id: next, amount: 41 }]),
     "You have $40 left; these bids add up to $41."
@@ -461,8 +467,32 @@ test("row counts do not give away sealed bids", async () => {
   expect(await counts()).toEqual(withoutBids);
 });
 
+test("available_budget counts only the caller's own bids, and only once a removed film is gone", async () => {
+  ok(await place(week1, [{ film_id: filmA, amount: 30 }]));
+  ok(await place(week1, [{ film_id: filmA, amount: 70 }], rivalClient));
+  await moveWeek(week2, 3, 4);
+  const later = await addFilm(commissionerClient, week2, "Later");
+  ok(await admin.from("bids").insert({ week_id: week2, film_id: later, player_id: bidder.id, amount: 25 }).select());
+
+  // The rival's sealed bid changes nothing for the bidder, and the other way round.
+  expect(await available(week1)).toBe(75);
+  expect(await available(week1, rivalClient)).toBe(100);
+  expect(await available(week2)).toBe(70);
+
+  ok(await commissionerClient.rpc("remove_film", { film_id: later }));
+  expect(await available(week1)).toBe(100);
+  await expectRefusal(
+    bidderClient.rpc("available_budget", { week_id: "00000000-0000-0000-0000-000000000000" }),
+    "That week does not exist."
+  );
+});
+
 test("someone who is not a player can neither bid nor read a budget", async () => {
   await expectRefusal(place(week1, [], outsiderClient), "Only players");
+  await expectRefusal(
+    outsiderClient.rpc("available_budget", { week_id: week1 }),
+    "Only players"
+  );
   await expectRefusal(
     outsiderClient.rpc("remaining_budget", {
       season_id: seasonId,

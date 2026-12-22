@@ -159,6 +159,14 @@ test("create_season refuses a second open season and a backwards window", async 
   expect(ok(await admin.from("seasons").select())).toHaveLength(1);
 });
 
+test("create_season refuses a start whose first week has already closed", async () => {
+  await expectRefusal(
+    commissionerClient.rpc("create_season", { p: { ...SEASON, starts_on: "2026-12-18" } }),
+    "Bidding for that weekend has already closed. Choose a later Friday."
+  );
+  expect(ok(await admin.from("seasons").select())).toEqual([]);
+});
+
 test("create_season takes null payouts as none", async () => {
   const { seasonId } = await startSeason(commissionerClient, { payouts: null });
   expect(
@@ -328,6 +336,7 @@ test("nobody signed out can call any function", async () => {
       tomatometer: 1,
     }),
     place_bids: client.rpc("place_bids", { week_id: NOBODY, bids: [] }),
+    available_budget: client.rpc("available_budget", { week_id: NOBODY }),
     remaining_budget: client.rpc("remaining_budget", {
       season_id: NOBODY,
       player_id: NOBODY,
@@ -362,6 +371,9 @@ test("transfer_commissioner leaves exactly one commissioner", async () => {
 
   await expectRefusal(transfer(NOBODY), "That player does not exist.");
   await expectRefusal(transfer(noLogin), "hasn't signed in yet");
+  // On the list with a sign-in made for them, but never signed in: maybe a typo.
+  const neverSignedIn = await createPlayer("Never signed in");
+  await expectRefusal(transfer(neverSignedIn.id), "Never signed in hasn't signed in yet.");
   await expectRefusal(transfer(commissioner.id), "already the commissioner");
   expect(await commissioners()).toEqual([{ id: commissioner.id }]);
 
