@@ -45,7 +45,3 @@ export async function searchMovies(query: string): Promise<TmdbFilm[]> {
   )) as { results?: unknown[] };
   return (json.results ?? []).flatMap((r) => toFilm(r) ?? []);
 }
-
-export async function fetchMovieDetail(tmdbId: number): Promise<TmdbFilm | null> {
-  return toFilm(await tmdbGet(`/movie/${tmdbId}?language=en-US`));
-}

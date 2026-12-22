@@ -110,15 +110,15 @@ export function parseSeason(form: FormData): ActionResult<SeasonInput> {
     const open_time = time("open_time", "opening");
     const close_dow = day("close_dow");
     const close_time = time("close_time", "closing");
-    const window = beforeFriday(open_dow, open_time) - beforeFriday(close_dow, close_time);
-    if (window <= 0) {
+    const windowMinutes = beforeFriday(open_dow, open_time) - beforeFriday(close_dow, close_time);
+    if (windowMinutes <= 0) {
       throw new Refusal("Bidding must open before it closes.", "close_time");
     }
     const reminder_hours = whole("reminder_hours", "reminder", 1);
     // A reminder at or before the open would go out before anyone can bid.
-    if (reminder_hours * 60 >= window) {
+    if (reminder_hours * 60 >= windowMinutes) {
       throw new Refusal(
-        `The reminder must come after bidding opens: fewer than ${Math.ceil(window / 60)} hours before the close.`,
+        `The reminder must come after bidding opens: fewer than ${Math.ceil(windowMinutes / 60)} hours before the close.`,
         "reminder_hours"
       );
     }

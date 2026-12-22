@@ -44,7 +44,7 @@ export function WeekTimesForm({
               <Field key={name} data-invalid={!!error}>
                 <FieldLabel htmlFor={control}>
                   {label}
-                  <span className="sr-only">for week {week.number}</span>
+                  <span className="sr-only"> for week {week.number}</span>
                 </FieldLabel>
                 <Input
                   id={control}
