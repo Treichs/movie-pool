@@ -1,0 +1,111 @@
+import { describe, expect, test } from "vitest";
+
+import { nextFriday, parseSeason } from "./season-input";
+
+const DEFAULTS: Record<string, string> = {
+  name: "Summer 2027",
+  starts_on: "2027-05-07",
+  week_count: "16",
+  bankroll: "100",
+  min_bid: "1",
+  tiers: "3",
+  open_dow: "1",
+  open_time: "12:00",
+  close_dow: "4",
+  close_time: "12:00",
+  reminder_hours: "24",
+  previews_counted: "on",
+  buy_in: "50",
+  "payout-1": "150",
+  "payout-2": "60",
+  "payout-3": "50",
+  best_prize: "10",
+  dessert_penalty: "10",
+};
+
+const form = (changes: Record<string, string | null> = {}) => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries({ ...DEFAULTS, ...changes })) {
+    if (value !== null) data.set(name, value);
+  }
+  return data;
+};
+
+describe("parseSeason", () => {
+  test("reads every setting and the payouts by place", () => {
+    expect(parseSeason(form())).toEqual({
+      ok: true,
+      notice: undefined,
+      data: {
+        name: "Summer 2027",
+        starts_on: "2027-05-07",
+        week_count: 16,
+        bankroll: 100,
+        min_bid: 1,
+        tiers: 3,
+        open_dow: 1,
+        open_time: "12:00",
+        close_dow: 4,
+        close_time: "12:00",
+        reminder_hours: 24,
+        previews_counted: true,
+        buy_in: 50,
+        best_prize: 10,
+        dessert_penalty: 10,
+        payouts: [
+          { place: 1, amount: 150 },
+          { place: 2, amount: 60 },
+          { place: 3, amount: 50 },
+        ],
+      },
+    });
+  });
+
+  test("a switched-off toggle sends nothing and reads as no; no payout fields is no places", () => {
+    const parsed = parseSeason(
+      form({ previews_counted: null, "payout-1": null, "payout-2": null, "payout-3": null })
+    );
+    expect(parsed).toMatchObject({ ok: true, data: { previews_counted: false, payouts: [] } });
+  });
+
+  test("dollar signs and thousands commas are fine", () => {
+    expect(parseSeason(form({ bankroll: "$1,000" }))).toMatchObject({
+      ok: true,
+      data: { bankroll: 1000 },
+    });
+  });
+
+  test.each([
+    [{ name: "  " }, "name", "Give the season a name."],
+    [{ starts_on: "" }, "starts_on", "Enter the date of the first release weekend."],
+    [{ starts_on: "2027-05-08" }, "starts_on", "The first release weekend starts on a Friday."],
+    [{ week_count: "0" }, "week_count", "The number of weeks must be at least 1."],
+    [{ week_count: "53" }, "week_count", "The number of weeks can be at most 52."],
+    [{ bankroll: "10.5" }, "bankroll", "Enter the bankroll as a whole number."],
+    [{ min_bid: "0" }, "min_bid", "The minimum bid must be at least 1."],
+    [{ min_bid: "101" }, "min_bid", "The minimum bid can't be more than the bankroll."],
+    [{ open_time: "noon" }, "open_time", "Enter the opening time, like 12:00."],
+    [{ close_dow: "8" }, "close_dow", "Choose a day."],
+    [{ open_dow: "4", close_dow: "1" }, "close_time", "Bidding must open before it closes."],
+    [{ close_time: "12:00", open_dow: "4" }, "close_time", "Bidding must open before it closes."],
+    [{ "payout-2": "-5" }, "payout-2", "Enter the payout for place 2 as a whole number."],
+    [{ dessert_penalty: "" }, "dessert_penalty", "Enter the Dessert penalty as a whole number."],
+  ])("%o is refused on %s", (changes, field, error) => {
+    expect(parseSeason(form(changes))).toEqual({ ok: false, field, error });
+  });
+
+  test("a Thursday 11:00 open before a Thursday 12:00 close is fine", () => {
+    expect(parseSeason(form({ open_dow: "4", open_time: "11:00" })).ok).toBe(true);
+  });
+});
+
+describe("nextFriday", () => {
+  test.each([
+    // Wednesday evening in Toronto is already Thursday in UTC.
+    ["2026-12-24T03:00:00Z", "2026-12-25"],
+    ["2026-12-25T17:00:00Z", "2027-01-01"],
+    ["2026-12-26T17:00:00Z", "2027-01-01"],
+  ])("%s gives %s", (now, friday) => {
+    expect(nextFriday(new Date(now))).toBe(friday);
+  });
+});

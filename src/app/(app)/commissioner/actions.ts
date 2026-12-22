@@ -1,0 +1,159 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { parseSeason } from "./_components/season-input";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { dbFailure } from "@/lib/db-failure";
+import { requireCommissioner } from "@/lib/session";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isUuid } from "@/lib/uuid";
+
+const GENERIC = "Something went wrong on our side. Try again in a minute.";
+const EMAIL_IN_USE = "That email is already in use. Try another.";
+
+export async function createSeason(form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireCommissioner();
+  const season = parseSeason(form);
+  if (!season.ok) return season;
+
+  const { error } = await supabase.rpc("create_season", { p: season.data });
+  if (error) return dbFailure(error);
+  redirect("/commissioner/season");
+}
+
+/** A name and email from a player form, or the refusal for the first bad one. */
+function readPlayer(form: FormData) {
+  const name = String(form.get("name") ?? "").trim();
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!name) return fail("Enter a name.", "name");
+  if (name.length > 50) return fail("Keep the name to 50 characters.", "name");
+  if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter an email like name@example.com.", "email");
+  return ok({ name, email });
+}
+
+/** Auth's own record of an email, if it has one. */
+async function findAuthUser(admin: ReturnType<typeof createAdminClient>, email: string) {
+  const perPage = 1000;
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) throw error;
+    const user = data.users.find((found) => found.email?.toLowerCase() === email);
+    if (user || data.users.length < perPage) return user ?? null;
+  }
+}
+
+/**
+ * Puts someone on the allowlist: an Auth user they sign in as, then their
+ * player row. Creating the user this way sends no email.
+ */
+export async function addPlayer(form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireCommissioner();
+  const input = readPlayer(form);
+  if (!input.ok) return input;
+  const { name, email } = input.data;
+
+  const { data: taken, error } = await supabase
+    .from("players")
+    .select("display_name")
+    .eq("email", email)
+    .maybeSingle();
+  if (error) return dbFailure(error);
+  if (taken) return fail(`${taken.display_name} already plays with that email.`, "email");
+
+  const admin = createAdminClient();
+  const result = await admin.auth.admin.createUser({ email, email_confirm: true });
+  const created = !result.error;
+  let user = result.data.user;
+  if (result.error?.code === "email_address_invalid") {
+    return fail("Enter an email like name@example.com.", "email");
+  }
+  if (result.error?.code === "email_exists") {
+    // An Auth user left over with no player row, which the new player can have.
+    user = await findAuthUser(admin, email);
+  }
+  if (!user) {
+    console.error("Auth user not created", { code: result.error?.code });
+    return fail(GENERIC);
+  }
+
+  const { error: insertError } = await admin
+    .from("players")
+    .insert({ user_id: user.id, email, display_name: name });
+  if (insertError) {
+    if (created) await admin.auth.admin.deleteUser(user.id);
+    if (insertError.code === "23505") return fail(EMAIL_IN_USE, "email");
+    return dbFailure(insertError);
+  }
+
+  refresh();
+  return ok(undefined, `${name} is on the list and can sign in.`);
+}
+
+/** Renames a player, or changes their email both here and where they sign in. */
+export async function updatePlayer(form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireCommissioner();
+  const id = String(form.get("id") ?? "");
+  const input = readPlayer(form);
+  if (!input.ok) return input;
+  const { name, email } = input.data;
+
+  const { data: player, error } = isUuid(id)
+    ? await supabase.from("players").select("user_id, email").eq("id", id).maybeSingle()
+    : { data: null, error: null };
+  if (error) return dbFailure(error);
+  if (!player) return fail("That player no longer exists.");
+
+  const admin = createAdminClient();
+  const oldEmail = player.email.toLowerCase();
+  const moved = email !== oldEmail && player.user_id !== null;
+  if (email !== oldEmail) {
+    const { data: taken, error } = await supabase
+      .from("players")
+      .select("display_name")
+      .eq("email", email)
+      .maybeSingle();
+    if (error) return dbFailure(error);
+    if (taken) return fail(`${taken.display_name} already plays with that email.`, "email");
+  }
+  if (moved) {
+    // Auth answers a taken email with a bare 500, so ask it first.
+    const holder = await findAuthUser(admin, email);
+    if (holder && holder.id !== player.user_id) return fail(EMAIL_IN_USE, "email");
+    const { error } = await admin.auth.admin.updateUserById(player.user_id!, {
+      email,
+      email_confirm: true,
+    });
+    if (error?.code === "email_exists") return fail(EMAIL_IN_USE, "email");
+    if (error) {
+      console.error("Auth email not changed", { code: error.code, status: error.status });
+      return fail(GENERIC);
+    }
+  }
+
+  const { error: saveError } = await supabase
+    .from("players")
+    .update({ display_name: name, email })
+    .eq("id", id);
+  if (saveError) {
+    // Sign-in must keep matching the list.
+    if (moved) await admin.auth.admin.updateUserById(player.user_id!, { email: oldEmail });
+    if (saveError.code === "23505") return fail(EMAIL_IN_USE, "email");
+    return dbFailure(saveError);
+  }
+
+  refresh();
+  return ok(undefined, "Saved");
+}
+
+/** Hands the role to another player. The caller loses these pages at once. */
+export async function handOver(form: FormData): Promise<ActionResult> {
+  const { supabase } = await requireCommissioner();
+  const playerId = String(form.get("player") ?? "");
+  if (!isUuid(playerId)) return fail("Choose a player.", "player");
+
+  const { error } = await supabase.rpc("transfer_commissioner", { player_id: playerId });
+  if (error) return dbFailure(error);
+  redirect("/");
+}

@@ -9,6 +9,7 @@ const ITEMS: { href: string; label: string; commissionerOnly?: boolean }[] = [
   { href: "/", label: "This week" },
   { href: "/standings", label: "Standings" },
   { href: "/league", label: "League" },
+  { href: "/commissioner", label: "Commissioner", commissionerOnly: true },
 ];
 
 export function NavLinks({ isCommissioner }: { isCommissioner: boolean }) {
