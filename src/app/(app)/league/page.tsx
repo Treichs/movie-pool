@@ -100,7 +100,7 @@ function PastSeasons({
       </CardHeader>
       <CardContent>
         <ul className="-my-3 divide-y">
-          {seasons.map(({ id, name, champions }) => (
+          {seasons.map(({ id, name, played, champions }) => (
             <li key={id} className="flex flex-col gap-3 py-3 wrap-anywhere">
               <h3 className="font-medium">
                 <Link
@@ -111,7 +111,11 @@ function PastSeasons({
                 </Link>
               </h3>
               {champions.length === 0 ? (
-                <p className="text-muted-foreground">No champion: nobody scored.</p>
+                <p className="text-muted-foreground">
+                  {played
+                    ? "No champion: nobody scored."
+                    : "No champion: the season ended before a week closed."}
+                </p>
               ) : (
                 <>
                   <p className="text-muted-foreground">

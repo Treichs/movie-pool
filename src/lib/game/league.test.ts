@@ -64,15 +64,25 @@ describe("leagueResults", () => {
       {
         id: "s2",
         name: "Season s2",
+        played: true,
         champions: [{ ...a, points: 10 }, { ...b, points: 10 }],
       },
-      { id: "s1", name: "Season s1", champions: [{ ...a, points: 27 }] },
+      { id: "s1", name: "Season s1", played: true, champions: [{ ...a, points: 27 }] },
     ]);
   });
 
   test("a season nobody scored in has no champion", () => {
     const pending = ended("s3", [["f3", 20, null]], [["f3", "a", 5]]);
     expect(leagueResults([pending], NOW).seasons[0].champions).toEqual([]);
+  });
+
+  test("a season that ended before any week closed was not played", () => {
+    const early = ended("s4", [["f4", 20, 50]], [["f4", "a", 5]]);
+    early.season.weeks[0].closes_at = "2027-01-01T00:00:00Z";
+    expect(leagueResults([early], NOW).seasons[0]).toMatchObject({
+      played: false,
+      champions: [],
+    });
   });
 
   test("record holders carry their name, season and film", () => {

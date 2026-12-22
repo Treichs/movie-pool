@@ -83,6 +83,11 @@ describe("leagueRecords", () => {
     expect(records.mostChampionships).toBeNull();
   });
 
+  test("a season where nobody scored holds no highest season total", () => {
+    const records = leagueRecords([season("s1", [standing("A", 0, 1), standing("B", 0, 1)], [])]);
+    expect(records.highestSeasonTotal).toBeNull();
+  });
+
   const s1 = season(
     "s1",
     [standing("A", 100, 1), standing("B", 80, 2)],

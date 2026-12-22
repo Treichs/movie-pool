@@ -11,10 +11,14 @@ export type RecordHolder = {
 };
 
 export type LeagueView = {
-  /** Every player tied for 1st is a champion; none when nobody scored. */
+  /**
+   * Every player tied for 1st is a champion; none when nobody scored. `played`
+   * is false for a season that ended before any week closed.
+   */
   seasons: {
     id: string;
     name: string;
+    played: boolean;
     champions: { playerId: string; name: string; points: number }[];
   }[];
   records: Record<keyof LeagueRecords, RecordEntry<RecordHolder>>;
@@ -58,9 +62,10 @@ export function leagueResults(data: SeasonData[], now: Date): LeagueView {
   );
 
   return {
-    seasons: views.map(({ season, standings }) => ({
+    seasons: views.map(({ season, weeks, standings }) => ({
       id: season.id,
       name: season.name,
+      played: weeks.length > 0,
       champions: champions(standings).map(({ playerId, name, points }) => ({
         playerId,
         name,

@@ -42,16 +42,19 @@ export function SeasonResults({
 }) {
   const { season, weeks } = view;
   const ended = season.endedAt !== null;
+  // The season's own page is named for it; the Standings tab names the tab.
+  const [title, subtitle] =
+    from === "standings" ? ["Standings", season.name] : [season.name, "Standings"];
 
   return (
     <>
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold">Standings</h1>
+          <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>
           {ended && <Badge variant="secondary">Ended</Badge>}
         </div>
         <p className="text-sm wrap-anywhere text-muted-foreground">
-          {season.name}
+          {subtitle}
           {ended
             ? ", final results"
             : weeks.length > 0 && `, after week ${weeks.at(-1)!.number}`}

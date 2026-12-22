@@ -39,8 +39,11 @@ export function leagueRecords(seasons: SeasonResult[]): LeagueRecords {
   const scored = wins.filter((x) => x.w.score !== null);
   const efficient = wins.filter((x) => qualifies(x.w, x.minBid));
 
+  // Zero points holds no record, so a season nobody scored in has none.
   const totals = seasons.flatMap((s) =>
-    s.standings.map((st) => ({ playerId: st.playerId, seasonId: s.seasonId, points: st.points })),
+    s.standings
+      .filter((st) => st.points > 0)
+      .map((st) => ({ playerId: st.playerId, seasonId: s.seasonId, points: st.points })),
   );
 
   const filmsWon = seasons.flatMap((s) =>
