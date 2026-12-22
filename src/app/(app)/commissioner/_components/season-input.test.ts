@@ -94,8 +94,31 @@ describe("parseSeason", () => {
     expect(parseSeason(form(changes))).toEqual({ ok: false, field, error });
   });
 
-  test("a Thursday 11:00 open before a Thursday 12:00 close is fine", () => {
-    expect(parseSeason(form({ open_dow: "4", open_time: "11:00" })).ok).toBe(true);
+  test.each([
+    // Monday 12:00 to Thursday 12:00 is 72 hours.
+    [{ reminder_hours: "72" }, "fewer than 72 hours"],
+    [{ reminder_hours: "100" }, "fewer than 72 hours"],
+    // Thursday 09:00 to 12:00.
+    [{ open_dow: "4", open_time: "09:00", reminder_hours: "3" }, "fewer than 3 hours"],
+  ])("%o is refused: the reminder would come before bidding opens", (changes, hours) => {
+    expect(parseSeason(form(changes))).toEqual({
+      ok: false,
+      field: "reminder_hours",
+      error: `The reminder must come after bidding opens: ${hours} before the close.`,
+    });
+  });
+
+  test("a reminder an hour inside the window is fine", () => {
+    expect(parseSeason(form({ reminder_hours: "71" })).ok).toBe(true);
+    expect(parseSeason(form({ open_dow: "4", open_time: "09:00", reminder_hours: "2" })).ok).toBe(
+      true
+    );
+  });
+
+  test("a Thursday 10:00 open before a Thursday 12:00 close is fine", () => {
+    expect(parseSeason(form({ open_dow: "4", open_time: "10:00", reminder_hours: "1" })).ok).toBe(
+      true
+    );
   });
 });
 

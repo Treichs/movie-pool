@@ -1,4 +1,5 @@
 import { type ActionResult, fail } from "@/lib/action-result";
+import { GENERIC_FAILURE } from "@/lib/server-action";
 
 /**
  * A refused database write. A rule refusal (P0001) is a sentence written for
@@ -10,5 +11,5 @@ export function dbFailure(
 ): ActionResult<never> {
   if (code === "P0001") return fail(message, field);
   console.error("Database error", { code });
-  return fail("Something went wrong on our side. Try again in a minute.", field);
+  return fail(GENERIC_FAILURE, field);
 }

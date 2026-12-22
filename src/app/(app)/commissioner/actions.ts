@@ -6,14 +6,14 @@ import { redirect } from "next/navigation";
 import { parseSeason } from "./_components/season-input";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
+import { GENERIC_FAILURE, serverAction } from "@/lib/server-action";
 import { requireCommissioner } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/uuid";
 
-const GENERIC = "Something went wrong on our side. Try again in a minute.";
 const EMAIL_IN_USE = "That email is already in use. Try another.";
 
-export async function createSeason(form: FormData): Promise<ActionResult> {
+export const createSeason = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const season = parseSeason(form);
   if (!season.ok) return season;
@@ -21,7 +21,7 @@ export async function createSeason(form: FormData): Promise<ActionResult> {
   const { error } = await supabase.rpc("create_season", { p: season.data });
   if (error) return dbFailure(error);
   redirect("/commissioner/season");
-}
+});
 
 /** A name and email from a player form, or the refusal for the first bad one. */
 function readPlayer(form: FormData) {
@@ -48,7 +48,7 @@ async function findAuthUser(admin: ReturnType<typeof createAdminClient>, email: 
  * Puts someone on the allowlist: an Auth user they sign in as, then their
  * player row. Creating the user this way sends no email.
  */
-export async function addPlayer(form: FormData): Promise<ActionResult> {
+export const addPlayer = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const input = readPlayer(form);
   if (!input.ok) return input;
@@ -75,7 +75,7 @@ export async function addPlayer(form: FormData): Promise<ActionResult> {
   }
   if (!user) {
     console.error("Auth user not created", { code: result.error?.code });
-    return fail(GENERIC);
+    return fail(GENERIC_FAILURE);
   }
 
   const { error: insertError } = await admin
@@ -89,10 +89,10 @@ export async function addPlayer(form: FormData): Promise<ActionResult> {
 
   refresh();
   return ok(undefined, `${name} is on the list and can sign in.`);
-}
+});
 
 /** Renames a player, or changes their email both here and where they sign in. */
-export async function updatePlayer(form: FormData): Promise<ActionResult> {
+export const updatePlayer = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const id = String(form.get("id") ?? "");
   const input = readPlayer(form);
@@ -128,7 +128,7 @@ export async function updatePlayer(form: FormData): Promise<ActionResult> {
     if (error?.code === "email_exists") return fail(EMAIL_IN_USE, "email");
     if (error) {
       console.error("Auth email not changed", { code: error.code, status: error.status });
-      return fail(GENERIC);
+      return fail(GENERIC_FAILURE);
     }
   }
 
@@ -145,10 +145,10 @@ export async function updatePlayer(form: FormData): Promise<ActionResult> {
 
   refresh();
   return ok(undefined, "Saved");
-}
+});
 
 /** Hands the role to another player. The caller loses these pages at once. */
-export async function handOver(form: FormData): Promise<ActionResult> {
+export const handOver = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const playerId = String(form.get("player") ?? "");
   if (!isUuid(playerId)) return fail("Choose a player.", "player");
@@ -156,4 +156,4 @@ export async function handOver(form: FormData): Promise<ActionResult> {
   const { error } = await supabase.rpc("transfer_commissioner", { player_id: playerId });
   if (error) return dbFailure(error);
   redirect("/");
-}
+});
