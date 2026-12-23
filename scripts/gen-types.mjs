@@ -1,31 +1,11 @@
-/*
- * Regenerate src/lib/supabase/database.types.ts from the hosted schema.
- *
- *   npm run types:gen
- *
- * ADR-416 gate 1 rule 1 — every external name is generated, never typed. Before
- * this existed, 18 table names and 55 RPC names were hand-typed strings in an
- * app whose money and standings are derived in SQL, so a renamed column surfaced
- * as a wrong number rather than as a red build.
- *
- * THE STAMP IS THE POINT, and it is why this is a script rather than a one-line
- * `supabase gen types > file` in package.json. A generated-and-committed file
- * rots silently: nothing about a stale one looks stale. So this appends a
- * fingerprint of supabase/migrations/ to the output, and scripts/governance/
- * check-db-types.mjs recomputes it on every governance run. Add a migration
- * without regenerating and the gate says so.
- *
- * WHAT THE STAMP CANNOT SEE, stated plainly rather than left to be discovered.
- * It fingerprints the migration FILES, not the database. A schema change made in
- * the dashboard, or a migration pushed and then edited, leaves the stamp fresh
- * and the types wrong. The migrations directory is the only offline source of
- * truth available — a live check would need network and a token on every
- * governance run, which is not a gate, it is a flake.
- *
- * Requires SUPABASE_ACCESS_TOKEN (the npm script supplies it from .env.local)
- * and derives the project ref from NEXT_PUBLIC_SUPABASE_URL rather than from a
- * second variable that could disagree with it.
- */
+// Regenerate src/lib/supabase/database.types.ts from the hosted schema.
+// Run: npm run types:gen
+//
+// The output ends with a fingerprint of supabase/migrations/, which
+// types-fresh.mjs recomputes, so stale types fail `npm run verify`.
+//
+// The project ref comes from NEXT_PUBLIC_SUPABASE_URL, not a second variable
+// that could disagree with it.
 import { spawnSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -74,13 +54,8 @@ const fingerprint = migrationsFingerprint(ROOT);
 const header = [
   "// GENERATED FILE — do not edit. Regenerate with `npm run types:gen`.",
   "//",
-  "// The schema this project's client is bound to (ADR-416 gate 1 rule 1). Import",
-  "// it through @/lib/supabase, never from here directly: that module is",
-  "// where RPC argument nullability is corrected, and it explains why.",
-  "//",
+  "// Import it through @/lib/supabase, which corrects RPC argument nullability.",
   "// The trailing stamp fingerprints supabase/migrations/ at generation time.",
-  "// scripts/governance/check-db-types.mjs recomputes it, so a migration added",
-  "// without regenerating fails the build instead of rotting quietly.",
   "",
 ].join("\n");
 

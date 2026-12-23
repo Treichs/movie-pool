@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import { SignInForm } from "./_components/sign-in-form";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getSession } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Sign in | The Movie Pool" };
+
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  const { email, player } = await getSession();
+  if (player) redirect("/");
+  const { error } = await searchParams;
+
+  return (
+    <main className="flex flex-1 flex-col items-center justify-center p-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle>
+            <h1>Sign in to The Movie Pool</h1>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <SignInForm notOnList={email} linkFailed={error === "link"} />
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

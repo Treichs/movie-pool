@@ -1,27 +1,26 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { updateSession } from "@/lib/supabase/proxy";
 
-// Next.js 16: proxy.ts is the renamed middleware.ts (Node.js runtime).
-// Refreshes the Supabase session cookie on every request and bounces
-// signed-out visitors of protected pages to `/login`, which is the sign-in
-// screen again since ADR-435 restored it and made `/` a landing page. The
-// bounce itself lives in updateSession (lib/supabase/proxy), not here — this
-// file only sequences what must happen per request.
-// Fine-grained role checks (player vs commissioner) happen server-side in each
-// page/action, never here alone.
-//
-// IT NO LONGER REMEMBERS WHICH LEAGUE YOU LAST OPENED. The `mp_league` cookie
-// was written here because a Server Component cannot set cookies, and it was
-// read by exactly one thing: the sign-in destination guess ADR-443 removed.
-// Nothing reads it now, so the write is gone rather than left orphaned.
+const SIGNED_OUT_PATHS = ["/sign-in", "/auth/confirm"];
+
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  const { response, signedOut } = await updateSession(request);
+  if (!signedOut || SIGNED_OUT_PATHS.includes(request.nextUrl.pathname)) return response;
+  // Redirecting a server action's POST crashes the page that sent it. The action
+  // calls requirePlayer(), whose redirect the page understands.
+  if (request.method === "POST" && request.headers.has("next-action")) return response;
+
+  const redirect = NextResponse.redirect(new URL("/sign-in", request.url));
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  const cacheControl = response.headers.get("cache-control");
+  if (cacheControl) redirect.headers.set("cache-control", cacheControl);
+  return redirect;
 }
 
+// API routes check their own secret.
 export const config = {
   matcher: [
-    // Everything except Next.js internals and static assets.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/|_next/static|_next/image|.*\\.(?:ico|png|svg|jpg|jpeg|webp|txt|webmanifest)$).*)",
   ],
 };

@@ -1,22 +1,11 @@
 "use client";
 
-import { ErrorScreen } from "@/components/error-screen";
+import { ErrorCard } from "@/components/error-card";
 
-/** The root segment owns its failure, and here nothing is at risk: the landing page reads no account, submits nothing and holds no money. Not a substitute for `global-error.tsx`, which catches the root LAYOUT. */
-export default function RootError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function ErrorPage({ retry }: { retry: () => void }) {
   return (
-    <ErrorScreen
-      error={error}
-      reset={reset}
-      title="This page didn't load"
-    >
-      Nothing is wrong with your account and nothing was signed in or out. Try again.
-    </ErrorScreen>
+    <main className="flex flex-1 flex-col items-center justify-center p-4">
+      <ErrorCard retry={retry} />
+    </main>
   );
 }

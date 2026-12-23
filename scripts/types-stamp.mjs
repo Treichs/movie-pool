@@ -1,12 +1,5 @@
-/*
- * The one definition of the migrations fingerprint, shared by the generator that
- * WRITES the stamp and the check that VERIFIES it.
- *
- * Deliberately one file rather than two matching implementations: a freshness
- * check whose hash function has drifted from the generator's reports stale
- * forever, which is the same class of always-wrong as a check that reports clean
- * forever.
- */
+// The migrations fingerprint, shared by the generator that writes the stamp and
+// the check that verifies it.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
