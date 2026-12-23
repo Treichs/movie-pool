@@ -120,7 +120,11 @@ function StartStep({
   // One form for both ways in, so they share the email and show one error.
   const [result, submit] = useActionState(
     async (_previous: ActionResult<string> | null, form: FormData) => {
-      if (form.get("way") !== "code") return signInWithPassword(form);
+      if (form.get("way") !== "code") {
+        // Before, not after: success redirects, so nothing here runs once it works.
+        clearPendingEmail();
+        return signInWithPassword(form);
+      }
       const next = await requestCode(form);
       if (next.ok) onSent(next.data);
       return next;

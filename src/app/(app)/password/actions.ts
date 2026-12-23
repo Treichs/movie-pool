@@ -1,5 +1,7 @@
 "use server";
 
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
+
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { authFailure, PASSWORD_TOO_SHORT } from "@/lib/auth-message";
 import { serverAction } from "@/lib/server-action";
@@ -16,5 +18,9 @@ export const savePassword = serverAction(async (form: FormData): Promise<ActionR
   }
 
   const { error } = await supabase.auth.updateUser({ password });
+  // Ended elsewhere, while this device's token still had time left on it.
+  if (isAuthSessionMissingError(error)) {
+    return fail("You were signed out. Sign in again, then set your password.", "password");
+  }
   return error ? authFailure(error, "password") : ok(undefined, "Password saved");
 });

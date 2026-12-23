@@ -1,3 +1,4 @@
+import { AuthSessionMissingError } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { requirePlayer } from "@/lib/session";
@@ -34,6 +35,14 @@ test.each([
   expect(result).toMatchObject({ ok: false, field: "password" });
   expect(!result.ok && result.error).toMatch(message);
   expect(updateUser).not.toHaveBeenCalled();
+});
+
+test("a session ended on another device says to sign in again", async () => {
+  updateUser.mockResolvedValue({ error: new AuthSessionMissingError() });
+  expect(await savePassword(form("open sesame"))).toMatchObject({
+    ok: false,
+    error: expect.stringMatching(/Sign in again/),
+  });
 });
 
 test("nobody signed out can save one", async () => {
