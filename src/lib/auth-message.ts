@@ -5,6 +5,7 @@ type AuthFailure = { code?: string; status?: number };
 export const NOT_ON_LIST = "This email isn't on the list. Ask the commissioner.";
 export const CHECK_ADDRESS =
   "Check the address. It should look like name@example.com.";
+export const PASSWORD_TOO_SHORT = "Use at least 8 characters.";
 const UNEXPECTED = "Sign-in isn't working right now. Try again in a few minutes.";
 
 /** What to tell the player when Supabase Auth refuses. */
@@ -18,6 +19,13 @@ export function authMessage({ code, status }: AuthFailure) {
     // Auth uses this one code for wrong, used and expired alike.
     case "otp_expired":
       return "That code is wrong or has expired. Check it, or send a new one.";
+    // Auth gives the same answer for an unknown email and a wrong password.
+    case "invalid_credentials":
+      return "That email or password is wrong. You can use an emailed code instead.";
+    case "weak_password":
+      return PASSWORD_TOO_SHORT;
+    case "same_password":
+      return "That is already your password.";
     case "email_address_invalid":
     case "validation_failed":
       return CHECK_ADDRESS;

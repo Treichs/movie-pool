@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 
 import { endSeason, recordScore } from "../actions";
-import { announced, useActionForm } from "../../_components/use-action-form";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -18,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { announced, useActionForm } from "@/components/use-action-form";
 
 /** A film's opening gross and Tomatometer. Saving again corrects a locked score. */
 export function ScoreForm({

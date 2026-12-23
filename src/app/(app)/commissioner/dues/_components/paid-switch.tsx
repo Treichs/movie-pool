@@ -3,9 +3,9 @@
 import { useRef, useState } from "react";
 
 import { setPaid } from "../actions";
-import { announced, useActionForm } from "../../_components/use-action-form";
 import { FieldError } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
+import { announced, useActionForm } from "@/components/use-action-form";
 
 /** Saves as soon as it is flipped; a refusal flips it back. */
 export function PaidSwitch({

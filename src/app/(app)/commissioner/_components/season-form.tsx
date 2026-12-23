@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { createSeason } from "../actions";
 import { DAYS, payoutField } from "./season-input";
-import { useActionForm } from "./use-action-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import {
@@ -28,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { useActionForm } from "@/components/use-action-form";
 
 const DAY_ITEMS = DAYS.map((label, index) => ({ value: String(index + 1), label }));
 const ordinal = (place: number) =>
