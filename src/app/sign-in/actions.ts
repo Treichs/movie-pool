@@ -1,5 +1,7 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { authFailure, CHECK_ADDRESS } from "@/lib/auth-message";
 import { createClient } from "@/lib/supabase/server";
@@ -7,10 +9,25 @@ import { createClient } from "@/lib/supabase/server";
 const readEmail = (form: FormData) =>
   String(form.get("email") ?? "").trim().toLowerCase();
 
+const looksLikeEmail = (email: string) => /^\S+@\S+\.\S+$/.test(email);
+
+export async function signInWithPassword(form: FormData): Promise<ActionResult<never>> {
+  const email = readEmail(form);
+  if (!looksLikeEmail(email)) return fail(CHECK_ADDRESS, "email");
+  // Never trimmed: a space can be part of a password.
+  const password = String(form.get("password") ?? "");
+  if (!password) return fail("Enter your password, or use an emailed code.", "password");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return authFailure(error, "password");
+  redirect("/");
+}
+
 /** Emails a link and a code. Returns the address they went to. */
 export async function requestCode(form: FormData): Promise<ActionResult<string>> {
   const email = readEmail(form);
-  if (!/^\S+@\S+\.\S+$/.test(email)) {
+  if (!looksLikeEmail(email)) {
     return fail(CHECK_ADDRESS, "email");
   }
 

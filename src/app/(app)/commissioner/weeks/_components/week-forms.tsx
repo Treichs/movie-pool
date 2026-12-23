@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 
 import { removeFilm, setWeekTimes } from "../actions";
 import { torontoInput } from "@/lib/toronto-time";
-import { announced, useActionForm } from "../../_components/use-action-form";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -19,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { announced, useActionForm } from "@/components/use-action-form";
 
 /** A week's open and close, in Toronto time. */
 export function WeekTimesForm({

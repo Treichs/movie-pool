@@ -8,9 +8,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useFormStatus } from "react-dom";
 
-import { requestCode, verifyCode } from "../actions";
+import { requestCode, signInWithPassword, verifyCode } from "../actions";
 import { clearPendingEmail, readPendingEmail, savePendingEmail } from "./pending-email";
+import { PasswordInput } from "@/components/password-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +21,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -78,7 +81,7 @@ export function SignInForm({
           </Alert>
         )
       )}
-      <EmailStep
+      <StartStep
         email={email}
         setEmail={setEmail}
         autoFocus={step !== null}
@@ -94,15 +97,15 @@ export function SignInForm({
 }
 
 /** Puts the cursor back in the field each time an answer comes back refused. */
-function useFocusOnError(result: ActionResult<unknown> | null) {
+function useFocusOnError(result: ActionResult<unknown> | null, field?: string) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (result && !result.ok) ref.current?.focus();
-  }, [result]);
+    if (result && !result.ok && (!field || result.field === field)) ref.current?.focus();
+  }, [result, field]);
   return ref;
 }
 
-function EmailStep({
+function StartStep({
   email,
   setEmail,
   onSent,
@@ -113,42 +116,91 @@ function EmailStep({
   onSent: (email: string) => void;
   autoFocus: boolean;
 }) {
-  const [result, submit, pending] = useActionState(
+  const [password, setPassword] = useState("");
+  // One form for both ways in, so they share the email and show one error.
+  const [result, submit] = useActionState(
     async (_previous: ActionResult<string> | null, form: FormData) => {
+      if (form.get("way") !== "code") {
+        // Before, not after: success redirects, so nothing here runs once it works.
+        clearPendingEmail();
+        return signInWithPassword(form);
+      }
       const next = await requestCode(form);
       if (next.ok) onSent(next.data);
       return next;
     },
     null
   );
-  const input = useFocusOnError(result);
-  const error = result && !result.ok ? result.error : null;
+  const emailInput = useFocusOnError(result, "email");
+  const passwordInput = useFocusOnError(result, "password");
+  const errorFor = (field: string) =>
+    result && !result.ok && result.field === field ? result.error : null;
+  const emailError = errorFor("email");
+  const passwordError = errorFor("password");
 
   return (
     <form action={submit} noValidate>
       <FieldGroup>
-        <Field data-invalid={!!error}>
+        <Field data-invalid={!!emailError}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
-            ref={input}
+            ref={emailInput}
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
             autoFocus={autoFocus}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            aria-invalid={!!error}
-            aria-describedby={error ? "email-error" : undefined}
+            aria-invalid={!!emailError}
+            aria-describedby={emailError ? "email-error" : undefined}
           />
-          <FieldError id="email-error">{error}</FieldError>
+          <FieldError id="email-error">{emailError}</FieldError>
         </Field>
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending && <Spinner />}
-          Email me a code
-        </Button>
+        <Field data-invalid={!!passwordError}>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <PasswordInput
+            ref={passwordInput}
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={!!passwordError}
+            aria-describedby={passwordError ? "password-error" : undefined}
+          />
+          <FieldError id="password-error">{passwordError}</FieldError>
+        </Field>
+        {/* First, because Enter presses a form's first submit button. */}
+        <WayButton way="password">Sign in</WayButton>
+        <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+          or
+        </FieldSeparator>
+        <Field>
+          <WayButton way="code" variant="outline" aria-describedby="code-hint">
+            Email me a code
+          </WayButton>
+          <FieldDescription id="code-hint" className="text-center">
+            First time here, or forgot your password? Use a code.
+          </FieldDescription>
+        </Field>
       </FieldGroup>
     </form>
+  );
+}
+
+/** Submits the form its own way, and spins only when it was the one pressed. */
+function WayButton({
+  way,
+  children,
+  ...props
+}: React.ComponentProps<typeof Button> & { way: "password" | "code" }) {
+  const { pending, data } = useFormStatus();
+  return (
+    <Button type="submit" size="lg" name="way" value={way} disabled={pending} {...props}>
+      {pending && data.get("way") === way && <Spinner />}
+      {children}
+    </Button>
   );
 }
 
@@ -196,7 +248,7 @@ function CodeStep({
         <FieldError>{!resending && resent && !resent.ok && resent.error}</FieldError>
       </form>
       <Button variant="link" onClick={onChangeEmail}>
-        Use a different email
+        Back to sign in
       </Button>
     </div>
   );
