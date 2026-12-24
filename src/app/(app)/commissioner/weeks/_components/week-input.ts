@@ -35,3 +35,13 @@ export function weekendOf(releaseDate: string) {
   day.setUTCDate(day.getUTCDate() + 5 - isoDay);
   return day.toISOString().slice(0, 10);
 }
+
+/** The Monday and Sunday around a weekend's Friday: every release date `weekendOf` sends to it. */
+export function openingDays(friday: string) {
+  const shifted = (days: number) => {
+    const day = new Date(`${friday}T12:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + days);
+    return day.toISOString().slice(0, 10);
+  };
+  return { from: shifted(-4), to: shifted(2) };
+}

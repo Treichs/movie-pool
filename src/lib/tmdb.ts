@@ -45,3 +45,21 @@ export async function searchMovies(query: string): Promise<TmdbFilm[]> {
   )) as { results?: unknown[] };
   return (json.results ?? []).flatMap((r) => toFilm(r) ?? []);
 }
+
+/**
+ * Films in US theatres, limited or wide, for the first time between two dates:
+ * TMDB's first page, most popular first. Which are wide is the commissioner's call.
+ */
+export async function moviesOpening(from: string, to: string): Promise<TmdbFilm[]> {
+  const query = new URLSearchParams({
+    include_adult: "false",
+    language: "en-US",
+    region: "US",
+    "release_date.gte": from,
+    "release_date.lte": to,
+    with_release_type: "2|3",
+    sort_by: "popularity.desc",
+  });
+  const json = (await tmdbGet(`/discover/movie?${query}`)) as { results?: unknown[] };
+  return (json.results ?? []).flatMap((r) => toFilm(r) ?? []);
+}
