@@ -24,12 +24,12 @@ import { announced, useActionForm } from "@/components/use-action-form";
 export function WeekTimesForm({
   week,
 }: {
-  week: { id: string; number: number; opens_at: string; closes_at: string };
+  week: { id: string; opens_at: string; closes_at: string };
 }) {
   const form = useActionForm(announced(setWeekTimes));
   const fields = [
-    { name: "opens_at", label: "Bidding opens", value: week.opens_at },
-    { name: "closes_at", label: "Bidding closes", value: week.closes_at },
+    { name: "opens_at", label: "Opens", value: week.opens_at },
+    { name: "closes_at", label: "Closes", value: week.closes_at },
   ];
 
   return (
@@ -42,10 +42,7 @@ export function WeekTimesForm({
             const control = `${week.id}-${name}`;
             return (
               <Field key={name} data-invalid={!!error}>
-                <FieldLabel htmlFor={control}>
-                  {label}
-                  <span className="sr-only"> for week {week.number}</span>
-                </FieldLabel>
+                <FieldLabel htmlFor={control}>{label}</FieldLabel>
                 <Input
                   id={control}
                   name={name}
@@ -69,7 +66,7 @@ export function WeekTimesForm({
           disabled={form.pending}
         >
           {form.pending && <Spinner />}
-          Save times<span className="sr-only"> for week {week.number}</span>
+          Save times
         </Button>
       </FieldGroup>
     </form>

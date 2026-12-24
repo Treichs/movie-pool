@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { fromTorontoInput, isCalendarTime, weekendOf } from "./week-input";
+import { fromTorontoInput, isCalendarTime, openingDays, weekendOf } from "./week-input";
 
 describe("fromTorontoInput", () => {
   test.each([
@@ -59,5 +59,20 @@ describe("weekendOf", () => {
     ["2026-12-31", "2027-01-01"], // across a year
   ])("a %s release opens the weekend of %s", (release, friday) => {
     expect(weekendOf(release)).toBe(friday);
+  });
+});
+
+describe("openingDays", () => {
+  test("a weekend's films open from its Monday to its Sunday", () => {
+    expect(openingDays("2026-11-27")).toEqual({ from: "2026-11-23", to: "2026-11-29" });
+  });
+
+  test("the days cross a year with the weekend", () => {
+    expect(openingDays("2027-01-01")).toEqual({ from: "2026-12-28", to: "2027-01-03" });
+  });
+
+  test("both ends open on that weekend", () => {
+    const { from, to } = openingDays("2027-03-12");
+    expect([weekendOf(from), weekendOf(to)]).toEqual(["2027-03-12", "2027-03-12"]);
   });
 });

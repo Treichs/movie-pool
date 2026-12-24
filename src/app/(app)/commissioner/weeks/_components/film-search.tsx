@@ -1,36 +1,85 @@
 "use client";
 
-import { useState } from "react";
-
 import { addFilm, searchFilms } from "../actions";
-import { weekendOf } from "./week-input";
 import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { announced, useActionForm } from "@/components/use-action-form";
 import { formatDate } from "@/lib/format";
 import type { TmdbFilm } from "@/lib/tmdb";
 
-/** A week a film can still be added to. */
-export type OpenWeek = { id: string; number: number; weekendOf: string };
+/** The week a film is being added to. */
+type Week = { id: string; number: number };
 
-export function FilmSearch({
-  weeks,
+/** The week number of each film on this season's slate, by TMDB id. */
+type OnSlate = Record<number, number>;
+
+/** A TMDB film, with a button that adds it to the week unless it is on the slate. */
+export function FilmOption({
+  film,
+  week,
   onSlate,
+  earlier = false,
 }: {
-  weeks: OpenWeek[];
-  /** The week number of each film already on this season's slate, by TMDB id. */
-  onSlate: Record<number, number>;
+  film: TmdbFilm;
+  week: Week;
+  onSlate: OnSlate;
+  /** Its first release was before this weekend, so it is back or opened elsewhere first. */
+  earlier?: boolean;
 }) {
+  const placed = onSlate[film.tmdbId];
+
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-3">
+      <Poster path={film.posterPath} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h3 className="font-medium wrap-anywhere">{film.title}</h3>
+        <p className="text-sm text-muted-foreground">
+          {film.releaseDate
+            ? [
+                earlier ? "First released" : "In theatres",
+                `${formatDate(film.releaseDate)},`,
+                film.releaseDate.slice(0, 4),
+              ].join(" ")
+            : "No release date yet"}
+        </p>
+      </div>
+      {placed === undefined ? (
+        <AddFilmForm film={film} week={week} />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {placed === week.number ? "On this week" : `On week ${placed}`}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function AddFilmForm({ film, week }: { film: TmdbFilm; week: Week }) {
+  const form = useActionForm(announced(addFilm));
+  const error = form.errorFor("week") ?? form.formError;
+
+  return (
+    // The button stays on the film's row and a refusal takes a line of its own.
+    <form onSubmit={form.onSubmit} noValidate className="contents">
+      <input type="hidden" name="week" value={week.id} />
+      <input type="hidden" name="tmdb_id" value={film.tmdbId} />
+      <input type="hidden" name="title" value={film.title} />
+      <input type="hidden" name="poster_path" value={film.posterPath ?? ""} />
+      <input type="hidden" name="release_date" value={film.releaseDate ?? ""} />
+      <Button type="submit" size="lg" className="h-11" disabled={form.pending}>
+        {form.pending && <Spinner />}
+        Add<span className="sr-only"> {film.title}</span>
+      </Button>
+      <FieldError className="basis-full">{error}</FieldError>
+    </form>
+  );
+}
+
+/** A search of TMDB by title, for a film the weekend's list does not have. */
+export function FilmSearch({ week, onSlate }: { week: Week; onSlate: OnSlate }) {
   const search = useActionForm(searchFilms);
   const error = search.errorFor("query") ?? search.formError;
   const films = search.result?.ok ? search.result.data : null;
@@ -39,7 +88,7 @@ export function FilmSearch({
     <div className="flex flex-col gap-4">
       <form onSubmit={search.onSubmit} noValidate role="search">
         <Field data-invalid={!!error}>
-          <FieldLabel htmlFor="query">Film title</FieldLabel>
+          <FieldLabel htmlFor="query">Search for another film</FieldLabel>
           <div className="flex gap-2">
             <Input
               id="query"
@@ -50,7 +99,13 @@ export function FilmSearch({
               aria-describedby={error ? "query-error" : undefined}
               className="h-11"
             />
-            <Button type="submit" size="lg" className="h-11" disabled={search.pending}>
+            <Button
+              type="submit"
+              variant="outline"
+              size="lg"
+              className="h-11"
+              disabled={search.pending}
+            >
               {search.pending && <Spinner />}
               Search
             </Button>
@@ -59,7 +114,7 @@ export function FilmSearch({
         </Field>
       </form>
 
-      <div aria-live="polite" className="flex flex-col gap-4">
+      <div aria-live="polite" className="flex flex-col gap-4 empty:hidden">
         {films && (
           <p className="text-sm text-muted-foreground">
             {films.length === 0
@@ -72,24 +127,7 @@ export function FilmSearch({
         {films && films.length > 0 && (
           <ul className="-my-3 divide-y">
             {films.map((film) => (
-              <li key={film.tmdbId} className="flex flex-col gap-3 py-3">
-                <div className="flex gap-3">
-                  <Poster path={film.posterPath} />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <h3 className="font-medium wrap-anywhere">{film.title}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {film.releaseDate
-                        ? `In theatres ${formatDate(film.releaseDate)}, ${film.releaseDate.slice(0, 4)}`
-                        : "No release date yet"}
-                    </p>
-                  </div>
-                </div>
-                {onSlate[film.tmdbId] !== undefined ? (
-                  <p className="text-sm">On week {onSlate[film.tmdbId]}.</p>
-                ) : weeks.length > 0 ? (
-                  <AddFilmForm film={film} weeks={weeks} />
-                ) : null}
-              </li>
+              <FilmOption key={film.tmdbId} film={film} week={week} onSlate={onSlate} />
             ))}
           </ul>
         )}
@@ -97,59 +135,3 @@ export function FilmSearch({
     </div>
   );
 }
-
-function AddFilmForm({ film, weeks }: { film: TmdbFilm; weeks: OpenWeek[] }) {
-  const form = useActionForm(announced(addFilm));
-  const opening = film.releaseDate && weekendOf(film.releaseDate);
-  const [week, setWeek] = useState<string | null>(
-    weeks.find(({ weekendOf }) => weekendOf === opening)?.id ?? null
-  );
-  const error = form.errorFor("week") ?? form.formError;
-  const control = `week-${film.tmdbId}`;
-
-  return (
-    <form onSubmit={form.onSubmit} noValidate>
-      <input type="hidden" name="tmdb_id" value={film.tmdbId} />
-      <input type="hidden" name="title" value={film.title} />
-      <input type="hidden" name="poster_path" value={film.posterPath ?? ""} />
-      <input type="hidden" name="release_date" value={film.releaseDate ?? ""} />
-      <Field data-invalid={!!error}>
-        <FieldLabel htmlFor={control}>
-          Week<span className="sr-only"> for {film.title}</span>
-        </FieldLabel>
-        <div className="flex gap-2">
-          <Select
-            name="week"
-            value={week}
-            onValueChange={setWeek}
-            items={weeks.map((option) => ({ value: option.id, label: weekLabel(option) }))}
-          >
-            <SelectTrigger
-              id={control}
-              className="min-w-0 flex-1 data-[size=default]:h-11"
-              aria-invalid={!!error}
-              aria-describedby={error ? `${control}-error` : undefined}
-            >
-              <SelectValue placeholder="Choose a week" />
-            </SelectTrigger>
-            <SelectContent>
-              {weeks.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
-                  {weekLabel(option)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button type="submit" size="lg" className="h-11" disabled={form.pending}>
-            {form.pending && <Spinner />}
-            Add<span className="sr-only"> {film.title}</span>
-          </Button>
-        </div>
-        <FieldError id={`${control}-error`}>{error}</FieldError>
-      </Field>
-    </form>
-  );
-}
-
-const weekLabel = ({ number, weekendOf }: OpenWeek) =>
-  `Week ${number}, weekend of ${formatDate(weekendOf)}`;
