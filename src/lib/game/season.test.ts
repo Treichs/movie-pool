@@ -1,12 +1,20 @@
 import { describe, expect, test } from "vitest";
 
-import { addUp, playerSeason, seasonResults, type SeasonData, type SeasonRow } from "./season";
+import {
+  addUp,
+  playerSeason,
+  seasonResults,
+  seasonSchedule,
+  type SeasonData,
+  type SeasonRow,
+} from "./season";
 
 const NOW = new Date("2026-12-21T12:00:00Z");
 
 const film = (id: string, gross_m: number | null, tomatometer: number | null, removed_at: string | null = null) => ({
   id,
   title: `Title ${id}`,
+  poster_path: null,
   gross_m,
   tomatometer,
   removed_at,
@@ -116,6 +124,51 @@ describe("seasonResults", () => {
     const players = [player("a", late), player("b"), player("c", late)];
     const view = seasonResults({ ...data, season: ended, players }, NOW);
     expect(view.standings.map((s) => s.playerId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("seasonSchedule", () => {
+  const ids = (weeks: { id: string }[]) => weeks.map((w) => w.id);
+
+  test("the week This week shows, the weeks still to open, and the weeks played before it", () => {
+    const more = { ...season, weeks: [...season.weeks, week(4, "29", [])] };
+    const schedule = seasonSchedule({ ...data, season: more }, NOW);
+    expect(schedule.current).toMatchObject({ id: "w2", state: "closed" });
+    expect(ids(schedule.upcoming)).toEqual(["w3", "w4"]);
+    expect(ids(schedule.closed)).toEqual(["w1"]);
+  });
+
+  test("once the next week opens, the week before it joins the weeks played", () => {
+    const schedule = seasonSchedule(data, new Date("2026-12-22T01:00:00Z"));
+    expect(schedule.current).toMatchObject({ id: "w3", state: "open" });
+    expect(schedule.upcoming).toEqual([]);
+    expect(ids(schedule.closed)).toEqual(["w2", "w1"]);
+  });
+
+  test("films by title, a removed one marked once it could have been bid on", () => {
+    const { closed } = seasonSchedule(data, NOW);
+    expect(closed[0].films).toEqual([
+      { id: "backrooms", title: "Title backrooms", posterPath: null, removed: false },
+      { id: "gone", title: "Title gone", posterPath: null, removed: true },
+    ]);
+  });
+
+  test("a film removed before its week opens is not shown", () => {
+    const early = film("early", null, null, "2026-12-20T00:00:00Z");
+    const weeks = [...season.weeks.slice(0, 2), week(3, "22", [film("soon", null, null), early])];
+    const { upcoming } = seasonSchedule({ ...data, season: { ...season, weeks } }, NOW);
+    expect(upcoming[0].films.map((f) => f.id)).toEqual(["soon"]);
+  });
+
+  test("a week that never had a film did not open, so it is not a week played", () => {
+    const weeks = [week(1, "03", []), ...season.weeks.slice(0, 1), season.weeks[2]];
+    const schedule = seasonSchedule({ ...data, season: { ...season, weeks } }, NOW);
+    expect(schedule.closed).toEqual([]);
+  });
+
+  test("nothing in a season with no weeks", () => {
+    const none = { ...data, season: { ...season, weeks: [] } };
+    expect(seasonSchedule(none, NOW)).toEqual({ current: null, upcoming: [], closed: [] });
   });
 });
 

@@ -3,11 +3,12 @@ import { payouts } from "./payouts";
 import { filmScore, pointsPerDollar, round4 } from "./score";
 import { seasonStandings, weeklyStats } from "./stats";
 import type { AwardHit, Payout, Standing, WeekStat, WinRow } from "./types";
-import { onSlate, weekState } from "./week";
+import { onSlate, pickWeek, type WeekState, weekState } from "./week";
 
 type Film = {
   id: string;
   title: string;
+  poster_path: string | null;
   removed_at: string | null;
   gross_m: number | null;
   tomatometer: number | null;
@@ -179,6 +180,62 @@ export function seasonResults(data: SeasonData, now: Date): SeasonView {
     best: holders(best, "bestMoney"),
     dessert: holders(dessert, "dessertMoney"),
     payouts: paid,
+  };
+}
+
+export type ScheduleWeek = {
+  id: string;
+  number: number;
+  weekendOf: string;
+  opensAt: string;
+  closesAt: string;
+  state: WeekState;
+  /** The films on its slate, by title. */
+  films: { id: string; title: string; posterPath: string | null; removed: boolean }[];
+};
+
+export type SeasonSchedule = {
+  /** The week This week shows. */
+  current: ScheduleWeek | null;
+  /** The weeks still to open after it, the soonest first. */
+  upcoming: ScheduleWeek[];
+  /** The weeks played before it, the latest first. */
+  closed: ScheduleWeek[];
+};
+
+/** Every week of a season and its films. Nothing here comes from a bid's amount. */
+export function seasonSchedule({ season, bids }: SeasonData, now: Date): SeasonSchedule {
+  const slate = (week: SeasonRow["weeks"][number]) =>
+    week.films.filter((film) => onSlate(film, week, bids));
+  const shape = (week: SeasonRow["weeks"][number]): ScheduleWeek => ({
+    id: week.id,
+    number: week.number,
+    weekendOf: week.weekend_of,
+    opensAt: week.opens_at,
+    closesAt: week.closes_at,
+    state: weekState(week, now),
+    films: slate(week)
+      .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
+      .map((film) => ({
+        id: film.id,
+        title: film.title,
+        posterPath: film.poster_path,
+        removed: film.removed_at !== null,
+      })),
+  });
+
+  const current = pickWeek(season.weeks, now)?.week;
+  const others = season.weeks.filter((week) => week !== current);
+  return {
+    current: current ? shape(current) : null,
+    upcoming: others
+      .filter((week) => weekState(week, now) === "upcoming")
+      .sort((a, b) => Date.parse(a.opens_at) - Date.parse(b.opens_at))
+      .map(shape),
+    closed: others
+      .filter((week) => weekState(week, now) === "closed" && slate(week).length > 0)
+      .sort((a, b) => b.number - a.number)
+      .map(shape),
   };
 }
 

@@ -30,6 +30,7 @@ const ended = (
         films: films.map(([film, gross_m, tomatometer]) => ({
           id: film,
           title: `Title ${film}`,
+          poster_path: null,
           gross_m,
           tomatometer,
           removed_at: null,
