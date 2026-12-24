@@ -190,9 +190,9 @@ export function BidForm({
         })}
       </FieldGroup>
       {/* Stays in reach above the menu on a phone, however long the week is. */}
-      <div className="sticky bottom-22 z-20 mx-auto flex w-full max-w-xl flex-col gap-2 rounded-4xl bg-secondary py-2 pr-2 pl-6 md:bottom-6">
+      <div className="sticky bottom-17 z-20 mx-auto flex w-full max-w-xl flex-col gap-2 rounded-4xl bg-secondary py-1 pr-1 pl-5 md:bottom-6 md:py-2 md:pr-2 md:pl-6">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 py-1 leading-tight tabular-nums">
+          <div className="min-w-0 leading-tight tabular-nums md:py-1">
             <p className={cn("font-semibold", over > 0 && "text-destructive")}>
               Total ${total} of your ${remaining}
               {over > 0 && `, $${over} too much`}
@@ -218,7 +218,7 @@ export function BidForm({
           <Button
             type="submit"
             size="lg"
-            className="h-12 px-6 text-base font-bold"
+            className="h-11 px-5 text-base font-bold md:h-12 md:px-6"
             disabled={pending}
             focusableWhenDisabled
           >
