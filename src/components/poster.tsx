@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const SIZES = {
   sm: { file: "w185", width: 48, box: "w-12 rounded-md" },
   row: { file: "w342", width: 148, box: "w-32 rounded-xl md:w-37" },
+  tile: { file: "w342", width: 148, box: "w-full rounded-xl" },
   card: { file: "w500", width: 260, box: "w-32 rounded-xl md:w-full" },
 };
 

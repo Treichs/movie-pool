@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SeasonTimeline } from "./_components/season-timeline";
 import { PlayerLink } from "@/components/player-link";
 import {
   Card,
@@ -58,26 +59,32 @@ const RECORDS: {
 
 export default async function LeaguePage() {
   const session = await requirePlayer();
-  const { seasons, records } = await getLeagueView(session);
+  const { seasons, records, running } = await getLeagueView(session);
   const playerId = session.player.id;
 
   return (
     <>
-      <h1 className="page-title">League</h1>
-      {seasons.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No past seasons yet</EmptyTitle>
-            <EmptyDescription>
-              Champions and records show up here once a season ends.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+      {running ? (
+        <SeasonTimeline running={running} playerId={playerId} />
       ) : (
+        <h1 className="page-title">League</h1>
+      )}
+      {seasons.length > 0 ? (
         <>
           <PastSeasons seasons={seasons} playerId={playerId} />
           <Records records={records} playerId={playerId} />
         </>
+      ) : (
+        !running && (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No past seasons yet</EmptyTitle>
+              <EmptyDescription>
+                Champions and records show up here once a season ends.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )
       )}
     </>
   );

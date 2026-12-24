@@ -17,7 +17,7 @@ export type { AwardHolder, PlayerSeason, SeasonView, Totals } from "@/lib/game/s
 const SEASON = `id, name, bankroll, min_bid, best_prize, dessert_penalty, ended_at,
   season_payouts(place, amount),
   weeks(id, number, weekend_of, opens_at, closes_at,
-    films(id, title, removed_at, gross_m, tomatometer))` as const;
+    films(id, title, poster_path, removed_at, gross_m, tomatometer))` as const;
 
 /** The running season first, then ended ones, the latest first. */
 export const seasonsInOrder = (supabase: SupabaseClient) =>

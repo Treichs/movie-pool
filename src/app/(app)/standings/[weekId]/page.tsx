@@ -10,9 +10,10 @@ import { getWeekView } from "@/lib/week";
 
 export const metadata: Metadata = { title: "Week results | The Movie Pool" };
 
-/** `from` is "standings" or a player's id. Anything else goes to the week's season. */
+/** `from` is "standings", "league" or a player's id. Anything else goes to the week's season. */
 function backTo(from: string | string[] | undefined, seasonId: string) {
   if (from === "standings") return { href: "/standings", label: "Back to standings" };
+  if (from === "league") return { href: "/league", label: "Back to league" };
   if (typeof from === "string" && isUuid(from)) {
     return { href: `/players/${from}`, label: "Back to player" };
   }
