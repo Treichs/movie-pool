@@ -112,7 +112,7 @@ export default async function ThisWeekPage() {
               bids={results?.[film.id]}
               myBid={view.myBids[film.id]}
               playerId={session.player.id}
-              // The whole board has turned within four seconds, however long it is.
+              // The whole board has turned within five seconds, however long it is.
               reveal={{
                 key: `reveal-${week.id}`,
                 delay: 400 + index * Math.min(800, 3_000 / listed.length),
