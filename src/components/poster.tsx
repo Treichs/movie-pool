@@ -14,17 +14,34 @@ const SIZES = {
 export function Poster({
   path,
   size = "sm",
+  title,
 }: {
   path: string | null;
   size?: keyof typeof SIZES;
+  /** Stands in for a missing poster at the larger sizes. */
+  title?: string;
 }) {
   const { file, width, box } = SIZES[size];
   const shape = cn("aspect-2/3 shrink-0 bg-muted", box);
 
   if (!path) {
     return (
-      <div className={cn("flex items-center justify-center text-muted-foreground", shape)}>
-        <FilmIcon className={size === "sm" ? "size-5" : "size-8"} aria-hidden />
+      <div
+        aria-hidden
+        className={cn("flex items-center justify-center text-muted-foreground", shape)}
+      >
+        {title && size !== "sm" ? (
+          <span
+            className={cn(
+              "line-clamp-6 p-3 text-center text-sm leading-tight font-bold tracking-tight wrap-anywhere",
+              size === "card" && "md:p-4 md:text-xl"
+            )}
+          >
+            {title}
+          </span>
+        ) : (
+          <FilmIcon className="size-5" />
+        )}
       </div>
     );
   }

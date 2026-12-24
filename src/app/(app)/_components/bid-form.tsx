@@ -148,8 +148,8 @@ export function BidForm({
               data-invalid={!!error}
               className="items-center gap-4 py-4 md:flex-col md:items-stretch md:gap-4 md:py-0"
             >
-              <Poster path={film.posterPath} size="card" />
-              <FieldContent className="min-w-0 gap-1">
+              <Poster path={film.posterPath} size="card" title={film.title} />
+              <FieldContent className="min-w-0 gap-1 md:flex-1">
                 <FieldLabel
                   htmlFor={name}
                   className="block text-xl leading-tight font-bold tracking-tight wrap-anywhere"
@@ -160,10 +160,10 @@ export function BidForm({
                 {film.inTheatres && (
                   <FieldDescription>In theatres {film.inTheatres}</FieldDescription>
                 )}
-                <div className="relative mt-2">
+                <div className="relative mt-2 md:mt-auto md:pt-2">
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-xl text-muted-foreground"
+                    className="pointer-events-none absolute bottom-0 left-4 flex h-13 items-center text-xl text-muted-foreground"
                   >
                     $
                   </span>

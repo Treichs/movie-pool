@@ -1,5 +1,5 @@
 import { Flip } from "@/components/flip";
-import { FlipReveal } from "@/components/flip-reveal";
+import { RevealAfter, RevealTier } from "@/components/flip-reveal";
 import { PlayerLink } from "@/components/player-link";
 import { Poster } from "@/components/poster";
 import { Badge } from "@/components/ui/badge";
@@ -35,12 +35,12 @@ export function FilmCard({
   const removed = film.removed_at !== null;
 
   return (
-    <li className="grid grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-x-4 gap-y-3 py-6 md:grid-cols-[auto_13rem_1fr] md:grid-rows-1 md:items-center md:gap-x-7">
-      <div className="row-span-2 md:row-span-1">
-        <Poster path={film.poster_path} size="row" />
+    <li className="grid grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-x-4 gap-y-3 py-6 lg:grid-cols-[auto_13rem_1fr] lg:grid-rows-1 lg:items-center lg:gap-x-7">
+      <div className="row-span-2 lg:row-span-1">
+        <Poster path={film.poster_path} size="row" title={film.title} />
       </div>
       <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <h2 className="text-xl leading-tight font-bold tracking-tight wrap-anywhere md:text-[1.375rem]">
+        <h2 className="text-xl leading-tight font-bold tracking-tight wrap-anywhere lg:text-[1.375rem]">
           {film.title}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -63,7 +63,7 @@ export function FilmCard({
         )}
       </div>
       {bids && (
-        <div className="col-start-2 min-w-0 md:col-start-3">
+        <div className="col-start-2 min-w-0 lg:col-start-3">
           {bids.length === 0 ? (
             <p className="text-muted-foreground">Nobody bid on this film.</p>
           ) : (
@@ -122,47 +122,56 @@ function Bids({
       </span>
     ));
 
+  const lost = rest.length > 0 && (
+    <p className="text-sm leading-relaxed wrap-anywhere text-muted-foreground">
+      {removed ? "Refunded: " : "Lost: "}
+      {names(rest, true)}
+    </p>
+  );
+
   return (
-    <div className="flex flex-col gap-3 md:gap-4">
+    <div className="flex flex-col gap-3 lg:gap-4">
       {tiers.size > 0 && (
         <ul
           aria-label={`Winning bids on ${title}`}
-          className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:gap-x-7 md:gap-y-5"
+          // Three fixed columns, so amounts line up from film to film.
+          className="flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-x-7 lg:gap-y-5"
         >
           {[...tiers].map(([amount, winners], index) => {
-            const tiles = cn(
-              "text-[2.125rem] md:text-6xl",
-              winners.some((bid) => bid.playerId === playerId) && "text-you"
+            const mine = winners.some((bid) => bid.playerId === playerId);
+            const tiles = "text-[2.125rem] lg:text-5xl xl:text-6xl";
+            const tier = "flex items-center gap-3 lg:block";
+            const who = (
+              <p className="leading-snug wrap-anywhere lg:mt-3">{names(winners, false)}</p>
             );
-            return (
-              <li
+            return reveal ? (
+              <RevealTier
                 key={amount}
-                className="flex items-center gap-3 md:block md:min-w-36 md:flex-1"
+                text={`$${amount}`}
+                revealKey={reveal.key}
+                // The lowest winning amount turns first.
+                delay={reveal.delay + (tiers.size - 1 - index) * 250}
+                mine={mine}
+                tileClassName={tiles}
+                className={tier}
               >
-                {reveal ? (
-                  <FlipReveal
-                    text={`$${amount}`}
-                    revealKey={reveal.key}
-                    // The lowest winning amount turns first.
-                    delay={reveal.delay + (tiers.size - 1 - index) * 250}
-                    className={tiles}
-                  />
-                ) : (
-                  <Flip text={`$${amount}`} className={tiles} />
-                )}
-                <p className="min-w-0 leading-snug wrap-anywhere md:mt-3">
-                  {names(winners, false)}
-                </p>
+                {who}
+              </RevealTier>
+            ) : (
+              <li key={amount} className={tier}>
+                <Flip text={`$${amount}`} className={cn(tiles, mine && "text-you")} />
+                <div className="min-w-0">{who}</div>
               </li>
             );
           })}
         </ul>
       )}
-      {rest.length > 0 && (
-        <p className="text-sm leading-relaxed wrap-anywhere text-muted-foreground">
-          {removed ? "Refunded: " : "Lost: "}
-          {names(rest, true)}
-        </p>
+      {lost && reveal && tiers.size > 0 ? (
+        <RevealAfter revealKey={reveal.key} delay={reveal.delay + (tiers.size - 1) * 250}>
+          {lost}
+        </RevealAfter>
+      ) : (
+        lost
       )}
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Flip } from "@/components/flip";
+import { cn } from "@/lib/utils";
 
 const TURNS = 9;
 const TURN_MS = 90;
@@ -26,39 +27,37 @@ function firstSight(key: string) {
 }
 
 /**
- * An amount that turns over once, the first time this device shows it. Digits
- * stay blank until then, so the page never flashes the answer first.
+ * Turns `text` over once, the first time this device shows it. Its digits stay
+ * blank until then, so the page never flashes the answer first.
  */
-export function FlipReveal({
-  text,
-  revealKey,
-  delay,
-  className,
-}: {
-  text: string;
-  /** Names the reveal this amount belongs to; one show per key per device. */
-  revealKey: string;
-  delay: number;
-  className?: string;
-}) {
+function useReveal(text: string, revealKey: string, delay: number) {
   const [shown, setShown] = useState(() => text.replace(/\d/g, BLANK));
+  const [landed, setLanded] = useState(false);
 
   useEffect(() => {
     const still =
       !firstSight(revealKey) || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const last = text.length - 1;
     let turn = 0;
     let ticker: ReturnType<typeof setInterval> | undefined;
+    const land = () => {
+      clearInterval(ticker);
+      watched.set(revealKey, true);
+      setShown(text);
+      setLanded(true);
+    };
     const starter = setTimeout(
       () => {
-        if (still) return setShown(text);
+        if (still) return land();
         ticker = setInterval(() => {
           turn += 1;
-          if (turn >= TURNS) {
-            clearInterval(ticker);
-            watched.set(revealKey, true);
-            return setShown(text);
-          }
-          setShown(text.replace(/\d/g, (_, at: number) => String((turn * 3 + at) % 10)));
+          if (turn >= TURNS) return land();
+          // Digits settle from the left, like a board catching up.
+          setShown(
+            text.replace(/\d/g, (digit, at: number) =>
+              turn >= TURNS - 2 * (last - at) ? digit : String((turn * 3 + at) % 10)
+            )
+          );
         }, TURN_MS);
       },
       still ? 0 : delay
@@ -69,5 +68,52 @@ export function FlipReveal({
     };
   }, [text, revealKey, delay]);
 
-  return <Flip text={text} shown={shown} className={className} />;
+  return { shown, landed };
+}
+
+/** One winning amount and who bid it. The names wait for the tiles to land. */
+export function RevealTier({
+  text,
+  revealKey,
+  delay,
+  mine,
+  tileClassName,
+  className,
+  children,
+}: {
+  text: string;
+  /** Names the reveal this amount belongs to; one show per key per device. */
+  revealKey: string;
+  delay: number;
+  /** The signed-in player bid this amount. */
+  mine: boolean;
+  tileClassName?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const { shown, landed } = useReveal(text, revealKey, delay);
+  return (
+    <li className={className}>
+      <Flip
+        text={text}
+        shown={shown}
+        className={cn(tileClassName, mine && landed && "text-you")}
+      />
+      <div className={cn("min-w-0", !landed && "invisible")}>{children}</div>
+    </li>
+  );
+}
+
+/** Whatever follows a film's last amount, held back until it has landed. */
+export function RevealAfter({
+  revealKey,
+  delay,
+  children,
+}: {
+  revealKey: string;
+  delay: number;
+  children: React.ReactNode;
+}) {
+  const { landed } = useReveal("", revealKey, delay + TURNS * TURN_MS);
+  return <div className={cn(!landed && "invisible")}>{children}</div>;
 }
