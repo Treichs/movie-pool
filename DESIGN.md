@@ -41,7 +41,7 @@ typography:
     lineHeight: 1.43
   menu-label:
     fontFamily: "Geist, sans-serif"
-    fontSize: "0.75rem"
+    fontSize: "0.8125rem"
     fontWeight: 600
   flip:
     fontFamily: "Barlow Condensed, sans-serif"
@@ -79,7 +79,7 @@ components:
     backgroundColor: "{colors.white}"
     textColor: "{colors.house-black}"
     rounded: "{rounded.pill}"
-    height: "48px"
+    height: "44px"
   save-bar:
     backgroundColor: "{colors.save-bar}"
     textColor: "{colors.white}"
@@ -166,7 +166,7 @@ Restrained: neutrals plus one accent. Every value lives in the theme's styleshee
 - **Film title** (700, 20px, 22px on the reveal board from 1024px).
 - **Body** (400, 16px).
 - **Secondary** (400, 14px, Soft White): dates, facts about a film, the "Lost:" line.
-- **Menu label** (600, 12px phone, 15px from 768px). 12px is the smallest text allowed.
+- **Menu label** (600, 13px phone, 15px from 768px). 12px is the smallest text allowed.
 - **Flip numbers** (600): winning bids 34px on a phone, 48px from 1024px, 60px from 1280px. Countdown 46px on a phone, 52px from 768px.
 
 Numbers in lists and money totals use equal-width digits, so columns line up.
@@ -178,23 +178,24 @@ Numbers in lists and money totals use equal-width digits, so columns line up.
 
 Content sits in one centred column, up to 1152px wide, with 24px side margins from 768px and 16px on a phone. Sections are 24px apart.
 
-- **Menu:** one floating pill, fixed in place. On a phone it spans the bottom of the screen, 16px in from each edge. From 768px it sits at the top centre, as wide as its items.
-- **Bidding:** from 768px, posters stand side by side in columns at least 224px wide, each poster filling its column, with the bid field under it. On a phone, each film is a row with a 128px poster beside its bid field. The save bar floats above the menu on a phone and 24px from the bottom on a computer, so it stays in reach however long the week is.
+- **Top row:** the wordmark on the left and the name menu on the right. From 768px the menu pill sits between them, so the top of the page is one row.
+- **Menu:** one floating pill, fixed in place. On a phone it spans the bottom of the screen, 16px in from each side and 8px up from the bottom. From 768px it sits at the top centre, as wide as its items.
+- **Bidding:** from 768px, posters stand side by side in columns at least 224px wide, each poster filling its column, with the bid field under it. On a phone, each film is a row with a 128px poster beside its bid field. The save bar floats 8px above the menu on a phone and 24px from the bottom on a computer, so it stays in reach however long the week is. On a phone both bars are 52px tall, so the pair takes as little of the screen as the tap size allows.
 - **Reveal:** one row per film. Posters are 148px wide from 768px and 128px on a phone. From 1024px the winning bids sit in three fixed columns, so amounts line up from film to film. Below that they stack as rows beside the poster, tiles left and names right.
 - **Everything else:** Standings, League, account and commissioner pages use the same column, panels and hairlines, with no flip tiles.
 
-On a phone the page keeps 128px clear at the bottom so the last row is never trapped under the menu.
+On a phone the page keeps 96px clear at the bottom so the last row is never trapped under the menu.
 
 ### Named Rules
 **The Poster First Rule.** The poster is the largest thing in its row. When space runs short, shrink the gaps and tiles before the poster.
 
 **The Scroll Is Fine Rule.** Bigger posters mean the reveal scrolls. Never shrink them to fit a week on one screen.
 
-**The Tall Enough To Tap Rule.** On a phone every button and input is at least 44px tall, and menu items are 48px. This is set once for the whole theme; a new control gets it without asking.
+**The Tall Enough To Tap Rule.** On a phone every button, input and menu item is at least 44px tall. This is set once for the whole theme; a new control gets it without asking.
 
 ## Elevation & Depth
 
-Flat. Depth comes from lighter greys on black, with no shadows, glows or glass blur. On a phone the page fades to black behind the floating bars (a 112px fade at the bottom of the screen), so posters never show between the menu and the screen edge.
+Flat. Depth comes from lighter greys on black, with no shadows, glows or glass blur. On a phone the page fades to black behind the floating bars (a 96px fade at the bottom of the screen), so posters never show between the menu and the screen edge.
 
 ## Shapes
 
@@ -212,9 +213,9 @@ The pill and panel corners are set once for the whole theme and override the sto
 
 ### Buttons
 - **Shape:** full pill.
-- **Primary:** white with black text. The save button is the large one: 48px tall, bold 16px.
+- **Primary:** white with black text. The save button is the large one: bold 16px, 44px tall on a phone and 48px from 768px.
 - **Hover / Focus:** hover dims the white to 80%. Keyboard focus adds a white edge and a 3px soft white ring.
-- **Quiet:** text-only buttons in the header ("Password", "Sign out") show a faint grey pill on hover.
+- **Quiet:** a text-only button, such as the name that opens the name menu, shows a faint grey pill on hover.
 
 ### Badges
 - **Style:** small pills, 12px text. White for "Open", grey for "Closed", outlined for "Pending", "Removed" and "Not open". A badge states a fact about a week or film; it is never amber.
@@ -231,7 +232,8 @@ The pill and panel corners are set once for the whole theme and override the sto
 - **Error:** the edge turns Error Coral and a sentence in Error Coral sits under the field. Over-budget totals in the save bar turn the same colour and say how much too much.
 
 ### Navigation
-- **The menu:** a Bar-grey pill holding icon-and-label items. The page you are on is a white pill with black text; the others are slightly dimmed white and lighten on hover. Icons sit above labels on a phone and beside them from 768px.
+- **The menu:** a Bar-grey pill holding icon-and-label items. The page you are on is a white pill with black text; the others are slightly dimmed white and lighten on hover. Icons sit beside labels at every size. It holds the three places every player goes: This week, Standings, League.
+- **The name menu:** your name in amber with "(you)", top right, opens a Field-grey menu: Your page, Password, Commissioner (the commissioner only), then Sign out under a hairline. Everything that belongs to one player lives here, so the menu pill is the same for everyone. From 768px a long name is cut short with an ellipsis before it can reach the pill.
 - **Player names:** every name is an underlined link to that player's page, with extra tap room above and below. Yours is amber and followed by "(you)".
 
 ### Posters
