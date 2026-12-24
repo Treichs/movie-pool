@@ -34,7 +34,7 @@ export default async function SeasonSetupPage() {
     return (
       <>
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">New season</h1>
+          <h1 className="page-title">New season</h1>
           <p className="text-sm text-muted-foreground">
             Everyone on the player list plays. Settings are fixed once it starts.
           </p>
@@ -63,7 +63,7 @@ export default async function SeasonSetupPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Season setup</h1>
+      <h1 className="page-title">Season setup</h1>
       <Alert>
         <AlertTitle className="wrap-anywhere">{season.name} is running</AlertTitle>
         <AlertDescription>

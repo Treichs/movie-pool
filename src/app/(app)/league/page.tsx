@@ -63,7 +63,7 @@ export default async function LeaguePage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">League</h1>
+      <h1 className="page-title">League</h1>
       {seasons.length === 0 ? (
         <Empty>
           <EmptyHeader>

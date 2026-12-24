@@ -4,7 +4,7 @@ import { AutoRefresh } from "./_components/auto-refresh";
 import { draftKey } from "./_components/bid-draft";
 import { BidForm } from "./_components/bid-form";
 import { TimeLeft } from "./_components/time-left";
-import { FilmCard } from "@/components/film-card";
+import { FilmBoard, FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
 import {
   Empty,
@@ -26,7 +26,7 @@ export default async function ThisWeekPage() {
     return (
       <>
         <AutoRefresh at={null} />
-        <h1 className="text-2xl font-semibold">This week</h1>
+        <h1 className="page-title">This week</h1>
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No season is running</EmptyTitle>
@@ -43,6 +43,8 @@ export default async function ThisWeekPage() {
   const live = films.filter((film) => film.removed_at === null);
   // The rulebook: a week with no films does not open.
   const bidding = state === "open" && live.length > 0;
+  // The form already lists the films still up for bids.
+  const listed = films.filter((film) => !bidding || film.removed_at !== null);
   const nextMoment = {
     upcoming: week.opens_at,
     open: week.closes_at,
@@ -52,23 +54,26 @@ export default async function ThisWeekPage() {
   return (
     <>
       <AutoRefresh at={nextMoment} />
-      <header className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold">Week {week.number}</h1>
-          {bidding ? (
-            <Badge>Open</Badge>
-          ) : state === "closed" ? (
-            <Badge variant="secondary">Closed</Badge>
-          ) : (
-            <Badge variant="outline">Not open</Badge>
-          )}
+      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <h1 className="page-title">
+              Week {week.number}
+            </h1>
+            {bidding ? (
+              <Badge>Open</Badge>
+            ) : state === "closed" ? (
+              <Badge variant="secondary">Closed</Badge>
+            ) : (
+              <Badge variant="outline">Not open</Badge>
+            )}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {season.name}, weekend of {formatDate(week.weekend_of)}
+          </p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {season.name}, weekend of {formatDate(week.weekend_of)}
-        </p>
+        <WeekTimes view={view} bidding={bidding} />
       </header>
-
-      <WeekTimes view={view} bidding={bidding} />
 
       {live.length === 0 && (
         <Empty>
@@ -98,18 +103,24 @@ export default async function ThisWeekPage() {
           draftKey={draftKey(session.player.id, week.id)}
         />
       )}
-      {films
-        // The form already lists the films still up for bids.
-        .filter((film) => !bidding || film.removed_at !== null)
-        .map((film) => (
-          <FilmCard
-            key={film.id}
-            film={film}
-            bids={results?.[film.id]}
-            myBid={view.myBids[film.id]}
-            playerId={session.player.id}
-          />
-        ))}
+      {listed.length > 0 && (
+        <FilmBoard>
+          {listed.map((film, index) => (
+            <FilmCard
+              key={film.id}
+              film={film}
+              bids={results?.[film.id]}
+              myBid={view.myBids[film.id]}
+              playerId={session.player.id}
+              // The whole board has turned within four seconds, however long it is.
+              reveal={{
+                key: `reveal-${week.id}`,
+                delay: 400 + index * Math.min(800, 3_000 / listed.length),
+              }}
+            />
+          ))}
+        </FilmBoard>
+      )}
     </>
   );
 }
@@ -125,7 +136,7 @@ function WeekTimes({
 
   if (bidding) {
     return (
-      <div>
+      <div className="flex flex-col gap-2 md:items-end">
         <p className="text-xl font-medium tabular-nums">
           <TimeLeft until={week.closes_at} />
         </p>
@@ -134,7 +145,7 @@ function WeekTimes({
     );
   }
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex flex-col gap-1 text-sm md:text-right">
       {state === "upcoming" && (
         <p>Bidding opens {formatTorontoTime(week.opens_at)}, Toronto time.</p>
       )}
@@ -146,7 +157,7 @@ function WeekTimes({
           Week {next.number} opens {formatTorontoTime(next.opens_at)}, Toronto time.
         </p>
       )}
-      <p>You have ${remaining} left to bid.</p>
+      <p className="font-semibold">You have ${remaining} left to bid.</p>
     </div>
   );
 }

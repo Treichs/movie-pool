@@ -19,7 +19,7 @@ export default async function StandingsPage() {
   if (!view) {
     return (
       <>
-        <h1 className="text-2xl font-semibold">Standings</h1>
+        <h1 className="page-title">Standings</h1>
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No season yet</EmptyTitle>

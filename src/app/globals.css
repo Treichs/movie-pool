@@ -6,6 +6,9 @@
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
+  --font-flip: var(--font-barlow-condensed);
+  --color-you: var(--you);
+  --color-bar: var(--bar);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -34,47 +37,35 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* The one accent. White on it is 4.5:1 or better. */
-  --primary: #C52F1B;
-  --primary-foreground: #FFFFFF;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: #C52F1B;
-  --primary-foreground: #FFFFFF;
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  /* One theme, always dark. Posters supply the colour. */
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #FFFFFF;
+  --card: #17181B;
+  --card-foreground: #FFFFFF;
+  --popover: #232428;
+  --popover-foreground: #FFFFFF;
+  /* White is the action colour. Amber is not: see --you. */
+  --primary: #FFFFFF;
+  --primary-foreground: #000000;
+  --secondary: #2B2D32;
+  --secondary-foreground: #FFFFFF;
+  --muted: #232428;
+  --muted-foreground: #B4B6BE;
+  --accent: #2B2D32;
+  --accent-foreground: #FFFFFF;
+  --destructive: #FF7A6B;
+  --border: #303238;
+  /* A field's edge must stay 3:1 against the page. */
+  --input: #7E818B;
+  --ring: #FFFFFF;
+  --radius: 0.75rem;
+  /* The signed-in player, and nothing else. Always beside the word "you". */
+  --you: #FFB930;
+  --bar: #3A3C42;
+  --tile-top: #3B3D43;
+  --tile-bottom: #303238;
+  --tile-seam: #08090A;
 }
 
 @layer base {
@@ -83,5 +74,65 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* The one large title a page has. */
+@utility page-title {
+  font-size: 2.375rem;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  @variant md {
+    font-size: 3rem;
+  }
+}
+
+/* Unlayered, so they win over the stock components' own radius. */
+[data-slot="button"],
+.group\/button {
+  border-radius: 9999px;
+}
+[data-slot="card"] {
+  border-radius: 1.5rem;
+}
+
+::selection {
+  background: var(--you);
+  color: #000000;
+}
+html {
+  scrollbar-color: var(--bar) var(--background);
+}
+
+/* A flip tile: one character on a split-flap board. */
+.flip {
+  display: inline-flex;
+  gap: 0.05em;
+  font-family: var(--font-flip);
+  font-weight: 600;
+  line-height: 1;
+}
+.flip > span {
+  display: grid;
+  place-items: center;
+  width: 0.72em;
+  height: 1.3em;
+  border-radius: 0.1em;
+  background: linear-gradient(
+    var(--tile-top) 0 48.5%,
+    var(--tile-seam) 48.5% 51.5%,
+    var(--tile-bottom) 51.5%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flip > span[data-turn] {
+    animation: flip-turn 90ms linear;
+  }
+}
+@keyframes flip-turn {
+  50% {
+    transform: scaleY(0.08);
   }
 }

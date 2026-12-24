@@ -44,7 +44,7 @@ export default async function PlayerPage({
 
   return (
     <>
-      <h1 className="text-2xl font-semibold wrap-anywhere">
+      <h1 className="page-title wrap-anywhere">
         {player.name}
         {player.id === session.player.id && " (you)"}
       </h1>

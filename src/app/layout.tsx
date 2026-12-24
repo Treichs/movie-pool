@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Barlow_Condensed, Geist } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+// Flip tiles only.
+const barlow = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: "600",
+  variable: "--font-barlow-condensed",
+});
 
 export const metadata: Metadata = {
   title: "The Movie Pool",
@@ -25,7 +31,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cn("h-full antialiased font-sans", geist.variable)}>
+    <html lang="en" className={cn("dark h-full antialiased font-sans", geist.variable, barlow.variable)}>
       <body className="min-h-full flex flex-col">
         {children}
         <Toaster />

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design sketches and review captures, which git ignores too.
+    ".impeccable/**",
   ]),
 ]);
 

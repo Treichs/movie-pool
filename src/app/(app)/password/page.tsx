@@ -12,12 +12,12 @@ export default async function PasswordPage() {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Password</h1>
+        <h1 className="page-title">Password</h1>
         <p className="text-sm text-muted-foreground">
           Set one to sign in without waiting for a code. You can always use a code instead.
         </p>
       </header>
-      <Card>
+      <Card className="max-w-md">
         <CardContent>
           <PasswordForm email={player.email} />
         </CardContent>

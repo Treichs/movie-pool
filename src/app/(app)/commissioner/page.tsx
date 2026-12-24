@@ -47,7 +47,7 @@ export default async function CommissionerPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Commissioner</h1>
+      <h1 className="page-title">Commissioner</h1>
       <Card>
         <CardContent>
           <ul className="-my-3 divide-y">

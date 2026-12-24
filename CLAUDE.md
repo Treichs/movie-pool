@@ -67,8 +67,9 @@ exist. A count, an error or a loading state that hints at one is a defect.
 - Search before writing UI: `npx shadcn search @shadcn -q "<thing>"`, then
   `npx shadcn add <name> --dry-run`. Use the `@shadcn` registry only, and never
   `shadcn@latest`: it ignores the version this repo pins.
-- The theme is stock with one accent, `--primary`. Change values in
-  `src/app/globals.css`, never colours in a component.
+- The theme is dark only; [DESIGN.md](DESIGN.md) is its guide. White `--primary`
+  is the action colour. Amber `--you` marks the signed-in player and nothing
+  else. Change values in `src/app/globals.css`, never colours in a component.
 
 ## Database and tests
 

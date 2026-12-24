@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { Flip } from "@/components/flip";
 import { formatTimeLeft } from "@/lib/format";
 
 const everySecond = (tick: () => void) => {
@@ -15,5 +16,20 @@ export function TimeLeft({ until }: { until: string }) {
   const now = useSyncExternalStore(everySecond, nowInSeconds, () => null);
   if (now === null) return <>&nbsp;</>;
   const seconds = Math.floor(Date.parse(until) / 1_000) - now;
-  return seconds > 0 ? `${formatTimeLeft(seconds)} left` : "Closing now";
+  if (seconds <= 0) return "Closing now";
+
+  const left = `${formatTimeLeft(seconds)} left`;
+  return (
+    <span role="img" aria-label={left} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {left.split(" ").map((word, index) =>
+        /^\d+$/.test(word) ? (
+          <Flip key={index} text={word} className="text-[2.875rem] md:text-[3.25rem]" />
+        ) : (
+          <span key={index} aria-hidden className="mr-1.5 text-base font-semibold">
+            {word}
+          </span>
+        )
+      )}
+    </span>
+  );
 }
