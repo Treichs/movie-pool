@@ -17,7 +17,6 @@ import { saveBids } from "../actions";
 import { type Draft, parseDraft, readDraft, saveDraft } from "./bid-draft";
 import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import {
   Field,
   FieldContent,
@@ -132,37 +131,40 @@ export function BidForm({
   const hasSavedBids = films.some((film) => film.id in myBids);
 
   return (
-    <form ref={form} action={submit} noValidate>
+    <form ref={form} action={submit} noValidate className="flex flex-col gap-6">
       <input type="hidden" name="week" value={weekId} />
-      <Card>
-        <CardContent>
-          <FieldGroup>
-            <FieldDescription>
-              Whole dollars, ${minBid} or more. Leave a film blank for no bid. A $0 bid is
-              allowed but never wins.
-            </FieldDescription>
-            {rows.map(({ film, value }) => {
-              const name = `bid-${film.id}`;
-              const error = refusal?.field === name ? refusal.error : null;
-              return (
-                <Field
-                  key={film.id}
-                  orientation="horizontal"
-                  data-invalid={!!error}
-                  className="gap-3"
+      <FieldDescription>
+        Whole dollars, ${minBid} or more. Leave a film blank for no bid. A $0 bid is allowed
+        but never wins.
+      </FieldDescription>
+      <FieldGroup className="gap-0 divide-y border-y md:grid md:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] md:gap-x-7 md:gap-y-10 md:divide-y-0 md:border-y-0">
+        {rows.map(({ film, value }) => {
+          const name = `bid-${film.id}`;
+          const error = refusal?.field === name ? refusal.error : null;
+          return (
+            <Field
+              key={film.id}
+              orientation="horizontal"
+              data-invalid={!!error}
+              className="items-center gap-4 py-4 md:flex-col md:items-stretch md:gap-4 md:py-0"
+            >
+              <Poster path={film.posterPath} size="card" title={film.title} />
+              <FieldContent className="min-w-0 gap-1 md:flex-1">
+                <FieldLabel
+                  htmlFor={name}
+                  className="block text-xl leading-tight font-bold tracking-tight wrap-anywhere"
                 >
-                  <Poster path={film.posterPath} />
-                  <FieldContent className="min-w-0">
-                    <FieldLabel htmlFor={name} className="block wrap-anywhere">
-                      <span className="sr-only">Your bid on </span>
-                      {film.title}
-                    </FieldLabel>
-                    {film.inTheatres && (
-                      <FieldDescription>In theatres {film.inTheatres}</FieldDescription>
-                    )}
-                    <FieldError id={`${name}-error`}>{error}</FieldError>
-                  </FieldContent>
-                  <span aria-hidden className="self-center text-muted-foreground">
+                  <span className="sr-only">Your bid on </span>
+                  {film.title}
+                </FieldLabel>
+                {film.inTheatres && (
+                  <FieldDescription>In theatres {film.inTheatres}</FieldDescription>
+                )}
+                <div className="relative mt-2 md:mt-auto md:pt-2">
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute bottom-0 left-4 flex h-13 items-center text-xl text-muted-foreground"
+                  >
                     $
                   </span>
                   <Input
@@ -178,22 +180,26 @@ export function BidForm({
                     }}
                     aria-invalid={!!error}
                     aria-describedby={error ? `${name}-error` : undefined}
-                    className="h-11 w-20 self-center text-right tabular-nums"
+                    className="h-13 pr-4 pl-9 text-right text-xl font-bold tabular-nums md:text-xl"
                   />
-                </Field>
-              );
-            })}
-          </FieldGroup>
-        </CardContent>
-        <CardFooter className="flex-col items-stretch gap-3">
-          <div className="flex items-baseline justify-between gap-4 tabular-nums">
-            <p className={cn("font-medium", over > 0 && "text-destructive")}>
+                </div>
+                <FieldError id={`${name}-error`}>{error}</FieldError>
+              </FieldContent>
+            </Field>
+          );
+        })}
+      </FieldGroup>
+      {/* Stays in reach above the menu on a phone, however long the week is. */}
+      <div className="sticky bottom-22 z-20 mx-auto flex w-full max-w-xl flex-col gap-2 rounded-4xl bg-secondary py-2 pr-2 pl-6 md:bottom-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 py-1 leading-tight tabular-nums">
+            <p className={cn("font-semibold", over > 0 && "text-destructive")}>
               Total ${total} of your ${remaining}
               {over > 0 && `, $${over} too much`}
             </p>
             <p
               role="status"
-              className="flex items-center gap-1 text-muted-foreground [&_svg]:size-4"
+              className="flex items-center gap-1 text-sm text-muted-foreground [&_svg]:size-4"
             >
               {unsaved ? (
                 "Not saved"
@@ -209,19 +215,21 @@ export function BidForm({
               )}
             </p>
           </div>
-          {!refusal?.field && <FieldError>{refusal?.error}</FieldError>}
           <Button
             type="submit"
             size="lg"
-            className="h-11"
+            className="h-12 px-6 text-base font-bold"
             disabled={pending}
             focusableWhenDisabled
           >
             {pending && <Spinner />}
             Save bids
           </Button>
-        </CardFooter>
-      </Card>
+        </div>
+        {!refusal?.field && refusal && (
+          <FieldError className="pr-4 pb-2">{refusal.error}</FieldError>
+        )}
+      </div>
     </form>
   );
 }

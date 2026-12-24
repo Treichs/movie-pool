@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { FilmCard } from "@/components/film-card";
+import { FilmBoard, FilmCard } from "@/components/film-card";
 import { formatDate } from "@/lib/format";
 import { requirePlayer } from "@/lib/session";
 import { isUuid } from "@/lib/uuid";
@@ -43,19 +43,21 @@ export default async function WeekResultsPage({
         >
           {back.label}
         </Link>
-        <h1 className="text-2xl font-semibold">Week {week.number} results</h1>
+        <h1 className="page-title">Week {week.number} results</h1>
         <p className="text-sm wrap-anywhere text-muted-foreground">
           {season.name}, weekend of {formatDate(week.weekend_of)}
         </p>
       </header>
-      {films.map((film) => (
-        <FilmCard
-          key={film.id}
-          film={film}
-          bids={results[film.id]}
-          playerId={session.player.id}
-        />
-      ))}
+      <FilmBoard>
+        {films.map((film) => (
+          <FilmCard
+            key={film.id}
+            film={film}
+            bids={results[film.id]}
+            playerId={session.player.id}
+          />
+        ))}
+      </FilmBoard>
     </>
   );
 }

@@ -50,7 +50,7 @@ export function SeasonResults({
     <>
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>
+          <h1 className="page-title wrap-anywhere">{title}</h1>
           {ended && <Badge variant="secondary">Ended</Badge>}
         </div>
         <p className="text-sm wrap-anywhere text-muted-foreground">

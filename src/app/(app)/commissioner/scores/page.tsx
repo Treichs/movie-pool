@@ -36,7 +36,7 @@ export default async function ScoresPage() {
   if (!season) {
     return (
       <>
-        <h1 className="text-2xl font-semibold">Scores</h1>
+        <h1 className="page-title">Scores</h1>
         <p className="text-muted-foreground">
           No season is running, and an ended season&apos;s scores can&apos;t change.{" "}
           <Link href="/commissioner/season" className={linkClass}>
@@ -68,7 +68,7 @@ export default async function ScoresPage() {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Scores</h1>
+        <h1 className="page-title">Scores</h1>
         <p className="text-sm text-muted-foreground">
           {season.name}. Films from weeks whose bidding has closed.
         </p>

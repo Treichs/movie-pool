@@ -7,8 +7,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       // Stock reads the theme from next-themes. This app has one theme, and
-      // "system" would give a dark phone dark toasts on a light page.
-      theme="light"
+      // "system" would give a light phone light toasts on a dark page.
+      theme="dark"
       className="toaster group"
       icons={{
         success: (

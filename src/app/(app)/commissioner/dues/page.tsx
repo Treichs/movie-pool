@@ -51,7 +51,7 @@ export default async function DuesPage({
   if (!view) {
     return (
       <>
-        <h1 className="text-2xl font-semibold">Dues and payouts</h1>
+        <h1 className="page-title">Dues and payouts</h1>
         <p className="text-muted-foreground">No season has been set up yet.</p>
       </>
     );
@@ -81,7 +81,7 @@ export default async function DuesPage({
     <>
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold">Dues and payouts</h1>
+          <h1 className="page-title">Dues and payouts</h1>
           {ended && <Badge variant="secondary">Ended</Badge>}
         </div>
         <p className="text-sm wrap-anywhere text-muted-foreground">{view.season.name}</p>

@@ -36,7 +36,7 @@ export default async function WeeksPage() {
   if (!season) {
     return (
       <>
-        <h1 className="text-2xl font-semibold">Films and weeks</h1>
+        <h1 className="page-title">Films and weeks</h1>
         <p className="text-muted-foreground">
           No season is running.{" "}
           <Link
@@ -73,7 +73,7 @@ export default async function WeeksPage() {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Films and weeks</h1>
+        <h1 className="page-title">Films and weeks</h1>
         <p className="text-sm text-muted-foreground">
           {season.name}. All times are Toronto time.
         </p>
