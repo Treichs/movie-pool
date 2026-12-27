@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { addPlayer, handOver, updatePlayer } from "../actions";
+import { playerProblems } from "./player-input";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -98,9 +99,9 @@ export function AddPlayerForm() {
 }
 
 function AddPlayerFields({ onAdded }: { onAdded: () => void }) {
-  const form = useActionForm(announced(addPlayer, onAdded));
+  const form = useActionForm(announced(addPlayer, onAdded), playerProblems);
   return (
-    <form onSubmit={form.onSubmit} noValidate>
+    <form onSubmit={form.onSubmit} {...form.checks} noValidate>
       <FieldGroup>
         <NameAndEmail id="new" errorFor={form.errorFor} />
         <FieldError>{form.formError}</FieldError>
@@ -120,9 +121,9 @@ export function EditPlayerForm({
   player: { id: string; name: string; email: string };
   emailLocked: boolean;
 }) {
-  const form = useActionForm(announced(updatePlayer));
+  const form = useActionForm(announced(updatePlayer), playerProblems);
   return (
-    <form onSubmit={form.onSubmit} noValidate>
+    <form onSubmit={form.onSubmit} {...form.checks} noValidate>
       <input type="hidden" name="id" value={player.id} />
       <FieldGroup className="gap-3">
         <NameAndEmail

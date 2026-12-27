@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { endSeason, recordScore } from "../actions";
+import { scoreProblems } from "./score-input";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -25,7 +26,7 @@ export function ScoreForm({
 }: {
   film: { id: string; title: string; gross_m: number | null; tomatometer: number | null };
 }) {
-  const form = useActionForm(announced(recordScore));
+  const form = useActionForm(announced(recordScore), scoreProblems);
   const fields = [
     {
       name: "gross_m",
@@ -42,7 +43,7 @@ export function ScoreForm({
   ];
 
   return (
-    <form onSubmit={form.onSubmit} noValidate>
+    <form onSubmit={form.onSubmit} {...form.checks} noValidate>
       <input type="hidden" name="film" value={film.id} />
       <FieldGroup className="gap-3">
         <div className="grid grid-cols-2 gap-3">

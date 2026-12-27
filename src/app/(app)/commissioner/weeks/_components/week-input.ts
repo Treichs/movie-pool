@@ -1,3 +1,4 @@
+import { type Problems, settle } from "@/lib/action-result";
 import { torontoInput } from "@/lib/toronto-time";
 
 /** Toronto's offset from UTC at a moment, in milliseconds (negative: behind). */
@@ -23,6 +24,41 @@ export function fromTorontoInput(value: string): string | null {
   let time = asUtc - offsetAt(asUtc);
   time = asUtc - offsetAt(time);
   return torontoInput(time) === value ? new Date(time).toISOString() : null;
+}
+
+function readWeekTimes(form: FormData, now = Date.now()) {
+  const problems: Problems = {};
+  const read = (field: "opens_at" | "closes_at") => {
+    const value = String(form.get(field) ?? "");
+    const moment = fromTorontoInput(value);
+    if (moment) return moment;
+    problems[field] = isCalendarTime(value)
+      ? "The clocks skip that hour in spring. Choose another time."
+      : "Enter a date and a time.";
+    return "";
+  };
+  const opensAt = read("opens_at");
+  const closesAt = read("closes_at");
+  if (Date.parse(closesAt) <= Date.parse(opensAt)) {
+    problems.closes_at = "Bidding must open before it closes.";
+  } else if (Date.parse(closesAt) <= now) {
+    problems.closes_at = "The close must be in the future.";
+  }
+  return { problems, data: { opensAt, closesAt } };
+}
+
+/** A week's open and close as ISO moments, or the refusal for the first bad one. */
+export const parseWeekTimes = (form: FormData, now?: number) => settle(readWeekTimes(form, now));
+
+export const weekTimeProblems = (form: FormData, now?: number) =>
+  readWeekTimes(form, now).problems;
+
+/** What is wrong with a film search. */
+export function searchProblems(form: FormData): Problems {
+  const query = String(form.get("query") ?? "").trim();
+  if (!query) return { query: "Type a film's title." };
+  if (query.length > 100) return { query: "Keep the search to 100 characters." };
+  return {};
 }
 
 /**

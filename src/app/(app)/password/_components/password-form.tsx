@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { savePassword } from "../actions";
+import { passwordProblems } from "./password-check";
 import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,11 +18,14 @@ import { announced, useActionForm } from "@/components/use-action-form";
 
 export function PasswordForm({ email }: { email: string }) {
   const [password, setPassword] = useState("");
-  const form = useActionForm(announced(savePassword, () => setPassword("")));
+  const form = useActionForm(
+    announced(savePassword, () => setPassword("")),
+    passwordProblems
+  );
   const error = form.errorFor("password");
 
   return (
-    <form onSubmit={form.onSubmit} noValidate>
+    <form onSubmit={form.onSubmit} {...form.checks} noValidate>
       {/* Tells a password manager whose password this is. */}
       <input type="email" autoComplete="username" value={email} readOnly hidden />
       <FieldGroup>

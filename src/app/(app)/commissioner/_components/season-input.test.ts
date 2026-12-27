@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { nextFriday, parseSeason } from "./season-input";
+import { nextFriday, parseSeason, seasonProblems } from "./season-input";
 
 // Well before the 2027-05-07 weekend closes, whatever the real date.
 const NOW = new Date("2027-01-01T12:00:00Z");
@@ -135,6 +135,29 @@ describe("parseSeason", () => {
     expect(parseSeason(form({ open_dow: "4", open_time: "10:00", reminder_hours: "1" }), NOW).ok).toBe(
       true
     );
+  });
+});
+
+describe("seasonProblems", () => {
+  test("a good form has none", () => {
+    expect(seasonProblems(form(), NOW)).toEqual({});
+  });
+
+  test("one bad field doesn't hide another", () => {
+    expect(
+      seasonProblems(form({ name: "", bankroll: "ten", close_time: "", buy_in: "-1" }), NOW)
+    ).toEqual({
+      name: "Give the season a name.",
+      bankroll: "Enter the bankroll as a whole number.",
+      close_time: "Enter the closing time, like 12:00.",
+      buy_in: "Enter the buy-in as a whole number.",
+    });
+  });
+
+  test("a close before the open isn't blamed on the reminder too", () => {
+    expect(seasonProblems(form({ open_dow: "4", close_dow: "1" }), NOW)).toEqual({
+      close_time: "Bidding must open before it closes.",
+    });
   });
 });
 
