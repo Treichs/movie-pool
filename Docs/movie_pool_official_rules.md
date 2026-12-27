@@ -212,6 +212,25 @@ Two rules apply to both awards equally:
 > **Why:** the two halves were measuring different things, which made them impossible to state as one rule and produced results that did not match the game's own intent. Scoring the Dessert on the lowest-scoring *film* punishes owning a small film cheaply — a $1 flyer that returns almost nothing is not a bad decision, it is a cheap one. Season 31 makes the difference concrete: the lowest-scoring film was *Kiss of the Spider Woman*, owned for $2; but the season's genuinely worst pick was **$28 spent on *Merrily We Roll Along* for 1.24 points**, which the old rule did not even consider. The minimum-bid exclusion is not new in practice — it is what the pool has always done. Season 32's Best Efficiency went to *Crime 101* at $2 (6.04) even though *The Undertone* scored 6.16 on $1 bids, and that is only explicable if minimum bids never qualified.
 >
 > **What this does not change:** seasons already settled were settled under the old reading and are not reopened. The change applies to seasons scored from here on.
+
+### 7.2 Payouts
+
+Each player pays a buy-in, set per season. **[Configurable]** The app works out who is owed what; the money itself changes hands outside the game.
+
+- **The pot** is the buy-in times every player in the season. All of it goes to the paid places.
+- **Each paid place has a share of the pot**, a whole percentage set when the season is created. The shares add up to 100%. **[Configurable]**
+- **A player who joins during the season adds their buy-in to the pot**, so the payouts grow with it.
+- **Payouts round to the nearest $5.** 1st place takes the difference, so the whole pot is always paid. In a pot so small that this would leave 1st with less than another place, the places below 1st round down to whole dollars instead.
+- **A paid place with no player to fill it** goes to 1st place.
+- **The Dessert penalty pays the Best Efficiency prize.** The Dessert Prize holder pays it to the Best Efficiency holder, and none of it touches the pot. **[Configurable]**
+
+> **Rule change — 2026-12-27. Payouts are shares of the pot.**
+>
+> **What it was:** a fixed dollar amount per paid place, with the Best Efficiency prize paid out of the pot and the Dessert penalty paid into it.
+>
+> **What it is now:** each paid place has a percentage of the pot, and the Dessert penalty is the Best Efficiency prize.
+>
+> **Why:** fixed amounts had to be worked out by hand, and stopped matching the pot as soon as a player joined.
 ---
  
 ## 8. Glossary
@@ -237,5 +256,5 @@ These do not block the rulebook but should be resolved before or during applicat
   - The first resolution (advisory deadline, manual close as the only gate) applied through Season 33.
   - The second (enforced deadline plus sealed late offers awaiting commissioner acceptance) was written 2026-08-02 and never ran a season. It was withdrawn the same day: late offers only made sense while the deadline was soft *and* the close was manual, and making the close automatic removed both.
 - **OQ-4 — Awards / tie-breaks — RESOLVED, and extended 2026-08-12:** When an award has multiple tied recipients, the award's **monetary value is split equally among them** — a positive prize is divided; the Dessert Prize (a negative) splits the penalty across the tied worst-pickers.
-  - **Tied paying places consume the places they occupy, and split their combined money.** Two players tied for 1st hold 1st *and* 2nd between them, so they split the first- and second-place money equally and nobody else is paid second; the next player down is **3rd** and takes the third-place refund. Three tied for 1st hold 1st, 2nd and 3rd, split all three, and nobody else is paid at all. The principle is that a tie does not create money and does not destroy it — the same total is paid out, to fewer people, in equal shares.
+  - **Tied paying places consume the places they occupy, and split their combined money.** Two players tied for 1st hold 1st *and* 2nd between them, so they split the first- and second-place money equally and nobody else is paid second; the next player down is **3rd** and takes the third-place money. Three tied for 1st hold 1st, 2nd and 3rd, split all three, and nobody else is paid at all. The principle is that a tie does not create money and does not destroy it — the same total is paid out, to fewer people, in equal shares.
   - **Leftover whole dollars** (a prize that does not divide evenly) are distributed one each until exhausted. The order is arbitrary but must be **stable and not derived from a player's name**, which can change.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { payouts, seasonPaidOut, seasonPot } from "./payouts";
+import { payouts, placeAmounts, seasonPaidOut, seasonPot } from "./payouts";
 import { competitionPlaces } from "./stats";
 import type { AwardHit, Standing } from "./types";
 
@@ -128,5 +128,59 @@ describe("seasonPaidOut", () => {
   });
   test("leaves it out when nobody holds it", () => {
     expect(seasonPaidOut(places, 10, 0)).toBe(100);
+  });
+});
+
+const split = (...percents: number[]) => percents.map((percent, i) => ({ place: i + 1, percent }));
+const amounts = (pot: number, percents: number[], players: number) =>
+  placeAmounts(pot, split(...percents), players).map((row) => row.amount);
+
+describe("placeAmounts", () => {
+  test.each([
+    [210, [55, 25, 20], 6, [115, 55, 40]],
+    [245, [55, 25, 20], 7, [135, 60, 50]],
+    [250, [55, 25, 20], 5, [135, 65, 50]],
+    [210, [54, 27, 19], 6, [115, 55, 40]],
+  ])("$%i split %j between %i players pays %j", (pot, percents, players, paid) => {
+    expect(amounts(pot, percents, players)).toEqual(paid);
+  });
+
+  test("a pot too small for $5 steps rounds the lower places down to whole dollars", () => {
+    expect(amounts(9, [40, 30, 30], 3)).toEqual([5, 2, 2]);
+  });
+
+  test("a place nobody can hold goes to 1st", () => {
+    expect(amounts(100, [55, 25, 20], 2)).toEqual([75, 25, 0]);
+  });
+
+  test("no buy-in pays nothing, and no places pay nobody", () => {
+    expect(amounts(0, [55, 25, 20], 6)).toEqual([0, 0, 0]);
+    expect(placeAmounts(100, [], 2)).toEqual([]);
+  });
+
+  test("rows come back in place order with their percentages", () => {
+    expect(placeAmounts(100, split(75, 25).reverse(), 2)).toEqual([
+      { place: 1, percent: 75, amount: 75 },
+      { place: 2, percent: 25, amount: 25 },
+    ]);
+  });
+
+  test("always whole dollars, never negative, always the whole pot", () => {
+    // Collected and checked once: an expect per case runs past the test timeout.
+    const wrong: unknown[] = [];
+    for (let players = 1; players <= 10; players++) {
+      for (let buyIn = 0; buyIn <= 60; buyIn++) {
+        for (let second = 0; second <= 100; second += 5) {
+          for (let third = 0; second + third <= 100; third += 7) {
+            const paid = amounts(buyIn * players, [100 - second - third, second, third], players);
+            const whole = paid.every((n) => Number.isInteger(n) && n >= 0);
+            if (!whole || paid.reduce((a, b) => a + b, 0) !== buyIn * players) {
+              wrong.push({ players, buyIn, second, third, paid });
+            }
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });

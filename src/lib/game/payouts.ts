@@ -1,4 +1,4 @@
-import type { AwardHit, Payout, Standing } from "./types";
+import type { AwardHit, PaidPlace, Payout, Split, Standing } from "./types";
 
 // Equal whole-dollar shares; leftover dollars go one each in `order`.
 function splitDollars(total: number, ids: string[], order: string[]): Map<string, number> {
@@ -9,6 +9,24 @@ function splitDollars(total: number, ids: string[], order: string[]): Map<string
 }
 
 const distinct = (hits: AwardHit[]) => [...new Set(hits.map((h) => h.playerId))];
+
+const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0);
+
+/**
+ * Each place's dollars from its share of the pot. Places below 1st round to the nearest $5 and
+ * 1st takes what remains, including the shares of places there are too few players to hold.
+ */
+export function placeAmounts(pot: number, splits: Split[], players: number): PaidPlace[] {
+  const sorted = [...splits].sort((a, b) => a.place - b.place);
+  // Multiplies before dividing, so halves are exact.
+  const lower = (step: number, round: (n: number) => number) =>
+    sorted.slice(1).map(({ percent }, i) => (i + 1 < players ? round((pot * percent) / (100 * step)) * step : 0));
+  let below = lower(5, Math.round);
+  // Too small a pot for $5 steps: 1st would end up behind another place.
+  if (pot - sum(below) < Math.max(0, ...below)) below = lower(1, Math.floor);
+  const amounts = [pot - sum(below), ...below];
+  return sorted.map((split, i) => ({ ...split, amount: amounts[i] }));
+}
 
 /** The Dessert penalty joins the pot only when someone holds the Dessert Prize to pay it. */
 export const seasonPot = (buyIn: number, players: number, dessertPenalty: number, dessertHolders: number) =>
