@@ -18,6 +18,8 @@ export function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, "t
         size="icon"
         aria-label="Show password"
         aria-pressed={shown}
+        // Keeps the cursor in the field, so looking at a password isn't leaving it.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => setShown(!shown)}
         className="absolute inset-y-0 right-0 w-12 px-0!"
       >

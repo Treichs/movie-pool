@@ -1,6 +1,7 @@
 "use client";
 
 import { addFilm, searchFilms } from "../actions";
+import { searchProblems } from "./week-input";
 import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -80,13 +81,13 @@ function AddFilmForm({ film, week }: { film: TmdbFilm; week: Week }) {
 
 /** A search of TMDB by title, for a film the weekend's list does not have. */
 export function FilmSearch({ week, onSlate }: { week: Week; onSlate: OnSlate }) {
-  const search = useActionForm(searchFilms);
+  const search = useActionForm(searchFilms, searchProblems);
   const error = search.errorFor("query") ?? search.formError;
   const films = search.result?.ok ? search.result.data : null;
 
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={search.onSubmit} noValidate role="search">
+      <form onSubmit={search.onSubmit} {...search.checks} noValidate role="search">
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor="query">Search for another film</FieldLabel>
           <div className="flex gap-2">

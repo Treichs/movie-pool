@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { parsePlayer } from "./_components/player-input";
 import { parseSeason } from "./_components/season-input";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { findAuthUser } from "@/lib/auth-users";
@@ -24,23 +25,13 @@ export const createSeason = serverAction(async (form: FormData): Promise<ActionR
   redirect("/commissioner/season");
 });
 
-/** A name and email from a player form, or the refusal for the first bad one. */
-function readPlayer(form: FormData) {
-  const name = String(form.get("name") ?? "").trim();
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!name) return fail("Enter a name.", "name");
-  if (name.length > 50) return fail("Keep the name to 50 characters.", "name");
-  if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter an email like name@example.com.", "email");
-  return ok({ name, email });
-}
-
 /**
  * Puts someone on the allowlist: an Auth user they sign in as, then their
  * player row. Creating the user this way sends no email.
  */
 export const addPlayer = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
-  const input = readPlayer(form);
+  const input = parsePlayer(form);
   if (!input.ok) return input;
   const { name, email } = input.data;
 
@@ -93,7 +84,7 @@ export const addPlayer = serverAction(async (form: FormData): Promise<ActionResu
 export const updatePlayer = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const id = String(form.get("id") ?? "");
-  const input = readPlayer(form);
+  const input = parsePlayer(form);
   if (!input.ok) return input;
   const { name, email } = input.data;
 

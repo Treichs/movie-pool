@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { removeFilm, setWeekTimes } from "../actions";
+import { weekTimeProblems } from "./week-input";
 import { torontoInput } from "@/lib/toronto-time";
 import {
   AlertDialog,
@@ -26,14 +27,14 @@ export function WeekTimesForm({
 }: {
   week: { id: string; opens_at: string; closes_at: string };
 }) {
-  const form = useActionForm(announced(setWeekTimes));
+  const form = useActionForm(announced(setWeekTimes), weekTimeProblems);
   const fields = [
     { name: "opens_at", label: "Opens", value: week.opens_at },
     { name: "closes_at", label: "Closes", value: week.closes_at },
   ];
 
   return (
-    <form onSubmit={form.onSubmit} noValidate>
+    <form onSubmit={form.onSubmit} {...form.checks} noValidate>
       <input type="hidden" name="week" value={week.id} />
       <FieldGroup className="gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
