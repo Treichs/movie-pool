@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { type ChangeEventHandler, useState } from "react";
 
 import { createSeason } from "../actions";
-import { DAYS, payoutField, seasonProblems } from "./season-input";
+import { DAYS, seasonProblems, wholeNumber } from "./season-input";
+import { SplitFields } from "./split-fields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import {
@@ -28,15 +29,17 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useActionForm } from "@/components/use-action-form";
-import { ordinal } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const DAY_ITEMS = DAYS.map((label, index) => ({ value: String(index + 1), label }));
 
 type ErrorFor = (field: string) => string | null;
 
-export function SeasonForm({ startsOn }: { startsOn: string }) {
+export function SeasonForm({ startsOn, players }: { startsOn: string; players: number }) {
   const form = useActionForm(createSeason, seasonProblems);
-  const [places, setPlaces] = useState(3);
+  const [buyIn, setBuyIn] = useState("");
+  const pot = wholeNumber(buyIn) * players;
+  const onTheList = `${players} ${players === 1 ? "player" : "players"} on the list`;
 
   return (
     <form onSubmit={form.onSubmit} {...form.checks} noValidate>
@@ -146,44 +149,23 @@ export function SeasonForm({ startsOn }: { startsOn: string }) {
                 name="buy_in"
                 label="Buy-in"
                 numeric
-                description="What each player pays in. The pot is the buy-in times the players."
+                dollars
+                value={buyIn}
+                onChange={(event) => setBuyIn(event.target.value)}
+                description={
+                  Number.isInteger(pot)
+                    ? `${onTheList}, so the pot is $${pot}.`
+                    : `${onTheList}. The pot is the buy-in times the players.`
+                }
                 errorFor={form.errorFor}
               />
-              {Array.from({ length: places }, (_, index) => (
-                <TextField
-                  key={index}
-                  name={payoutField(index + 1)}
-                  label={`Payout for ${ordinal(index + 1)} place`}
-                  numeric
-                  errorFor={form.errorFor}
-                />
-              ))}
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" onClick={() => setPlaces(places + 1)}>
-                  Add a paid place
-                </Button>
-                {places > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setPlaces(places - 1)}
-                  >
-                    Remove {ordinal(places)} place
-                  </Button>
-                )}
-              </div>
-              <TextField
-                name="best_prize"
-                label="Best Efficiency prize"
-                numeric
-                description="Paid from the pot."
-                errorFor={form.errorFor}
-              />
+              <SplitFields buyIn={buyIn} players={players} errorFor={form.errorFor} />
               <TextField
                 name="dessert_penalty"
                 label="Dessert penalty"
                 numeric
-                description="Paid into the pot."
+                dollars
+                description="The Dessert Prize holder pays this to the Best Efficiency holder."
                 errorFor={form.errorFor}
               />
             </FieldSet>
@@ -209,7 +191,10 @@ function TextField({
   label,
   description,
   defaultValue,
+  value,
+  onChange,
   numeric,
+  dollars,
   type,
   errorFor,
 }: {
@@ -217,7 +202,10 @@ function TextField({
   label: string;
   description?: string;
   defaultValue?: string;
+  value?: string;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
   numeric?: boolean;
+  dollars?: boolean;
   type?: "date";
   errorFor: ErrorFor;
 }) {
@@ -228,17 +216,29 @@ function TextField({
   return (
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <Input
-        id={name}
-        name={name}
-        type={type}
-        inputMode={numeric ? "numeric" : undefined}
-        autoComplete="off"
-        defaultValue={defaultValue}
-        aria-invalid={!!error}
-        aria-describedby={describedBy || undefined}
-        className={numeric ? "tabular-nums" : undefined}
-      />
+      <div className="relative">
+        {dollars && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground"
+          >
+            $
+          </span>
+        )}
+        <Input
+          id={name}
+          name={name}
+          type={type}
+          inputMode={numeric ? "numeric" : undefined}
+          autoComplete="off"
+          defaultValue={defaultValue}
+          value={value}
+          onChange={onChange}
+          aria-invalid={!!error}
+          aria-describedby={describedBy || undefined}
+          className={cn(numeric && "tabular-nums", dollars && "pl-8!")}
+        />
+      </div>
       {description && (
         <FieldDescription id={`${name}-description`}>{description}</FieldDescription>
       )}

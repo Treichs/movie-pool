@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { formatDate, ordinal } from "@/lib/format";
 import { requireCommissioner } from "@/lib/session";
+import { getPlayers } from "@/lib/standings";
 
 export const metadata: Metadata = { title: "Season setup | The Movie Pool" };
 
@@ -39,7 +40,10 @@ export default async function SeasonSetupPage() {
             Everyone on the player list plays. Settings are fixed once it starts.
           </p>
         </header>
-        <SeasonForm startsOn={nextFriday(new Date())} />
+        <SeasonForm
+          startsOn={nextFriday(new Date())}
+          players={(await getPlayers(supabase)).length}
+        />
       </>
     );
   }

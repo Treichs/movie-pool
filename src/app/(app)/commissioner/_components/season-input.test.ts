@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { nextFriday, parseSeason, seasonProblems } from "./season-input";
+import {
+  nextFriday,
+  parseSeason,
+  seasonProblems,
+  splitMessage,
+  wholeNumber,
+} from "./season-input";
 
 // Well before the 2027-05-07 weekend closes, whatever the real date.
 const NOW = new Date("2027-01-01T12:00:00Z");
@@ -19,10 +25,9 @@ const DEFAULTS: Record<string, string> = {
   reminder_hours: "24",
   previews_counted: "on",
   buy_in: "50",
-  "payout-1": "150",
-  "payout-2": "60",
-  "payout-3": "50",
-  best_prize: "10",
+  "payout-1": "55",
+  "payout-2": "25",
+  "payout-3": "20",
   dessert_penalty: "10",
 };
 
@@ -53,23 +58,21 @@ describe("parseSeason", () => {
         reminder_hours: 24,
         previews_counted: true,
         buy_in: 50,
-        best_prize: 10,
         dessert_penalty: 10,
         payouts: [
-          { place: 1, amount: 150 },
-          { place: 2, amount: 60 },
-          { place: 3, amount: 50 },
+          { place: 1, percent: 55 },
+          { place: 2, percent: 25 },
+          { place: 3, percent: 20 },
         ],
       },
     });
   });
 
-  test("a switched-off toggle sends nothing and reads as no; no payout fields is no places", () => {
-    const parsed = parseSeason(
-      form({ previews_counted: null, "payout-1": null, "payout-2": null, "payout-3": null }),
-      NOW
-    );
-    expect(parsed).toMatchObject({ ok: true, data: { previews_counted: false, payouts: [] } });
+  test("a switched-off toggle sends nothing and reads as no", () => {
+    expect(parseSeason(form({ previews_counted: null }), NOW)).toMatchObject({
+      ok: true,
+      data: { previews_counted: false },
+    });
   });
 
   test("dollar signs and thousands commas are fine", () => {
@@ -77,6 +80,14 @@ describe("parseSeason", () => {
       ok: true,
       data: { bankroll: 1000 },
     });
+  });
+
+  test("a typed % or $ is fine, and so is a season with no buy-in", () => {
+    expect(parseSeason(form({ "payout-2": "25%", buy_in: "$35" }), NOW)).toMatchObject({
+      ok: true,
+      data: { buy_in: 35, payouts: [{ percent: 55 }, { percent: 25 }, { percent: 20 }] },
+    });
+    expect(parseSeason(form({ buy_in: "0" }), NOW).ok).toBe(true);
   });
 
   test.each([
@@ -92,10 +103,22 @@ describe("parseSeason", () => {
     [{ close_dow: "8" }, "close_dow", "Choose a day."],
     [{ open_dow: "4", close_dow: "1" }, "close_time", "Bidding must open before it closes."],
     [{ close_time: "12:00", open_dow: "4" }, "close_time", "Bidding must open before it closes."],
-    [{ "payout-2": "-5" }, "payout-2", "Enter the payout for place 2 as a whole number."],
+    [{ "payout-2": "-5" }, "payout-2", "Enter the share for 2nd place as a whole number."],
+    [{ "payout-2": "12.5" }, "payout-2", "Enter the share for 2nd place as a whole number."],
+    [{ "payout-2": "" }, "payout-2", "Enter the share for 2nd place as a whole number."],
+    [{ "payout-2": "101" }, "payout-2", "The share for 2nd place can be at most 100."],
+    [{ "payout-1": "50" }, "payout-1", "5% left to split"],
+    [{ "payout-1": "60" }, "payout-1", "5% too much"],
+    [{ "payout-1": null, "payout-2": null, "payout-3": null }, "payout-1", "100% left to split"],
     [{ dessert_penalty: "" }, "dessert_penalty", "Enter the Dessert penalty as a whole number."],
   ])("%o is refused on %s", (changes, field, error) => {
     expect(parseSeason(form(changes), NOW)).toEqual({ ok: false, field, error });
+  });
+
+  test("a wrong total waits behind every other problem", () => {
+    expect(
+      parseSeason(form({ "payout-1": "50", dessert_penalty: "" }), NOW)
+    ).toMatchObject({ ok: false, field: "dessert_penalty" });
   });
 
   test.each([
@@ -154,11 +177,35 @@ describe("seasonProblems", () => {
     });
   });
 
+  test("a split that isn't 100% yet is no mistake until it is saved", () => {
+    const short = form({ "payout-1": "50" });
+    expect(seasonProblems(short, NOW)).toEqual({});
+    expect(parseSeason(short, NOW).ok).toBe(false);
+  });
+
+  test("a share that can't be read is the only problem, not the total too", () => {
+    const unread = form({ "payout-1": "", "payout-2": "abc" });
+    const share = (place: string) => `Enter the share for ${place} place as a whole number.`;
+    expect(seasonProblems(unread, NOW)).toEqual({
+      "payout-1": share("1st"),
+      "payout-2": share("2nd"),
+    });
+    expect(parseSeason(unread, NOW)).toMatchObject({ field: "payout-1", error: share("1st") });
+  });
+
   test("a close before the open isn't blamed on the reminder too", () => {
     expect(seasonProblems(form({ open_dow: "4", close_dow: "1" }), NOW)).toEqual({
       close_time: "Bidding must open before it closes.",
     });
   });
+});
+
+test("wholeNumber reads a number with its symbols, and nothing else", () => {
+  expect(["$1,000", " 25 % ", "12.5", "-5", ""].map(wholeNumber)).toEqual([1000, 25, NaN, NaN, NaN]);
+});
+
+test("splitMessage says what is left, what is too much, and nothing at 100", () => {
+  expect([95, 105, 100].map(splitMessage)).toEqual(["5% left to split", "5% too much", null]);
 });
 
 describe("nextFriday", () => {
