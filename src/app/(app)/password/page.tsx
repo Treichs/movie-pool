@@ -13,7 +13,7 @@ export default async function PasswordPage() {
     <>
       <header className="flex flex-col gap-1">
         <h1 className="page-title">Password</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="measure text-sm text-muted-foreground">
           Set one to sign in without waiting for a code. You can always use a code instead.
         </p>
       </header>

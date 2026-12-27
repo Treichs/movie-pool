@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EfficiencyNote } from "@/components/efficiency-note";
+import { TextLink } from "@/components/text-link";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -121,8 +121,8 @@ function Stats({ rows }: { rows: Row[] }) {
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
       {rows.map(([label, value]) => (
         <div key={label}>
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="text-base font-medium tabular-nums">{value}</dd>
+          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dd className="font-medium tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
@@ -156,12 +156,9 @@ function WeeklyStats({
           {weeks.map((week) => (
             <TableRow key={week.weekId}>
               <TableHead scope="row" className="h-auto p-2 font-normal">
-                <Link
-                  href={`/standings/${week.weekId}?from=${playerId}`}
-                  className="-my-2 inline-block py-2 underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
-                >
+                <TextLink href={`/standings/${week.weekId}?from=${playerId}`}>
                   Week {week.weekNumber}
-                </Link>
+                </TextLink>
                 {week.pending > 0 && (
                   <Badge variant="outline" className="mt-1 flex">
                     {week.pending} pending

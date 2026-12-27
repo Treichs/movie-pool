@@ -25,7 +25,7 @@ export function NavLinks() {
       />
       <nav
         aria-label="Main"
-        className="fixed inset-x-4 bottom-2 z-40 flex gap-0.5 rounded-full bg-bar p-1 md:inset-x-auto md:top-3 md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:p-1.5"
+        className="fixed inset-x-4 bottom-2 z-40 flex rounded-full bg-bar p-0.5 md:inset-x-auto md:top-3 md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:p-1"
       >
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const current = href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -35,7 +35,7 @@ export function NavLinks() {
               href={href}
               aria-current={current ? "page" : undefined}
               className={cn(
-                "flex min-h-11 flex-auto items-center justify-center gap-1 rounded-full px-1 text-[0.8125rem] font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring md:flex-none md:gap-2 md:px-3.5 md:text-[0.9375rem] lg:px-4.5",
+                "flex min-h-12 flex-auto items-center justify-center gap-1 rounded-full px-1 text-sm font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring md:flex-none md:gap-2 md:px-3 md:text-base lg:px-5",
                 current
                   ? "bg-primary text-primary-foreground"
                   : "text-foreground/85 hover:bg-foreground/10 hover:text-foreground"

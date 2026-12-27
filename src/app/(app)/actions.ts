@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
-import { parseBid } from "@/lib/game/bid";
+import { NOT_WHOLE, parseBid } from "@/lib/game/bid";
 import { weekState } from "@/lib/game/week";
 import { serverAction } from "@/lib/server-action";
 import { requirePlayer } from "@/lib/session";
@@ -25,7 +25,7 @@ export const saveBids = serverAction(async (form: FormData): Promise<ActionResul
   for (const [name, value] of form) {
     if (!name.startsWith("bid-")) continue;
     const bid = parseBid(String(value));
-    if (!bid.ok) return fail("Enter whole dollars, like 12.", name);
+    if (!bid.ok) return fail(NOT_WHOLE, name);
     if (bid.amount !== null) bids.push({ film_id: name.slice(4), amount: bid.amount });
   }
 

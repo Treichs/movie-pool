@@ -25,7 +25,7 @@ export function TimeLeft({ until }: { until: string }) {
         /^\d+$/.test(word) ? (
           <Flip key={index} text={word} className="text-[2.875rem] md:text-[3.25rem]" />
         ) : (
-          <span key={index} aria-hidden className="mr-1.5 text-base font-semibold">
+          <span key={index} aria-hidden className="mr-2 text-base font-semibold">
             {word}
           </span>
         )

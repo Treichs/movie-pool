@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { PaidSwitch } from "./_components/paid-switch";
+import { TextLink } from "@/components/text-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -86,12 +86,12 @@ export default async function DuesPage({
         </div>
         <p className="text-sm wrap-anywhere text-muted-foreground">{view.season.name}</p>
         {other && (
-          <Link
+          <TextLink
             href={`/commissioner/dues?season=${other.id}`}
-            className="-my-2 self-start py-2 text-sm wrap-anywhere underline underline-offset-4"
+            className="self-start text-sm wrap-anywhere"
           >
             {other.ended_at ? `Dues for ${other.name}, which has ended` : `Dues for ${other.name}`}
-          </Link>
+          </TextLink>
         )}
       </header>
 

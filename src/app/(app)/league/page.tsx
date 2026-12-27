@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { SeasonTimeline } from "./_components/season-timeline";
 import { PlayerLink } from "@/components/player-link";
+import { TextLink } from "@/components/text-link";
 import {
   Card,
   CardContent,
@@ -110,12 +110,7 @@ function PastSeasons({
           {seasons.map(({ id, name, played, champions }) => (
             <li key={id} className="flex flex-col gap-3 py-3 wrap-anywhere">
               <h3 className="font-medium">
-                <Link
-                  href={`/seasons/${id}`}
-                  className="-my-2 inline-block py-2 underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
-                >
-                  {name}
-                </Link>
+                <TextLink href={`/seasons/${id}`}>{name}</TextLink>
               </h3>
               {champions.length === 0 ? (
                 <p className="text-muted-foreground">
@@ -125,10 +120,10 @@ function PastSeasons({
                 </p>
               ) : (
                 <>
-                  <p className="text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {champions.length > 1 ? "Champions, tied for 1st" : "Champion"}
                   </p>
-                  <ul className="flex flex-col gap-3">
+                  <ul className="flex flex-col gap-5">
                     {champions.map((champion) => (
                       <li key={champion.playerId} className="tabular-nums">
                         <PlayerLink
@@ -174,18 +169,18 @@ function Records({
             return (
               <li key={key} className="flex flex-col gap-3 py-3">
                 <div>
-                  <h3 className="text-muted-foreground">{title}</h3>
-                  <p className="text-base font-medium tabular-nums">
+                  <h3 className="text-sm text-muted-foreground">{title}</h3>
+                  <p className="font-medium tabular-nums">
                     {record ? format(record.value) : "None"}
                   </p>
                   {key === "bestFilmPointsPerDollar" && (
-                    <p className="text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Bids at the season&apos;s minimum don&apos;t count.
                     </p>
                   )}
                 </div>
                 {record && (
-                  <ul className="flex flex-col gap-3">
+                  <ul className="flex flex-col gap-5">
                     {record.holders.map((holder, index) => (
                       <li key={index} className="wrap-anywhere">
                         <PlayerLink

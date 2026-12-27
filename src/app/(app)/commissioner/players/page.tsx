@@ -33,7 +33,7 @@ export default async function PlayersPage() {
     <>
       <header className="flex flex-col gap-1">
         <h1 className="page-title">Players</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="measure text-sm text-muted-foreground">
           Everyone here can sign in and plays every season. Someone added mid-season
           starts with the full bankroll.
         </p>

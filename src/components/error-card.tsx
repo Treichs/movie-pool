@@ -6,14 +6,12 @@ export function ErrorCard({ retry }: { retry: () => void }) {
     <Card className="w-full max-w-sm">
       <CardHeader>
         <CardTitle>
-          <h1>Something went wrong</h1>
+          <h1>This page didn&apos;t load</h1>
         </CardTitle>
-        <CardDescription>
-          We couldn&apos;t load this page. Try again in a minute.
-        </CardDescription>
+        <CardDescription>Try again in a minute.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Button size="lg" className="w-full" onClick={() => retry()}>
+        <Button className="w-full" onClick={() => retry()}>
           Try again
         </Button>
       </CardContent>

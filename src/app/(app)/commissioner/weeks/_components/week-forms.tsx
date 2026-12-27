@@ -50,7 +50,6 @@ export function WeekTimesForm({
                   defaultValue={torontoInput(value)}
                   aria-invalid={!!error}
                   aria-describedby={error ? `${control}-error` : undefined}
-                  className="h-11"
                 />
                 <FieldError id={`${control}-error`}>{error}</FieldError>
               </Field>
@@ -61,8 +60,7 @@ export function WeekTimesForm({
         <Button
           type="submit"
           variant="outline"
-          size="lg"
-          className="h-11 self-start"
+          className="self-start"
           disabled={form.pending}
         >
           {form.pending && <Spinner />}
@@ -88,8 +86,7 @@ export function RemoveFilmForm({ film }: { film: { id: string; title: string } }
             <Button
               type="button"
               variant="outline"
-              size="lg"
-              className="h-11 self-start"
+              className="self-start"
               disabled={form.pending}
             />
           }

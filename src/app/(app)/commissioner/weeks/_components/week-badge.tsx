@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import type { WeekState } from "@/lib/game/week";
 
 const BADGE = {
-  upcoming: { label: "Upcoming", variant: "outline" },
+  upcoming: { label: "Not open", variant: "outline" },
   open: { label: "Open", variant: "default" },
   closed: { label: "Closed", variant: "secondary" },
 } as const;

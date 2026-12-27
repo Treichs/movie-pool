@@ -197,7 +197,7 @@ function WayButton({
 }: React.ComponentProps<typeof Button> & { way: "password" | "code" }) {
   const { pending, data } = useFormStatus();
   return (
-    <Button type="submit" size="lg" name="way" value={way} disabled={pending} {...props}>
+    <Button type="submit" name="way" value={way} disabled={pending} {...props}>
       {pending && data.get("way") === way && <Spinner />}
       {children}
     </Button>
@@ -235,7 +235,6 @@ function CodeStep({
         <Button
           type="submit"
           variant="outline"
-          size="lg"
           disabled={resending}
           focusableWhenDisabled
         >
@@ -296,7 +295,7 @@ function CodeForm({ sentTo, onSignedIn }: { sentTo: string; onSignedIn: () => vo
           />
           <FieldError id="code-error">{error}</FieldError>
         </Field>
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" disabled={pending}>
           {pending && <Spinner />}
           Sign in
         </Button>

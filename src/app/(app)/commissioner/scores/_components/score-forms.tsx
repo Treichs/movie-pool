@@ -64,7 +64,6 @@ export function ScoreForm({
                   defaultValue={value}
                   aria-invalid={!!error}
                   aria-describedby={error ? `${control}-error` : undefined}
-                  className="h-11"
                 />
                 <FieldError id={`${control}-error`}>{error}</FieldError>
               </Field>
@@ -75,8 +74,7 @@ export function ScoreForm({
         <Button
           type="submit"
           variant="outline"
-          size="lg"
-          className="h-11 self-start"
+          className="self-start"
           disabled={form.pending}
         >
           {form.pending && <Spinner />}
@@ -108,8 +106,7 @@ export function EndSeasonForm({
             <Button
               type="button"
               variant="destructive"
-              size="lg"
-              className="h-11 self-start"
+              className="self-start"
               disabled={form.pending}
             />
           }

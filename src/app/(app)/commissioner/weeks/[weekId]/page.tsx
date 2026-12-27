@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -10,6 +9,7 @@ import { WeekBadge } from "../_components/week-badge";
 import { RemoveFilmForm, WeekTimesForm } from "../_components/week-forms";
 import { openingDays } from "../_components/week-input";
 import { Poster } from "@/components/poster";
+import { TextLink } from "@/components/text-link";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -44,12 +44,12 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
   return (
     <>
       <header className="flex flex-col gap-1">
-        <Link
+        <TextLink
           href="/commissioner/weeks"
-          className="-my-2 self-start py-2 text-sm underline underline-offset-4"
+          className="self-start text-sm"
         >
           Back to films and weeks
-        </Link>
+        </TextLink>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="page-title">Week {week.number}</h1>
           <WeekBadge state={week.state} />
@@ -72,7 +72,7 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
         </CardHeader>
         <CardContent>
           {closed ? (
-            <p className="text-sm">
+            <p>
               Opened {formatTorontoTime(week.opens_at)}. Closed{" "}
               {formatTorontoTime(week.closes_at)}.
             </p>

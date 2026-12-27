@@ -29,6 +29,12 @@ typography:
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.025em"
+  panel-title:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.25
+    letterSpacing: "-0.025em"
   body:
     fontFamily: "Geist, sans-serif"
     fontSize: "1rem"
@@ -41,8 +47,17 @@ typography:
     lineHeight: 1.43
   menu-label:
     fontFamily: "Geist, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "0.875rem"
     fontWeight: 600
+  button-label:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 600
+  table-header:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 500
+    letterSpacing: "0.05em"
   flip:
     fontFamily: "Barlow Condensed, sans-serif"
     fontSize: "2.125rem"
@@ -57,6 +72,7 @@ rounded:
   save-bar: "1.95rem"
   pill: "9999px"
 spacing:
+  base: "4px"
   margin-phone: "16px"
   margin-wide: "24px"
   section-gap: "24px"
@@ -68,23 +84,32 @@ components:
     backgroundColor: "{colors.white}"
     textColor: "{colors.house-black}"
     rounded: "{rounded.pill}"
+    typography: "{typography.button-label}"
+    height: "48px"
+    padding: "0 24px"
   button-primary-hover:
     backgroundColor: "rgb(255 255 255 / 0.8)"
   menu:
     backgroundColor: "{colors.bar}"
     textColor: "{colors.white}"
     rounded: "{rounded.pill}"
-    padding: "6px"
+    padding: "4px"
   menu-item-current:
     backgroundColor: "{colors.white}"
     textColor: "{colors.house-black}"
     rounded: "{rounded.pill}"
-    height: "44px"
+    height: "48px"
   save-bar:
     backgroundColor: "{colors.save-bar}"
     textColor: "{colors.white}"
     rounded: "{rounded.save-bar}"
     padding: "8px 8px 8px 24px"
+  input:
+    textColor: "{colors.white}"
+    rounded: "{rounded.field}"
+    typography: "{typography.body}"
+    height: "48px"
+    padding: "0 16px"
   bid-field:
     textColor: "{colors.white}"
     rounded: "{rounded.field}"
@@ -93,6 +118,9 @@ components:
     backgroundColor: "{colors.board-charcoal}"
     textColor: "{colors.white}"
     rounded: "{rounded.panel}"
+    typography: "{typography.body}"
+  dialog-backdrop:
+    backgroundColor: "rgb(0 0 0 / 0.7)"
   film-board:
     backgroundColor: "{colors.board-charcoal}"
     rounded: "{rounded.board}"
@@ -152,7 +180,9 @@ Restrained: neutrals plus one accent. Every value lives in the theme's styleshee
 
 **The Sealed Rule.** Before a week closes, a film looks the same whether or not anyone else has bid. No colour, tile, count or movement may differ.
 
-**The White Acts Rule.** The thing to press is white. Because amber is taken, a newcomer reaches for it as the "brand" button colour; that breaks the first rule.
+**The White Acts Rule.** The thing to press is white, and a panel has one white button at most. Because amber is taken, a newcomer reaches for it as the "brand" button colour; that breaks the first rule.
+
+**The True Black Rule.** The page is pure black and its text pure white. This sets aside the design principles' section 4 (Color), which avoids both over large areas: posters glow against true black, as they do in a dark cinema. It covers the page and its text; panels stay Board Charcoal.
 
 ## Typography
 
@@ -163,10 +193,11 @@ Restrained: neutrals plus one accent. Every value lives in the theme's styleshee
 
 ### Hierarchy
 - **Page title** (700, 38px phone, 48px from 768px, line height 1.05, tight spacing): one per page.
-- **Film title** (700, 20px, 22px on the reveal board from 1024px).
-- **Body** (400, 16px).
+- **Film title and panel title** (700, 20px).
+- **Body** (400, 16px): everything people read, inside panels too.
 - **Secondary** (400, 14px, Soft White): dates, facts about a film, the "Lost:" line.
-- **Menu label** (600, 13px phone, 15px from 768px). 12px is the smallest text allowed.
+- **Menu label** (600, 14px phone, 16px from 768px).
+- **Table header** (500, 12px, Soft White, capitals): quieter than the numbers under it. 12px is the smallest text allowed.
 - **Flip numbers** (600): winning bids 34px on a phone, 48px from 1024px, 60px from 1280px. Countdown 46px on a phone, 52px from 768px.
 
 Numbers in lists and money totals use equal-width digits, so columns line up.
@@ -174,13 +205,19 @@ Numbers in lists and money totals use equal-width digits, so columns line up.
 ### Named Rules
 **The One Title Rule.** A page has one large title. Sections below it use panel titles, never a second large one.
 
+**The Four Weights Rule.** Each weight has one job. 400 is for reading. 500 is for labels, sub-headings, and the names and values in a list. 600 is for what you press, and the money you have left. 700 is for titles and the amount you bid.
+
+**The Short Line Rule.** A sentence wraps at about 65 characters, however wide its panel is. The theme does this for descriptions; any other sentence uses `measure`.
+
 ## Layout
 
 Content sits in one centred column, up to 1152px wide, with 24px side margins from 768px and 16px on a phone. Sections are 24px apart.
 
+Every gap and inset is a multiple of 4px. The one exception is the 2px inset of the two bars on a phone, which fits a 48px target inside a 52px bar.
+
 - **Top row:** the wordmark on the left and the name menu on the right. From 768px the menu pill sits between them, so the top of the page is one row.
 - **Menu:** one floating pill, fixed in place. On a phone it spans the bottom of the screen, 16px in from each side and 8px up from the bottom. From 768px it sits at the top centre, as wide as its items.
-- **Bidding:** from 768px, posters stand side by side in columns at least 224px wide, each poster filling its column, with the bid field under it. On a phone, each film is a row with a 128px poster beside its bid field. The save bar floats 8px above the menu on a phone and 24px from the bottom on a computer, so it stays in reach however long the week is. On a phone both bars are 52px tall, so the pair takes as little of the screen as the tap size allows.
+- **Bidding:** from 768px, posters stand side by side in columns at least 224px wide, each poster filling its column, with the bid field under it. On a phone, each film is a row with a 128px poster beside its bid field. The save bar floats 8px above the menu on a phone and 24px from the bottom on a computer, so it stays in reach however long the week is. On a phone both bars are 52px tall, so the pair takes as little of the screen as a 48px target allows.
 - **Reveal:** one row per film. Posters are 148px wide from 768px and 128px on a phone. From 1024px the winning bids sit in three fixed columns, so amounts line up from film to film. Below that they stack as rows beside the poster, tiles left and names right.
 - **Everything else:** Standings, League, account and commissioner pages use the same column, panels and hairlines, with no flip tiles.
 
@@ -191,11 +228,13 @@ On a phone the page keeps 96px clear at the bottom so the last row is never trap
 
 **The Scroll Is Fine Rule.** Bigger posters mean the reveal scrolls. Never shrink them to fit a week on one screen.
 
-**The Tall Enough To Tap Rule.** On a phone every button, input and menu item is at least 44px tall. This is set once for the whole theme; a new control gets it without asking.
+**The Tall Enough To Tap Rule.** Every button, input and item in the menu pill is 48px tall at every width, because a tablet is wide and still touched. Anything else you can press takes a tap 44px tall, even when it looks smaller. The theme sets the height of buttons and inputs, so a new one gets it without asking. The one exception is a link inside a sentence or a list on one line, where a taller target would cover the line above.
 
 ## Elevation & Depth
 
 Flat. Depth comes from lighter greys on black, with no shadows, glows or glass blur. On a phone the page fades to black behind the floating bars (a 96px fade at the bottom of the screen), so posters never show between the menu and the screen edge.
+
+Behind a dialog the page dims to 30% and stays sharp. Menus and lists that drop down sit on the next grey up.
 
 ## Shapes
 
@@ -213,12 +252,15 @@ The pill and panel corners are set once for the whole theme and override the sto
 
 ### Buttons
 - **Shape:** full pill.
-- **Primary:** white with black text. The save button is the large one: bold 16px, 44px tall on a phone and 48px from 768px.
+- **Size:** 48px tall with 24px of padding each side, and a 600-weight 16px label. The same as an input, so the two line up in a row.
+- **Primary:** white with black text.
+- **Outlined:** the usual look for every other button, and always for one that repeats down a list.
 - **Hover / Focus:** hover dims the white to 80%. Keyboard focus adds a white edge and a 3px soft white ring.
 - **Quiet:** a text-only button, such as the name that opens the name menu, shows a faint grey pill on hover.
 
 ### Badges
 - **Style:** small pills, 12px text. White for "Open", grey for "Closed", outlined for "Pending", "Removed" and "Not open". A badge states a fact about a week or film; it is never amber.
+- **No dot:** this sets aside the design principles' section 11 (Table presentation), which pairs a status with a coloured dot. The word already says it, and a second colour would compete with amber. It covers every badge.
 
 ### Panels
 - **Corner Style:** 24px.
@@ -226,15 +268,34 @@ The pill and panel corners are set once for the whole theme and override the sto
 - **Internal Padding:** 16px.
 - **Use:** one subject per panel. Panels do not nest.
 
+### Tables
+- **Header:** one line in the table header style. Amounts and their headers align right.
+- **Rows:** at least 44px tall, so the link in one row never overlaps the next, with a hairline between them and no other lines.
+
 ### Inputs
-- **Style:** a light grey edge, a faintly lit inside, 12px corners. The bid field is 52px tall with a bold 20px right-aligned amount and a soft-white "$" inside its left edge.
+- **Style:** a light grey edge, a faintly lit inside, 12px corners, 48px tall with 16px text. The label sits above and stays there; a hint or an error sits below.
+- **Bid field:** 52px tall, with a bold 20px right-aligned amount and a soft-white "$" inside its left edge. This sets aside the design principles' section 7 (Field specification), which makes every field 48px: a bid is the main thing people come to do. It covers the bid field only.
 - **Focus:** white edge and a 3px soft white ring.
-- **Error:** the edge turns Error Coral and a sentence in Error Coral sits under the field. Over-budget totals in the save bar turn the same colour and say how much too much.
+- **Error:** the edge turns Error Coral at full strength and a sentence in Error Coral sits under the field, saying how to fix it.
+- **When a bid is checked:** when you leave the field, never while you are still typing. The error goes as soon as the bid is right. Saving checks everything again.
+- **Over budget:** the total in the save bar turns the same colour and says how much too much.
 
 ### Navigation
 - **The menu:** a Bar-grey pill holding icon-and-label items. The page you are on is a white pill with black text; the others are slightly dimmed white and lighten on hover. Icons sit beside labels at every size. It holds the three places every player goes: This week, Standings, League.
 - **The name menu:** your name in amber with "(you)", top right, opens a Field-grey menu: Your page, Password, Commissioner (the commissioner only), then Sign out under a hairline. Everything that belongs to one player lives here, so the menu pill is the same for everyone. From 768px a long name is cut short with an ellipsis before it can reach the pill.
-- **Player names:** every name is an underlined link to that player's page, with extra tap room above and below. Yours is amber and followed by "(you)".
+- **Player names:** every name is an underlined link to that player's page, with extra tap room above and below that takes up no space on the page. Yours is amber and followed by "(you)".
+
+### Overlays
+Use the quietest one that does the job.
+
+- **Toast:** confirms something that worked, or reports a failure with no field to sit under.
+- **Menu:** a short list of places to go or things to do, opened from a button.
+- **Dialog:** a yes or no before something that can't be undone. It names what will happen, and its buttons say the action, never "OK".
+
+### Loading
+- **Page:** grey shapes where the content will land, in the same sizes, so little moves when it arrives. A title that never changes shows at once.
+- **Sealed:** the shapes are the same for every player and every week. They never depend on what was bid, so they can't hint at it.
+- **Button:** a small spinner beside the label, and the button can't be pressed twice.
 
 ### Posters
 - **With art:** a 2:3 picture with rounded corners, always beside the film's title, never under text.
@@ -249,6 +310,12 @@ One character per tile, in Barlow Condensed, each tile split by a dark seam. A t
 - **Once:** the reveal plays the first time a device shows that week. After that, and for anyone whose device asks for reduced motion, the final numbers are simply there.
 - **Screen readers** hear the whole amount ("$11"), never single tiles.
 
+### Wording
+- Say what happened and what to do next: "This page didn't load. Try again in a minute."
+- Buttons start with a verb and name the thing: "Save bids", not "Submit".
+- One name per thing on every page. A week is "Not open", "Open" or "Closed".
+- Sentence case. Only a table header is in capitals.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -258,8 +325,8 @@ One character per tile, in Barlow Condensed, each tile split by a dark seam. A t
 - **Do** show the final numbers at once, with no movement, to anyone whose device asks for reduced motion.
 - **Do** give screen readers the whole amount ("$11"), never single tiles.
 - **Do** show a film with no poster as a grey card of the same size with its title on it, or a small film icon at the 48px size.
-- **Do** keep every button and input at least 44px tall on a phone, with a white ring when reached by keyboard.
-- **Do** change a colour or corner in the theme's stylesheet, so every page moves together.
+- **Do** keep every button and input 48px tall at every width, with a white ring when reached by keyboard.
+- **Do** change a colour, size or corner in the theme's stylesheet, so every page moves together.
 
 ### Don't:
 - **Don't** flip points, standings, money left or loading states. The flip stays special because it is rare.

@@ -39,8 +39,8 @@ export function FilmCard({
       <div className="row-span-2 lg:row-span-1">
         <Poster path={film.poster_path} size="row" title={film.title} />
       </div>
-      <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <h2 className="text-xl leading-tight font-bold tracking-tight wrap-anywhere lg:text-[1.375rem]">
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <h2 className="text-xl leading-tight font-bold tracking-tight wrap-anywhere">
           {film.title}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -117,7 +117,7 @@ function Bids({
     list.map((bid, index) => (
       <span key={bid.playerId}>
         {index > 0 && ", "}
-        <PlayerLink id={bid.playerId} name={bid.name} you={bid.playerId === playerId} />
+        <PlayerLink inline id={bid.playerId} name={bid.name} you={bid.playerId === playerId} />
         {withAmount && <span className="tabular-nums"> ${bid.amount}</span>}
       </span>
     ));
@@ -135,7 +135,7 @@ function Bids({
         <ul
           aria-label={`Winning bids on ${title}`}
           // Three fixed columns, so amounts line up from film to film.
-          className="flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-x-7 lg:gap-y-5"
+          className="flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-x-7 lg:gap-y-5"
         >
           {[...tiers].map(([amount, winners], index) => {
             const mine = winners.some((bid) => bid.playerId === playerId);

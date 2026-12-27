@@ -1,7 +1,6 @@
-import Link from "next/link";
-
 import { PlayerLink } from "@/components/player-link";
 import { Poster } from "@/components/poster";
+import { TextLink } from "@/components/text-link";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -20,9 +19,6 @@ import { formatDate, formatPoints, formatTorontoTime } from "@/lib/format";
 import { champions } from "@/lib/game/awards";
 import type { ScheduleWeek, SeasonView } from "@/lib/game/season";
 import type { RunningSeason } from "@/lib/league";
-
-const LINK =
-  "-my-2 inline-block py-2 underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground";
 
 /** The season being played: where it stands, this week, what is coming and what closed. */
 export function SeasonTimeline({
@@ -83,6 +79,7 @@ function SeasonFacts({ results, playerId }: { results: SeasonView; playerId: str
             <span key={leader.playerId}>
               {index > 0 && ", "}
               <PlayerLink
+                inline
                 id={leader.playerId}
                 name={leader.name}
                 you={leader.playerId === playerId}
@@ -99,9 +96,7 @@ function SeasonFacts({ results, playerId }: { results: SeasonView; playerId: str
       )}
       {me && <p className="font-semibold">You have ${me.moneyLeft} left.</p>}
       {weeks.length > 0 && (
-        <Link href="/standings" className={LINK}>
-          Full standings
-        </Link>
+        <TextLink href="/standings">Full standings</TextLink>
       )}
     </div>
   );
@@ -136,7 +131,7 @@ function CurrentWeek({ week }: { week: ScheduleWeek }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {week.films.length === 0 ? (
-          <p className="text-muted-foreground">No films yet.</p>
+          <p className="text-sm text-muted-foreground">No films yet.</p>
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-3 gap-y-4 md:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] md:gap-x-4">
             {week.films.map((film) => (
@@ -149,13 +144,13 @@ function CurrentWeek({ week }: { week: ScheduleWeek }) {
           </ul>
         )}
         <p>
-          <Link href="/" className={LINK}>
+          <TextLink href="/">
             {bidding
               ? "Bid on these films"
               : week.state === "closed"
                 ? "See every bid on these films"
                 : "Go to this week"}
-          </Link>
+          </TextLink>
         </p>
       </CardContent>
     </Card>
@@ -179,13 +174,13 @@ function ComingUp({ weeks }: { weeks: ScheduleWeek[] }) {
             <li key={week.id} className="flex flex-col gap-3 py-4">
               <div>
                 <h3 className="font-medium">Week {week.number}</h3>
-                <p className="text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Weekend of {formatDate(week.weekendOf)}. Bidding opens{" "}
                   {formatTorontoTime(week.opensAt)}, Toronto time.
                 </p>
               </div>
               {week.films.length === 0 ? (
-                <p className="text-muted-foreground">No films yet.</p>
+                <p className="text-sm text-muted-foreground">No films yet.</p>
               ) : (
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {week.films.map((film) => (
@@ -229,11 +224,11 @@ function Results({
             <li key={week.id} className="flex flex-col gap-3 py-4">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h3 className="font-medium">
-                  <Link href={`/standings/${week.id}?from=league`} className={LINK}>
+                  <TextLink href={`/standings/${week.id}?from=league`}>
                     Week {week.number}
-                  </Link>
+                  </TextLink>
                 </h3>
-                <p className="text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Weekend of {formatDate(week.weekendOf)}
                 </p>
               </div>
@@ -250,7 +245,7 @@ function Results({
                         {film.removed ? (
                           <Badge variant="outline">Removed</Badge>
                         ) : owners.length === 0 ? (
-                          <p className="text-muted-foreground">Nobody bid on this film.</p>
+                          <p className="text-sm text-muted-foreground">Nobody bid on this film.</p>
                         ) : (
                           <>
                             {owners[0].score === null ? (
@@ -266,6 +261,7 @@ function Results({
                                 <span key={win.playerId}>
                                   {index > 0 && ", "}
                                   <PlayerLink
+                                    inline
                                     id={win.playerId}
                                     name={names.get(win.playerId) ?? ""}
                                     you={win.playerId === playerId}

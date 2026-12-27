@@ -69,7 +69,7 @@ function AddFilmForm({ film, week }: { film: TmdbFilm; week: Week }) {
       <input type="hidden" name="title" value={film.title} />
       <input type="hidden" name="poster_path" value={film.posterPath ?? ""} />
       <input type="hidden" name="release_date" value={film.releaseDate ?? ""} />
-      <Button type="submit" size="lg" className="h-11" disabled={form.pending}>
+      <Button type="submit" variant="outline" disabled={form.pending}>
         {form.pending && <Spinner />}
         Add<span className="sr-only"> {film.title}</span>
       </Button>
@@ -97,15 +97,8 @@ export function FilmSearch({ week, onSlate }: { week: Week; onSlate: OnSlate }) 
               autoComplete="off"
               aria-invalid={!!error}
               aria-describedby={error ? "query-error" : undefined}
-              className="h-11"
             />
-            <Button
-              type="submit"
-              variant="outline"
-              size="lg"
-              className="h-11"
-              disabled={search.pending}
-            >
+            <Button type="submit" variant="outline" disabled={search.pending}>
               {search.pending && <Spinner />}
               Search
             </Button>
