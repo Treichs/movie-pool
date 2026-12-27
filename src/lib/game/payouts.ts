@@ -22,7 +22,7 @@ export function placeAmounts(pot: number, splits: Split[], players: number): Pai
   const lower = (step: number, round: (n: number) => number) =>
     sorted.slice(1).map(({ percent }, i) => (i + 1 < players ? round((pot * percent) / (100 * step)) * step : 0));
   let below = lower(5, Math.round);
-  // Too small a pot for $5 steps: 1st would end up behind another place.
+  // $5 steps would leave 1st behind another place, as they can in a very small pot.
   if (pot - sum(below) < Math.max(0, ...below)) below = lower(1, Math.floor);
   const amounts = [pot - sum(below), ...below];
   return sorted.map((split, i) => ({ ...split, amount: amounts[i] }));

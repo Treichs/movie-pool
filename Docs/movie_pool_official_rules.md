@@ -220,7 +220,7 @@ Each player pays a buy-in, set per season. **[Configurable]** The app works out 
 - **The pot** is the buy-in times every player in the season. All of it goes to the paid places.
 - **Each paid place has a share of the pot**, a whole percentage set when the season is created. The shares add up to 100%. **[Configurable]**
 - **A player who joins during the season adds their buy-in to the pot**, so the payouts grow with it.
-- **Payouts round to the nearest $5.** 1st place takes the difference, so the whole pot is always paid. In a pot so small that this would leave 1st with less than another place, the places below 1st round down to whole dollars instead.
+- **Payouts round to the nearest $5.** 1st place takes the difference, so the whole pot is always paid. If that would leave 1st with less than another place, as it can in a very small pot, the places below 1st round down to whole dollars instead.
 - **A paid place with no player to fill it** goes to 1st place.
 - **The Dessert penalty pays the Best Efficiency prize.** The Dessert Prize holder pays it to the Best Efficiency holder, and none of it touches the pot. **[Configurable]**
 

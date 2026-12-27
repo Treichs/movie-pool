@@ -149,6 +149,10 @@ describe("placeAmounts", () => {
     expect(amounts(9, [40, 30, 30], 3)).toEqual([5, 2, 2]);
   });
 
+  test("an even split falls back to whole dollars too, so 1st is never behind", () => {
+    expect(amounts(215, [50, 50], 5)).toEqual([108, 107]);
+  });
+
   test("a place nobody can hold goes to 1st", () => {
     expect(amounts(100, [55, 25, 20], 2)).toEqual([75, 25, 0]);
   });
