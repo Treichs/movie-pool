@@ -73,7 +73,6 @@ function NameAndEmail({
               defaultValue={field === "name" ? name : email}
               aria-invalid={!!error}
               aria-describedby={error ? `${control}-error` : undefined}
-              className="h-11"
             />
             <FieldError id={`${control}-error`}>{error}</FieldError>
           </Field>
@@ -105,7 +104,7 @@ function AddPlayerFields({ onAdded }: { onAdded: () => void }) {
       <FieldGroup>
         <NameAndEmail id="new" errorFor={form.errorFor} />
         <FieldError>{form.formError}</FieldError>
-        <Button type="submit" size="lg" className="h-11" disabled={form.pending}>
+        <Button type="submit" disabled={form.pending}>
           {form.pending && <Spinner />}
           Add player
         </Button>
@@ -138,8 +137,7 @@ export function EditPlayerForm({
         <Button
           type="submit"
           variant="outline"
-          size="lg"
-          className="h-11 self-start"
+          className="self-start"
           disabled={form.pending}
         >
           {form.pending && <Spinner />}
@@ -171,7 +169,7 @@ export function HandOverForm({ players }: { players: { id: string; name: string 
           >
             <SelectTrigger
               id="player"
-              className="w-full data-[size=default]:h-11"
+              className="w-full"
               aria-invalid={!!error}
               aria-describedby={error ? "player-error" : "player-description"}
             >
@@ -193,12 +191,7 @@ export function HandOverForm({ players }: { players: { id: string; name: string 
         <AlertDialog open={confirming} onOpenChange={setConfirming}>
           <AlertDialogTrigger
             render={
-              <Button
-                type="button"
-                size="lg"
-                className="h-11"
-                disabled={!chosen || form.pending}
-              />
+              <Button type="button" disabled={!chosen || form.pending} />
             }
           >
             {form.pending && <Spinner />}

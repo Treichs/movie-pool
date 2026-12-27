@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { AutoRefresh } from "./_components/auto-refresh";
-import { draftKey } from "./_components/bid-draft";
-import { BidForm } from "./_components/bid-form";
-import { TimeLeft } from "./_components/time-left";
+import { AutoRefresh } from "../_components/auto-refresh";
+import { draftKey } from "../_components/bid-draft";
+import { BidForm } from "../_components/bid-form";
+import { TimeLeft } from "../_components/time-left";
 import { FilmBoard, FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
 import {

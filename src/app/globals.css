@@ -60,6 +60,8 @@
   --input: #7E818B;
   --ring: #FFFFFF;
   --radius: 0.75rem;
+  /* Every button and field, at every width. */
+  --control-height: 3rem;
   /* The signed-in player, and nothing else. Always beside the word "you". */
   --you: #FFB930;
   --bar: #3A3C42;
@@ -89,13 +91,85 @@
   }
 }
 
-/* Unlayered, so they win over the stock components' own radius. */
+/*
+ * The stock components' defaults, changed here so their files stay stock.
+ * Unlayered, so these win over utilities: a part that must differ marks its
+ * utility important, as in `px-3!`.
+ */
 [data-slot="button"],
 .group\/button {
+  min-height: var(--control-height);
+  padding-inline: 1.5rem;
   border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 600;
 }
+/* Under 16px, Safari on an iPhone or iPad zooms the page in when a field is tapped. */
+[data-slot="input"],
+[data-slot="select-trigger"] {
+  min-height: var(--control-height);
+  padding-inline: 1rem;
+  font-size: 1rem;
+}
+/* Stock draws a refused field's edge at half strength, which is under 3:1. */
+[data-slot="input"][aria-invalid="true"],
+[data-slot="select-trigger"][aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+[data-slot="select-item"] {
+  min-height: 2.75rem;
+  padding-inline-start: 0.75rem;
+  font-size: 1rem;
+}
+/* The switch stays small; the area around it that takes a tap is 44px tall. */
+[data-slot="switch"]::after {
+  inset-block: calc((100% - 2.75rem) / 2);
+}
+
 [data-slot="card"] {
   border-radius: 1.5rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+[data-slot="card-title"] {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* Column headings stay quieter than the numbers under them. */
+thead [data-slot="table-head"] {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+/* A row is tall enough for the link in it to be tapped. */
+tbody [data-slot="table-row"] {
+  height: 2.75rem;
+}
+
+/* Prose stops at about 65 characters a line. In Geist that is 44ch: its 0 is wide. */
+@utility measure {
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+[data-slot="alert-description"],
+[data-slot="card-description"],
+[data-slot="field-description"] {
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+/* Depth comes from lighter greys: the page dims behind a dialog and nothing casts a shadow. */
+[data-slot="alert-dialog-overlay"] {
+  background: rgb(0 0 0 / 0.7);
+  backdrop-filter: none;
+}
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"] {
+  --tw-shadow: 0 0 #0000;
 }
 
 ::selection {
@@ -103,14 +177,6 @@
   color: var(--background);
 }
 
-/* A phone's controls are tall enough to tap. */
-@media (max-width: 47.99rem) {
-  [data-slot="button"],
-  .group\/button,
-  [data-slot="input"] {
-    min-height: 2.75rem;
-  }
-}
 html {
   scrollbar-color: var(--bar) var(--background);
 }

@@ -195,7 +195,7 @@ export function SeasonForm({ startsOn }: { startsOn: string }) {
             These settings are fixed once the season starts.
           </FieldDescription>
           <FieldError>{form.formError}</FieldError>
-          <Button type="submit" size="lg" className="h-11" disabled={form.pending}>
+          <Button type="submit" disabled={form.pending}>
             {form.pending && <Spinner />}
             Start the season
           </Button>
@@ -238,7 +238,7 @@ function TextField({
         defaultValue={defaultValue}
         aria-invalid={!!error}
         aria-describedby={describedBy || undefined}
-        className={numeric ? "h-11 tabular-nums" : "h-11"}
+        className={numeric ? "tabular-nums" : undefined}
       />
       {description && (
         <FieldDescription id={`${name}-description`}>{description}</FieldDescription>
@@ -270,7 +270,7 @@ function DayAndTime({
             {label}, day
           </FieldLabel>
           <Select name={dayField} defaultValue={day} items={DAY_ITEMS}>
-            <SelectTrigger id={dayField} className="w-36 data-[size=default]:h-11" aria-invalid={!!error}>
+            <SelectTrigger id={dayField} className="w-36" aria-invalid={!!error}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -293,7 +293,7 @@ function DayAndTime({
             defaultValue="12:00"
             aria-invalid={!!error}
             aria-describedby={error ? `${prefix}-error` : undefined}
-            className="h-11 w-32"
+            className="w-32"
           />
         </Field>
       </div>

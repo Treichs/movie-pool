@@ -61,8 +61,7 @@ export function NameMenu({
           // Capped from 768px, where the fixed menu sits in the same row.
           <Button
             variant="ghost"
-            size="lg"
-            className="-mr-2.5 min-w-0 shrink gap-1.5 text-base md:max-w-40 lg:max-w-72"
+            className="-mr-3 min-w-0 shrink gap-2 px-3! md:max-w-44 lg:max-w-72"
           />
         }
       >
@@ -73,11 +72,7 @@ export function NameMenu({
         </span>
         <ChevronDownIcon aria-hidden className="text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        sideOffset={8}
-        className="w-56 rounded-2xl p-1.5 shadow-none"
-      >
+      <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-2xl">
         <DropdownMenuItem className={ITEM} render={<Link href={`/players/${id}`} />}>
           <UserRoundIcon aria-hidden />
           Your page
@@ -92,7 +87,7 @@ export function NameMenu({
             Commissioner
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator className="-mx-1.5 my-1.5" />
+        <DropdownMenuSeparator />
         <DropdownMenuItem className={ITEM} disabled={pending} onClick={leave}>
           <LogOutIcon aria-hidden />
           Sign out

@@ -12,7 +12,7 @@ export function ConfirmForm({ tokenHash }: { tokenHash: string }) {
 
   return (
     <form action={submit} className="flex flex-col gap-2">
-      <Button type="submit" size="lg" disabled={pending} focusableWhenDisabled>
+      <Button type="submit" disabled={pending} focusableWhenDisabled>
         {pending && <Spinner />}
         Sign in
       </Button>

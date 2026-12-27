@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { FilmBoard, FilmCard } from "@/components/film-card";
+import { TextLink } from "@/components/text-link";
 import { formatDate } from "@/lib/format";
 import { requirePlayer } from "@/lib/session";
 import { isUuid } from "@/lib/uuid";
@@ -38,12 +38,12 @@ export default async function WeekResultsPage({
   return (
     <>
       <header className="flex flex-col gap-1">
-        <Link
+        <TextLink
           href={back.href}
-          className="-my-2 self-start py-2 text-sm underline underline-offset-4"
+          className="self-start text-sm"
         >
           {back.label}
-        </Link>
+        </TextLink>
         <h1 className="page-title">Week {week.number} results</h1>
         <p className="text-sm wrap-anywhere text-muted-foreground">
           {season.name}, weekend of {formatDate(week.weekend_of)}

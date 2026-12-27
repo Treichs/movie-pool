@@ -28,7 +28,7 @@ export async function OpeningFilms({
 
   if (!films) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="measure text-sm text-muted-foreground">
         TMDB did not answer, so there is no list. Search for a film by its title.
       </p>
     );
@@ -42,7 +42,7 @@ export async function OpeningFilms({
     .slice(0, MOST);
   if (others.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="measure text-sm text-muted-foreground">
         TMDB lists no other films for that weekend. Search for a film by its title.
       </p>
     );

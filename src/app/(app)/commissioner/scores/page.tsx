@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { EndSeasonForm, ScoreForm } from "./_components/score-forms";
 import { Poster } from "@/components/poster";
+import { TextLink } from "@/components/text-link";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -17,9 +17,6 @@ import { weekState } from "@/lib/game/week";
 import { requireCommissioner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Scores | The Movie Pool" };
-
-const linkClass =
-  "underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground";
 
 export default async function ScoresPage() {
   const { supabase } = await requireCommissioner();
@@ -39,9 +36,9 @@ export default async function ScoresPage() {
         <h1 className="page-title">Scores</h1>
         <p className="text-muted-foreground">
           No season is running, and an ended season&apos;s scores can&apos;t change.{" "}
-          <Link href="/commissioner/season" className={linkClass}>
+          <TextLink inline href="/commissioner/season">
             Set up the next one
-          </Link>
+          </TextLink>
           .
         </p>
       </>
@@ -74,12 +71,14 @@ export default async function ScoresPage() {
         </p>
       </header>
 
-      <p className="rounded-lg border bg-card p-3 text-sm">
-        {season.previews_counted
-          ? "Previews count this season: include preview showings from Thursday, never earlier ones."
-          : "Previews don't count this season: enter the gross without preview showings."}{" "}
-        Enter the gross in millions of dollars, as of Monday morning.
-      </p>
+      <div className="rounded-lg border bg-card p-3 text-sm">
+        <p className="measure">
+          {season.previews_counted
+            ? "Previews count this season: include preview showings from Thursday, never earlier ones."
+            : "Previews don't count this season: enter the gross without preview showings."}{" "}
+          Enter the gross in millions of dollars, as of Monday morning.
+        </p>
+      </div>
 
       <FilmList
         title="To score"

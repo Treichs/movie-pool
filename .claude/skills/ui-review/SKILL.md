@@ -1,6 +1,6 @@
 ---
 name: ui-review
-description: The standard browser drive for Movie Pool UI work — run the app, sign in on the dev project, capture at 390x844 then 1440x900 with Playwright MCP, check the console, and report with evidence. Use after building or changing any page, component or style, and before calling a screen done. Triggers on "review the UI", "check how it looks", "screenshot it", "did it render", "visual check", "drive the page", "verify the screen".
+description: The standard browser drive for Movie Pool UI work — run the app, sign in on the dev project, capture at 390x844, 768x1024 and 1440x900 with Playwright MCP, check the console, and report with evidence. Use after building or changing any page, component or style, and before calling a screen done. Triggers on "review the UI", "check how it looks", "screenshot it", "did it render", "visual check", "drive the page", "verify the screen".
 ---
 
 # The drive
@@ -46,11 +46,14 @@ Run artifacts land in `.playwright-mcp/`: gitignored, delete what you generate.
    an accessible name. Nothing automated checks this.
 6. **Phone defects:** the page body must never pan sideways (`scrollWidth >
    clientWidth` on `documentElement`), though a table inside its own scroll area
-   may. Also controls too small or too close together to tap reliably, controls
-   that only had a hover state, and text that overflows rather than wraps.
-7. **Interact if the change is behavioural.** Re-snapshot before every click and
+   may. Also controls that only had a hover state, and text that overflows
+   rather than wraps.
+7. **Tap sizes, measured.** Buttons and inputs are 48px tall, and any other
+   target 44px, counting an invisible `::after`. DESIGN.md names the exception.
+8. **Interact if the change is behavioural.** Re-snapshot before every click and
    verify the *effect*: an attribute, the text, the URL. Never trust the click.
-8. **Repeat at 1440x900.**
+9. **Repeat at 768x1024**, where the menu and the name share one row, **then at
+   1440x900.**
 
 **While a week is open, look for a leak.** Sign in as a second player and as the
 commissioner: no amount, bidder, count or difference in wording may show that a
@@ -62,6 +65,8 @@ bid exists.
 - **Look at the pixels, not the build.** A class name that does not exist passes
   typecheck, lint and build in silence.
 - A hand-rolled visual where a shadcn component exists is a finding.
+- Finish with the review checklist in the `design-principles` skill, skipping the
+  groups that don't apply. An exception recorded in DESIGN.md is not a finding.
 
 ## Reporting
 

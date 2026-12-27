@@ -70,6 +70,8 @@ exist. A count, an error or a loading state that hints at one is a defect.
 - The theme is dark only; [DESIGN.md](DESIGN.md) is its guide. White `--primary`
   is the action colour. Amber `--you` marks the signed-in player and nothing
   else. Change values in `src/app/globals.css`, never colours in a component.
+- For anything DESIGN.md does not cover, follow the `design-principles` skill.
+  Where the two disagree, DESIGN.md wins: suggest the change, don't make it.
 
 ## Database and tests
 
@@ -83,7 +85,7 @@ exist. A count, an error or a loading state that hints at one is a defect.
 
 ## A screen is done when
 
-1. It has been driven in a browser at 390×844, then 1440×900: console clean, one
-   `<main>`, every control named, no sideways page scroll.
+1. It has been driven in a browser at 390×844, 768×1024 and 1440×900: console clean,
+   one `<main>`, every control named, no sideways page scroll.
 2. Its segment has an `error.tsx`.
 3. `npm run verify` and `npm test` are green.

@@ -28,7 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { type ActionResult, fail } from "@/lib/action-result";
-import { belowMinimum, parseBid } from "@/lib/game/bid";
+import { belowMinimum, NOT_WHOLE, parseBid } from "@/lib/game/bid";
 import { cn } from "@/lib/utils";
 
 export type BidFilm = {
@@ -39,6 +39,15 @@ export type BidFilm = {
 };
 
 const neverChanges = () => () => {};
+
+const tooLow = (minBid: number) => `Enter $0, or $${minBid} or more.`;
+
+/** What is wrong with a bid as typed, or null. */
+function problemWith(typed: string, minBid: number) {
+  const bid = parseBid(typed);
+  if (!bid.ok) return NOT_WHOLE;
+  return belowMinimum(bid.amount, minBid) ? tooLow(minBid) : null;
+}
 
 export function BidForm({
   weekId,
@@ -70,6 +79,9 @@ export function BidForm({
   // The result the player has since typed over. An edit made while a save is
   // still running marks the old result, never the one about to arrive.
   const [dismissed, setDismissed] = useState<ActionResult | null>(null);
+  // Films whose bid was wrong when its field was left. Fixing the bid clears it,
+  // so a new one isn't called wrong while it is still being typed.
+  const [wrong, setWrong] = useState<Record<string, boolean>>({});
   const form = useRef<HTMLFormElement>(null);
 
   const [result, submit, pending] = useActionState(
@@ -78,7 +90,7 @@ export function BidForm({
         const bid = parseBid(String(data.get(`bid-${id}`)));
         return bid.ok && belowMinimum(bid.amount, minBid);
       });
-      if (low) return fail(`Enter $0, or $${minBid} or more.`, `bid-${low.id}`);
+      if (low) return fail(tooLow(minBid), `bid-${low.id}`);
 
       try {
         const next = await saveBids(data);
@@ -140,7 +152,9 @@ export function BidForm({
       <FieldGroup className="gap-0 divide-y border-y md:grid md:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] md:gap-x-7 md:gap-y-10 md:divide-y-0 md:border-y-0">
         {rows.map(({ film, value }) => {
           const name = `bid-${film.id}`;
-          const error = refusal?.field === name ? refusal.error : null;
+          const error =
+            (wrong[film.id] && problemWith(value, minBid)) ||
+            (refusal?.field === name ? refusal.error : null);
           return (
             <Field
               key={film.id}
@@ -177,10 +191,19 @@ export function BidForm({
                       const { value } = event.target;
                       setEdits((now) => ({ ...(now ?? restored), [film.id]: value }));
                       setDismissed(result);
+                      if (!problemWith(value, minBid)) {
+                        setWrong((now) => ({ ...now, [film.id]: false }));
+                      }
                     }}
+                    onBlur={() =>
+                      setWrong((now) => ({
+                        ...now,
+                        [film.id]: problemWith(value, minBid) !== null,
+                      }))
+                    }
                     aria-invalid={!!error}
                     aria-describedby={error ? `${name}-error` : undefined}
-                    className="h-13 pr-4 pl-9 text-right text-xl font-bold tabular-nums md:text-xl"
+                    className="h-13 pl-9! text-right text-xl! font-bold tabular-nums"
                   />
                 </div>
                 <FieldError id={`${name}-error`}>{error}</FieldError>
@@ -190,7 +213,7 @@ export function BidForm({
         })}
       </FieldGroup>
       {/* Stays in reach above the menu on a phone, however long the week is. */}
-      <div className="sticky bottom-17 z-20 mx-auto flex w-full max-w-xl flex-col gap-2 rounded-4xl bg-secondary py-1 pr-1 pl-5 md:bottom-6 md:py-2 md:pr-2 md:pl-6">
+      <div className="sticky bottom-17 z-20 mx-auto flex w-full max-w-xl flex-col gap-2 rounded-4xl bg-secondary py-0.5 pr-0.5 pl-5 md:bottom-6 md:py-2 md:pr-2 md:pl-6">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 leading-tight tabular-nums md:py-1">
             <p className={cn("font-semibold", over > 0 && "text-destructive")}>
@@ -215,13 +238,7 @@ export function BidForm({
               )}
             </p>
           </div>
-          <Button
-            type="submit"
-            size="lg"
-            className="h-11 px-5 text-base font-bold md:h-12 md:px-6"
-            disabled={pending}
-            focusableWhenDisabled
-          >
+          <Button type="submit" disabled={pending} focusableWhenDisabled>
             {pending && <Spinner />}
             Save bids
           </Button>

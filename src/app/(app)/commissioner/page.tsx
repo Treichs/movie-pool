@@ -70,14 +70,14 @@ export default async function CommissionerPage() {
               <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-secondary">
                 <Icon aria-hidden className="size-5" />
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
-                <h2 className="text-lg leading-snug font-semibold tracking-tight">
+              <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
+                <h2 className="text-xl leading-tight font-bold tracking-tight">
                   {/* The link covers the whole panel, so all of it can be tapped. */}
                   <Link href={href} className="outline-none after:absolute after:inset-0">
                     {title}
                   </Link>
                 </h2>
-                <p className="text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {state && <span className="text-foreground">{state}</span>}
                   {state && description && " "}
                   {description}

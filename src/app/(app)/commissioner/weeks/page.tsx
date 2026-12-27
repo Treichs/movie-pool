@@ -6,6 +6,7 @@ import { JumpToWeek } from "./_components/jump-to-week";
 import { getSlate, type SlateWeek } from "./_components/season-slate";
 import { WeekBadge } from "./_components/week-badge";
 import { Poster } from "@/components/poster";
+import { TextLink } from "@/components/text-link";
 import { Card } from "@/components/ui/card";
 import { formatDate, formatTorontoTime } from "@/lib/format";
 import { requireCommissioner } from "@/lib/session";
@@ -27,12 +28,9 @@ export default async function WeeksPage() {
         <h1 className="page-title">Films and weeks</h1>
         <p className="text-muted-foreground">
           No season is running.{" "}
-          <Link
-            href="/commissioner/season"
-            className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
-          >
+          <TextLink inline href="/commissioner/season">
             Set one up
-          </Link>{" "}
+          </TextLink>{" "}
           to add films.
         </p>
       </>
@@ -46,7 +44,7 @@ export default async function WeeksPage() {
     <>
       <header className="flex flex-col gap-1">
         <h1 className="page-title">Films and weeks</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="measure text-sm text-muted-foreground">
           {slate.name}. Choose a week to set its films and bidding times. All times are Toronto
           time.
         </p>
@@ -81,9 +79,9 @@ function WeekRow({ week }: { week: SlateWeek }) {
       className="relative flex scroll-mt-4 items-center gap-3 p-4 transition-colors hover:bg-muted has-focus-visible:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring has-focus-visible:ring-inset md:scroll-mt-24"
     >
       <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-[13rem_1fr_auto] md:items-center md:gap-6">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg leading-snug font-semibold tracking-tight">
+            <h2 className="text-xl leading-tight font-bold tracking-tight">
               {/* The link covers the whole row, so all of it can be tapped. */}
               <Link
                 href={`/commissioner/weeks/${week.id}`}

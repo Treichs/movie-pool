@@ -19,7 +19,7 @@ export default function NotFound() {
         <EmptyDescription>There is nothing to see at this address.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link href="/" className={buttonVariants({ size: "lg" })}>
+        <Link href="/" className={buttonVariants()}>
           Go to this week
         </Link>
       </EmptyContent>

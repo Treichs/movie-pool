@@ -43,7 +43,7 @@ export function PasswordForm({ email }: { email: string }) {
           <FieldError id="password-error">{error}</FieldError>
         </Field>
         <FieldError>{form.formError}</FieldError>
-        <Button type="submit" size="lg" disabled={form.pending}>
+        <Button type="submit" disabled={form.pending}>
           {form.pending && <Spinner />}
           Save password
         </Button>

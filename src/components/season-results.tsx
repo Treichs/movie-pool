@@ -176,7 +176,7 @@ function Award({
           {description} Bids at the minimum don&apos;t count.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
+      <CardContent className="flex flex-col gap-3">
         {holders.length === 0 ? (
           <p>{ended ? "Nobody qualified." : "Nobody qualifies yet."}</p>
         ) : (
@@ -186,7 +186,7 @@ function Award({
                 ? several ? "Winners" : "Winner"
                 : several ? "Current leaders" : "Current leader"}
             </h3>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-5">
               {holders.map((holder) => (
                 <li key={holder.playerId} className="wrap-anywhere tabular-nums">
                   <PlayerLink
@@ -200,7 +200,7 @@ function Award({
               ))}
             </ul>
             {money && !ended && (
-              <p className="text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 The money is provisional until the season ends.
               </p>
             )}
@@ -231,7 +231,7 @@ function Weeks({ weeks, from }: { weeks: SeasonView["weeks"]; from?: "standings"
                 <span className="font-medium underline decoration-muted-foreground/50 underline-offset-4">
                   Week {week.number}
                 </span>
-                <span className="text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   Weekend of {formatDate(week.weekendOf)}
                 </span>
                 {week.pending > 0 && (

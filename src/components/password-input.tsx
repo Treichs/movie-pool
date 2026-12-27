@@ -11,7 +11,7 @@ export function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, "t
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
-      <Input {...props} type={shown ? "text" : "password"} className="pr-10" />
+      <Input {...props} type={shown ? "text" : "password"} className="pr-12!" />
       <Button
         type="button"
         variant="ghost"
@@ -19,7 +19,7 @@ export function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, "t
         aria-label="Show password"
         aria-pressed={shown}
         onClick={() => setShown(!shown)}
-        className="absolute inset-y-0 right-0"
+        className="absolute inset-y-0 right-0 w-12 px-0!"
       >
         {shown ? <EyeOffIcon /> : <EyeIcon />}
       </Button>
