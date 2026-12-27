@@ -28,22 +28,11 @@ export function placeAmounts(pot: number, splits: Split[], players: number): Pai
   return sorted.map((split, i) => ({ ...split, amount: amounts[i] }));
 }
 
-/** The Dessert penalty joins the pot only when someone holds the Dessert Prize to pay it. */
-export const seasonPot = (buyIn: number, players: number, dessertPenalty: number, dessertHolders: number) =>
-  buyIn * players + (dessertHolders > 0 ? dessertPenalty : 0);
-
-/** The Best Efficiency prize is paid only when someone holds it. */
-export const bestPrizePaid = (bestPrize: number, bestHolders: number) => (bestHolders > 0 ? bestPrize : 0);
-
-/** What the pot pays out: every place, plus the Best Efficiency prize when it is paid. */
-export const seasonPaidOut = (places: { amount: number }[], bestPrize: number, bestHolders: number) =>
-  places.reduce((total, { amount }) => total + amount, 0) + bestPrizePaid(bestPrize, bestHolders);
-
+/** The Dessert penalty goes from the Dessert Prize holders to the Best Efficiency holders. */
 export function payouts(
   standings: Standing[],
   places: { place: number; amount: number }[],
   best: AwardHit[],
-  bestPrize: number,
   dessert: AwardHit[],
   dessertPenalty: number,
   order: string[],
@@ -58,7 +47,7 @@ export function payouts(
     for (const [id, money] of splitDollars(pot, tied, order)) placeMoney.set(id, money);
   }
 
-  const bestMoney = new Map(best.length ? splitDollars(bestPrize, distinct(best), order) : []);
+  const bestMoney = new Map(best.length ? splitDollars(dessertPenalty, distinct(best), order) : []);
   const dessertMoney = new Map(dessert.length ? splitDollars(dessertPenalty, distinct(dessert), order) : []);
 
   return standings.map(({ playerId }) => {

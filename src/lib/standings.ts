@@ -14,8 +14,8 @@ import { isUuid } from "@/lib/uuid";
 
 export type { AwardHolder, PlayerSeason, SeasonView, Totals } from "@/lib/game/season";
 
-const SEASON = `id, name, bankroll, min_bid, best_prize, dessert_penalty, ended_at,
-  season_payouts(place, amount),
+const SEASON = `id, name, bankroll, min_bid, buy_in, dessert_penalty, ended_at,
+  season_payouts(place, percent),
   weeks(id, number, weekend_of, opens_at, closes_at,
     films(id, title, poster_path, removed_at, gross_m, tomatometer))` as const;
 

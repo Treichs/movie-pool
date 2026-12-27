@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { formatDate, formatPoints, formatTimeLeft, formatTorontoTime } from "./format";
+import { formatDate, formatPoints, formatTimeLeft, formatTorontoTime, ordinal } from "./format";
 
 test("times are shown in Toronto, whatever the machine's zone", () => {
   // Noon in winter (EST) and in summer (EDT).
@@ -25,4 +25,10 @@ test.each([
   [5, "5 s"],
 ])("%d seconds left reads %s", (seconds, text) => {
   expect(formatTimeLeft(seconds)).toBe(text);
+});
+
+test("places read as ordinals, the teens included", () => {
+  expect([1, 2, 3, 4, 11, 12, 13, 21].map(ordinal)).toEqual([
+    "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st",
+  ]);
 });

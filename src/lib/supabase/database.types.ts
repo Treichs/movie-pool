@@ -213,18 +213,18 @@ export type Database = {
       }
       season_payouts: {
         Row: {
-          amount: number
+          percent: number
           place: number
           season_id: string
         }
         ComputedFields: never
         Insert: {
-          amount: number
+          percent: number
           place: number
           season_id: string
         }
         Update: {
-          amount?: number
+          percent?: number
           place?: number
           season_id?: string
         }
@@ -241,7 +241,6 @@ export type Database = {
       seasons: {
         Row: {
           bankroll: number
-          best_prize: number
           buy_in: number
           close_dow: number
           close_time: string
@@ -261,7 +260,6 @@ export type Database = {
         ComputedFields: never
         Insert: {
           bankroll?: number
-          best_prize: number
           buy_in: number
           close_dow?: number
           close_time?: string
@@ -280,7 +278,6 @@ export type Database = {
         }
         Update: {
           bankroll?: number
-          best_prize?: number
           buy_in?: number
           close_dow?: number
           close_time?: string
@@ -538,4 +535,4 @@ export const Constants = {
   },
 } as const
 
-// @migrations-sha256 6d6ed3155d14d1e28d919dfbb7703abaf3429154f35105db972005d73f2178d3
+// @migrations-sha256 9102ebc293138ab4d9bc5707f7be5089b775b619b3a7846c7d50a07b4a265951

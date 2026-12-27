@@ -153,8 +153,8 @@ export const SEASON = {
   week_count: 3,
   previews_counted: true,
   buy_in: 50,
-  best_prize: 10,
   dessert_penalty: 10,
+  payouts: [{ place: 1, percent: 100 }],
 };
 
 /** Creates a season through `create_season`; week ids come back in order. */

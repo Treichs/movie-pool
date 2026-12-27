@@ -24,6 +24,9 @@ export const formatPoints = (points: number) => points.toFixed(2);
 /** Points per dollar; null when nothing was spent on a scored film. */
 export const formatRatio = (ratio: number | null) => ratio?.toFixed(2) ?? "None";
 
+export const ordinal = (place: number) =>
+  `${place}${["th", "st", "nd", "rd"][place % 100 >= 11 && place % 100 <= 13 ? 0 : place % 10] ?? "th"}`;
+
 export function formatTimeLeft(seconds: number) {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);

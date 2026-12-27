@@ -28,10 +28,9 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useActionForm } from "@/components/use-action-form";
+import { ordinal } from "@/lib/format";
 
 const DAY_ITEMS = DAYS.map((label, index) => ({ value: String(index + 1), label }));
-const ordinal = (place: number) =>
-  `${place}${["th", "st", "nd", "rd"][place % 100 >= 11 && place % 100 <= 13 ? 0 : place % 10] ?? "th"}`;
 
 type ErrorFor = (field: string) => string | null;
 

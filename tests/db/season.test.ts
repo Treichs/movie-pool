@@ -61,17 +61,19 @@ const setTimes = (
   });
 
 test("create_season fills in the defaults and stores the payouts", async () => {
-  const { seasonId } = await startSeason(commissionerClient, {
+  const { payouts, ...settings } = {
+    ...SEASON,
     payouts: [
-      { place: 1, amount: 300 },
-      { place: 2, amount: 100 },
+      { place: 1, percent: 75 },
+      { place: 2, percent: 25 },
     ],
-  });
+  };
+  const { seasonId } = await startSeason(commissionerClient, { payouts });
 
   expect(
     ok(await admin.from("seasons").select().eq("id", seasonId).single())
   ).toMatchObject({
-    ...SEASON,
+    ...settings,
     bankroll: 100,
     min_bid: 1,
     tiers: 3,
@@ -86,14 +88,11 @@ test("create_season fills in the defaults and stores the payouts", async () => {
     ok(
       await admin
         .from("season_payouts")
-        .select("place, amount")
+        .select("place, percent")
         .eq("season_id", seasonId)
         .order("place")
     )
-  ).toEqual([
-    { place: 1, amount: 300 },
-    { place: 2, amount: 100 },
-  ]);
+  ).toEqual(payouts);
 });
 
 test("create_season keeps the settings it is given", async () => {
@@ -161,11 +160,16 @@ test("create_season refuses a start whose first week has already closed", async 
   expect(ok(await admin.from("seasons").select())).toEqual([]);
 });
 
-test("create_season takes null payouts as none", async () => {
-  const { seasonId } = await startSeason(commissionerClient, { payouts: null });
-  expect(
-    ok(await admin.from("season_payouts").select().eq("season_id", seasonId))
-  ).toEqual([]);
+test.each([
+  ["none", null],
+  ["95%", [{ place: 1, percent: 70 }, { place: 2, percent: 25 }]],
+  ["105%", [{ place: 1, percent: 80 }, { place: 2, percent: 25 }]],
+])("create_season refuses a split of %s", async (_total, payouts) => {
+  await expectRefusal(
+    commissionerClient.rpc("create_season", { p: { ...SEASON, payouts } }),
+    "The paid places must add up to 100%."
+  );
+  expect(ok(await admin.from("seasons").select())).toEqual([]);
 });
 
 test("create_season refuses weeks that overlap an earlier season", async () => {

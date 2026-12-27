@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 
 import { PaidSwitch } from "./_components/paid-switch";
 import { TextLink } from "@/components/text-link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { bestPrizePaid, seasonPaidOut, seasonPot } from "@/lib/game/payouts";
+import { ordinal } from "@/lib/format";
 import { requireCommissioner } from "@/lib/session";
 import { getSeasonView } from "@/lib/standings";
 
@@ -59,7 +59,7 @@ export default async function DuesPage({
 
   const { data: season, error } = await supabase
     .from("seasons")
-    .select("buy_in, best_prize, dessert_penalty, season_payouts(place, amount), season_dues(player_id, paid)")
+    .select("buy_in, dessert_penalty, season_dues(player_id, paid)")
     .eq("id", view.season.id)
     .single();
   if (error) throw error;
@@ -71,10 +71,6 @@ export default async function DuesPage({
   const paid = new Set(
     season.season_dues.filter((due) => due.paid && inSeason.has(due.player_id)).map((due) => due.player_id),
   );
-  const pot = seasonPot(season.buy_in, players.length, season.dessert_penalty, view.dessert.length);
-  const places = season.season_payouts.reduce((total, { amount }) => total + amount, 0);
-  const bestPrize = bestPrizePaid(season.best_prize, view.best.length);
-  const paidOut = seasonPaidOut(season.season_payouts, season.best_prize, view.best.length);
   const names = new Map(players.map((row) => [row.playerId, row]));
 
   return (
@@ -102,32 +98,26 @@ export default async function DuesPage({
           </CardTitle>
           <CardDescription>
             ${season.buy_in} buy-in × {players.length}{" "}
-            {players.length === 1 ? "player" : "players"}
-            {view.dessert.length > 0 && `, plus the $${season.dessert_penalty} Dessert penalty`}.
+            {players.length === 1 ? "player" : "players"}.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 tabular-nums">
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-            <dt>Pot</dt>
-            <dd className="text-right font-medium">${pot}</dd>
-            <dt>Paid places</dt>
-            <dd className="text-right">${places}</dd>
-            <dt>
-              Best Efficiency prize
-              {view.best.length === 0 && (
-                <span className="text-muted-foreground"> (nobody holds it)</span>
-              )}
-            </dt>
-            <dd className="text-right">${bestPrize}</dd>
+            {view.places.map(({ place, percent, amount }) => (
+              <Fragment key={place}>
+                <dt>
+                  {ordinal(place)} place ({percent}%)
+                </dt>
+                <dd className="text-right">${amount}</dd>
+              </Fragment>
+            ))}
+            <dt className="font-medium">Pot</dt>
+            <dd className="text-right font-medium">${view.pot}</dd>
           </dl>
-          {paidOut !== pot && (
-            <Alert variant="destructive">
-              <AlertTitle>The payouts don&apos;t match the pot</AlertTitle>
-              <AlertDescription>
-                {`Paid places and the Best Efficiency prize come to $${paidOut}, but the pot is $${pot}: `}
-                {paidOut > pot ? `$${paidOut - pot} short.` : `$${pot - paidOut} left over.`}
-              </AlertDescription>
-            </Alert>
+          {season.dessert_penalty > 0 && (
+            <p className="measure text-sm text-muted-foreground">
+              The Dessert Prize holder pays the Best Efficiency holder ${season.dessert_penalty}.
+            </p>
           )}
         </CardContent>
       </Card>
@@ -169,7 +159,7 @@ export default async function DuesPage({
           </CardTitle>
           <CardDescription>
             {ended
-              ? "Final. Tied places split their money; the Dessert penalty is paid into the pot."
+              ? "Final. Tied places split their money; the Dessert penalty goes to Best Efficiency."
               : "Provisional: what each player would get if the season ended on today's standings."}
           </CardDescription>
         </CardHeader>

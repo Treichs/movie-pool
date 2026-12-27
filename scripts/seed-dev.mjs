@@ -186,7 +186,6 @@ async function seedSeason(name, plan, fakes, endedAt) {
         week_count: plan.length,
         previews_counted: true,
         buy_in: 50,
-        best_prize: 10,
         dessert_penalty: 10,
         ended_at: endedAt,
       })
@@ -196,10 +195,10 @@ async function seedSeason(name, plan, fakes, endedAt) {
 
   await run(
     supabase.from("season_payouts").insert(
-      [150, 60, 40].map((amount, index) => ({
+      [55, 25, 20].map((percent, index) => ({
         season_id: season.id,
         place: index + 1,
-        amount,
+        percent,
       }))
     )
   );

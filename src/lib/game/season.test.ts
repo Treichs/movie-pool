@@ -41,10 +41,10 @@ const season: SeasonRow = {
   name: "Season",
   bankroll: 100,
   min_bid: 1,
-  best_prize: 11,
-  dessert_penalty: 10,
+  buy_in: 20,
+  dessert_penalty: 11,
   ended_at: null,
-  season_payouts: [{ place: 1, amount: 60 }],
+  season_payouts: [{ place: 1, percent: 100 }],
   weeks: [
     week(2, "10", [film("pending", 6.8, null), film("scored", 10, 50)]),
     week(1, "03", [film("backrooms", 81.4, 89), film("gone", 5, 50, "2026-12-03T03:00:00Z")]),
@@ -98,7 +98,7 @@ describe("seasonResults", () => {
       { playerId: "a", name: "Name a", films: ["Title backrooms"], ratio: 72.446 / 11, money: 6 },
       { playerId: "b", name: "Name b", films: ["Title backrooms"], ratio: 72.446 / 11, money: 5 },
     ]);
-    expect(view.dessert.map((d) => d.money)).toEqual([5, 5]);
+    expect(view.dessert.map((d) => d.money)).toEqual([6, 5]);
   });
 
   test("a $0 bid costs nothing, wins nothing and changes nothing", () => {
@@ -124,6 +124,19 @@ describe("seasonResults", () => {
     const players = [player("a", late), player("b"), player("c", late)];
     const view = seasonResults({ ...data, season: ended, players }, NOW);
     expect(view.standings.map((s) => s.playerId)).toEqual(["a", "b"]);
+  });
+
+  test("the pot and the places follow the players, until the season ends", () => {
+    const split = { ...season, buy_in: 35, season_payouts: [{ place: 2, percent: 25 }, { place: 1, percent: 75 }] };
+    const late = [...data.players, player("d", "2026-12-20T00:00:00Z")];
+    const paid = (one: SeasonData) => {
+      const { pot, places } = seasonResults(one, NOW);
+      return [pot, places.map((p) => p.amount)];
+    };
+    expect(paid({ ...data, season: split })).toEqual([105, [80, 25]]);
+    expect(paid({ ...data, season: split, players: late })).toEqual([140, [105, 35]]);
+    const ended = { ...split, ended_at: "2026-12-15T00:00:00Z" };
+    expect(paid({ ...data, season: ended, players: late })).toEqual([105, [80, 25]]);
   });
 });
 
