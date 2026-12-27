@@ -277,7 +277,7 @@ The pill and panel corners are set once for the whole theme and override the sto
 - **Bid field:** 52px tall, with a bold 20px right-aligned amount and a soft-white "$" inside its left edge. This sets aside the design principles' section 7 (Field specification), which makes every field 48px: a bid is the main thing people come to do. It covers the bid field only.
 - **Focus:** white edge and a 3px soft white ring.
 - **Error:** the edge turns Error Coral at full strength and a sentence in Error Coral sits under the field, saying how to fix it.
-- **When a bid is checked:** when you leave the field, never while you are still typing. The error goes as soon as the bid is right. Saving checks everything again.
+- **When a field is checked:** when you leave it, never while you are still typing. An empty field waits for the save, so passing through one is not a mistake. The error goes as soon as the answer is right. Saving checks everything again. Sign-in is the exception: it checks only when you press its button.
 - **Over budget:** the total in the save bar turns the same colour and says how much too much.
 
 ### Navigation

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { createSeason } from "../actions";
-import { DAYS, payoutField } from "./season-input";
+import { DAYS, payoutField, seasonProblems } from "./season-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import {
@@ -35,11 +35,11 @@ const DAY_ITEMS = DAYS.map((label, index) => ({ value: String(index + 1), label 
 type ErrorFor = (field: string) => string | null;
 
 export function SeasonForm({ startsOn }: { startsOn: string }) {
-  const form = useActionForm(createSeason);
+  const form = useActionForm(createSeason, seasonProblems);
   const [places, setPlaces] = useState(3);
 
   return (
-    <form onSubmit={form.onSubmit} noValidate>
+    <form onSubmit={form.onSubmit} {...form.checks} noValidate>
       <Card>
         <CardContent>
           <FieldGroup>

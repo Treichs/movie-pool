@@ -2,8 +2,8 @@
 
 import { refresh } from "next/cache";
 
-import { fromTorontoInput, isCalendarTime } from "./_components/week-input";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { parseWeekTimes, searchProblems } from "./_components/week-input";
+import { type ActionResult, fail, ok, settle } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
 import { serverAction } from "@/lib/server-action";
 import { requireCommissioner } from "@/lib/session";
@@ -14,10 +14,12 @@ import { isUuid } from "@/lib/uuid";
 export const searchFilms = serverAction(
   async (form: FormData): Promise<ActionResult<TmdbFilm[]>> => {
     await requireCommissioner();
-    const query = String(form.get("query") ?? "").trim();
-    if (!query) return fail("Type a film's title.", "query");
-    if (query.length > 100) return fail("Keep the search to 100 characters.", "query");
-    return ok((await searchMovies(query)).slice(0, 10));
+    const query = settle({
+      problems: searchProblems(form),
+      data: String(form.get("query") ?? "").trim(),
+    });
+    if (!query.ok) return query;
+    return ok((await searchMovies(query.data)).slice(0, 10));
   }
 );
 
@@ -79,30 +81,13 @@ export const setWeekTimes = serverAction(async (form: FormData): Promise<ActionR
   const weekId = String(form.get("week") ?? "");
   if (!isUuid(weekId)) return fail("That week does not exist.");
 
-  const read = (field: "opens_at" | "closes_at") => {
-    const value = String(form.get(field) ?? "");
-    const moment = fromTorontoInput(value);
-    if (moment) return ok(moment);
-    if (isCalendarTime(value)) {
-      return fail("The clocks skip that hour in spring. Choose another time.", field);
-    }
-    return fail("Enter a date and a time.", field);
-  };
-  const opensAt = read("opens_at");
-  if (!opensAt.ok) return opensAt;
-  const closesAt = read("closes_at");
-  if (!closesAt.ok) return closesAt;
-  if (Date.parse(closesAt.data) <= Date.parse(opensAt.data)) {
-    return fail("Bidding must open before it closes.", "closes_at");
-  }
-  if (Date.parse(closesAt.data) <= Date.now()) {
-    return fail("The close must be in the future.", "closes_at");
-  }
+  const times = parseWeekTimes(form);
+  if (!times.ok) return times;
 
   const { error } = await supabase.rpc("set_week_times", {
     week_id: weekId,
-    opens_at: opensAt.data,
-    closes_at: closesAt.data,
+    opens_at: times.data.opensAt,
+    closes_at: times.data.closesAt,
   });
   if (error) return dbFailure(error);
 

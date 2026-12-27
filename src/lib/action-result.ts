@@ -19,6 +19,15 @@ export const fail = (error: string, field?: string): ActionResult<never> => ({
   field,
 });
 
+/** What is wrong with a form, by field, in the order the fields are read. */
+export type Problems = Record<string, string>;
+
+/** Refuses a form for its first problem, or passes on what was read from it. */
+export function settle<T>({ problems, data }: { problems: Problems; data: T }): ActionResult<T> {
+  const [first] = Object.entries(problems);
+  return first ? fail(first[1], first[0]) : ok(data);
+}
+
 export const isOk = <T>(
   r: ActionResult<T>
 ): r is Extract<ActionResult<T>, { ok: true }> => r.ok;
