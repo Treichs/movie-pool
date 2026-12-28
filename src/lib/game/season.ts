@@ -27,7 +27,6 @@ export type SeasonRow = {
     id: string;
     number: number;
     weekend_of: string;
-    opens_at: string;
     closes_at: string;
     films: Film[];
   }[];
@@ -193,7 +192,6 @@ export type ScheduleWeek = {
   id: string;
   number: number;
   weekendOf: string;
-  opensAt: string;
   closesAt: string;
   state: WeekState;
   /** The films on its slate, by title. */
@@ -203,7 +201,7 @@ export type ScheduleWeek = {
 export type SeasonSchedule = {
   /** The week This week shows. */
   current: ScheduleWeek | null;
-  /** The weeks still to open after it, the soonest first. */
+  /** The open weeks that close after it, the soonest first. */
   upcoming: ScheduleWeek[];
   /** The weeks played before it, the latest first. */
   closed: ScheduleWeek[];
@@ -217,7 +215,6 @@ export function seasonSchedule({ season, bids }: SeasonData, now: Date): SeasonS
     id: week.id,
     number: week.number,
     weekendOf: week.weekend_of,
-    opensAt: week.opens_at,
     closesAt: week.closes_at,
     state: weekState(week, now),
     films: slate(week)
@@ -230,13 +227,18 @@ export function seasonSchedule({ season, bids }: SeasonData, now: Date): SeasonS
       })),
   });
 
-  const current = pickWeek(season.weeks, now)?.week;
+  const current = pickWeek(season.weeks, bids, now);
   const others = season.weeks.filter((week) => week !== current);
   return {
     current: current ? shape(current) : null,
     upcoming: others
-      .filter((week) => weekState(week, now) === "upcoming")
-      .sort((a, b) => Date.parse(a.opens_at) - Date.parse(b.opens_at))
+      .filter(
+        (week) =>
+          current !== null &&
+          weekState(week, now) === "open" &&
+          Date.parse(week.closes_at) > Date.parse(current.closes_at)
+      )
+      .sort((a, b) => Date.parse(a.closes_at) - Date.parse(b.closes_at))
       .map(shape),
     closed: others
       .filter((week) => weekState(week, now) === "closed" && slate(week).length > 0)

@@ -25,7 +25,6 @@ const ended = (
         id: `${id}-w1`,
         number: 1,
         weekend_of: "2026-12-04",
-        opens_at: "2026-12-01T00:00:00Z",
         closes_at: "2026-12-03T00:00:00Z",
         films: films.map(([film, gross_m, tomatometer]) => ({
           id: film,

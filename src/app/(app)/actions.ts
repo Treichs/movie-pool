@@ -40,7 +40,7 @@ export const saveBids = serverAction(async (form: FormData): Promise<ActionResul
   refresh();
   const { data: week } = await supabase
     .from("weeks")
-    .select("opens_at, closes_at")
+    .select("closes_at")
     .eq("id", weekId)
     .maybeSingle();
   const open = week && weekState(week, new Date()) === "open";

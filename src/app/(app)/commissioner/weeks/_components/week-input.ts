@@ -1,30 +1,5 @@
 import { type Problems, settle } from "@/lib/action-result";
-import { torontoInput } from "@/lib/toronto-time";
-
-/** Toronto's offset from UTC at a moment, in milliseconds (negative: behind). */
-const offsetAt = (time: number) =>
-  Date.parse(`${torontoInput(time)}:00Z`) - Math.floor(time / 60_000) * 60_000;
-
-/** A `YYYY-MM-DDTHH:mm` value naming a real date and time, wherever it is. */
-export function isCalendarTime(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
-  const time = Date.parse(`${value}:00Z`);
-  // Date.parse rolls February 30 over to March 2.
-  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
-}
-
-/**
- * A `datetime-local` value read as Toronto wall-clock time, as an ISO moment.
- * Null when it is not a time, or is one the clocks skip in spring.
- */
-export function fromTorontoInput(value: string): string | null {
-  if (!isCalendarTime(value)) return null;
-  const asUtc = Date.parse(`${value}:00Z`);
-  // The offset on either side of a clock change can differ, so check it twice.
-  let time = asUtc - offsetAt(asUtc);
-  time = asUtc - offsetAt(time);
-  return torontoInput(time) === value ? new Date(time).toISOString() : null;
-}
+import { fromTorontoInput, isCalendarTime } from "@/lib/toronto-time";
 
 function readWeekTimes(form: FormData, now = Date.now()) {
   const problems: Problems = {};

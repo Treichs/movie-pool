@@ -23,7 +23,7 @@ export default async function ScoresPage() {
   const { data: season, error } = await supabase
     .from("seasons")
     .select(
-      `id, name, previews_counted, weeks(id, number, weekend_of, opens_at, closes_at,
+      `id, name, previews_counted, weeks(id, number, weekend_of, closes_at,
       films(id, title, poster_path, removed_at, gross_m, tomatometer))`
     )
     .is("ended_at", null)

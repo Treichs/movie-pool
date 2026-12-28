@@ -103,7 +103,6 @@ function SeasonFacts({ results, playerId }: { results: SeasonView; playerId: str
 }
 
 function CurrentWeek({ week }: { week: ScheduleWeek }) {
-  // The rulebook: a week with no films does not open.
   const bidding = week.state === "open" && week.films.some((film) => !film.removed);
   const closes = `${formatTorontoTime(week.closesAt)}, Toronto time`;
 
@@ -113,20 +112,16 @@ function CurrentWeek({ week }: { week: ScheduleWeek }) {
         <CardTitle>
           <h2 className="flex items-center gap-3">
             Week {week.number}
-            {bidding ? (
+            {week.state === "open" ? (
               <Badge>Open</Badge>
-            ) : week.state === "closed" ? (
-              <Badge variant="secondary">Closed</Badge>
             ) : (
-              <Badge variant="outline">Not open</Badge>
+              <Badge variant="secondary">Closed</Badge>
             )}
           </h2>
         </CardTitle>
         <CardDescription>
-          Weekend of {formatDate(week.weekendOf)}.{" "}
-          {week.state === "upcoming"
-            ? `Bidding opens ${formatTorontoTime(week.opensAt)}, Toronto time.`
-            : `Bidding ${week.state === "closed" ? "closed" : "closes"} ${closes}.`}
+          Weekend of {formatDate(week.weekendOf)}. Bidding{" "}
+          {week.state === "closed" ? "closed" : "closes"} {closes}.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -175,8 +170,8 @@ function ComingUp({ weeks }: { weeks: ScheduleWeek[] }) {
               <div>
                 <h3 className="font-medium">Week {week.number}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Weekend of {formatDate(week.weekendOf)}. Bidding opens{" "}
-                  {formatTorontoTime(week.opensAt)}, Toronto time.
+                  Weekend of {formatDate(week.weekendOf)}. Bidding closes{" "}
+                  {formatTorontoTime(week.closesAt)}, Toronto time.
                 </p>
               </div>
               {week.films.length === 0 ? (
@@ -186,7 +181,10 @@ function ComingUp({ weeks }: { weeks: ScheduleWeek[] }) {
                   {week.films.map((film) => (
                     <li key={film.id} className="flex items-center gap-3">
                       <Poster path={film.posterPath} />
-                      <p className="min-w-0 font-medium wrap-anywhere">{film.title}</p>
+                      <div className="flex min-w-0 flex-col items-start gap-1">
+                        <p className="font-medium wrap-anywhere">{film.title}</p>
+                        {film.removed && <Badge variant="outline">Removed</Badge>}
+                      </div>
                     </li>
                   ))}
                 </ul>

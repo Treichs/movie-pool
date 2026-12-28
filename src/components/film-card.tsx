@@ -20,14 +20,11 @@ export function FilmBoard({ children }: { children: React.ReactNode }) {
 export function FilmCard({
   film,
   bids,
-  myBid,
   playerId,
   reveal,
 }: {
   film: WeekFilm;
   bids?: FilmBid[];
-  /** Shown only while `bids` is missing, as in a week that was postponed. */
-  myBid?: number;
   playerId: string;
   /** Turns the winning amounts over, starting `delay` ms in, once per `key`. */
   reveal?: { key: string; delay: number };
@@ -52,11 +49,7 @@ export function FilmCard({
         </p>
         {removed ? (
           <Badge variant="outline">Removed</Badge>
-        ) : !bids ? (
-          myBid !== undefined && (
-            <p className="font-medium tabular-nums">Your bid: ${myBid}</p>
-          )
-        ) : film.score === null ? (
+        ) : !bids ? null : film.score === null ? (
           <Badge variant="outline">Pending</Badge>
         ) : (
           <p className="font-medium tabular-nums">{formatPoints(film.score)} points</p>

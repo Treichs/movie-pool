@@ -100,7 +100,7 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
         <CardContent>
           {week.films.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {closed ? "No films." : "None yet. A week with no films does not open."}
+              {closed ? "No films." : "None yet."}
             </p>
           ) : (
             <ul className="-my-3 divide-y">

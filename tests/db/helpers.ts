@@ -6,8 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 import { expect } from "vitest";
 
 import { nextFriday } from "@/app/(app)/commissioner/_components/season-input";
-import { fromTorontoInput } from "@/app/(app)/commissioner/weeks/_components/week-input";
 import type { Database, SupabaseClient } from "@/lib/supabase";
+import { fromTorontoInput } from "@/lib/toronto-time";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const testRef = process.env.TEST_SUPABASE_REF;

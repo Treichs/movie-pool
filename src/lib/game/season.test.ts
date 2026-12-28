@@ -23,7 +23,6 @@ const week = (number: number, day: string, films: ReturnType<typeof film>[]) => 
   id: `w${number}`,
   number,
   weekend_of: `2026-12-${day}`,
-  opens_at: `2026-12-${day}T00:00:00Z`,
   closes_at: `2026-12-${day}T06:00:00Z`,
   films,
 });
@@ -142,46 +141,59 @@ describe("seasonResults", () => {
 
 describe("seasonSchedule", () => {
   const ids = (weeks: { id: string }[]) => weeks.map((w) => w.id);
+  /** The weekend after week 2 closed, while its results are still up. */
+  const SATURDAY = new Date("2026-12-12T12:00:00Z");
+  const scheduleOf = (weeks: SeasonRow["weeks"], now = SATURDAY, bids = data.bids) =>
+    seasonSchedule({ ...data, bids, season: { ...season, weeks } }, now);
 
-  test("the week This week shows, the weeks still to open, and the weeks played before it", () => {
-    const more = { ...season, weeks: [...season.weeks, week(4, "29", [])] };
-    const schedule = seasonSchedule({ ...data, season: more }, NOW);
+  test("the week This week shows, the open weeks after it, and the weeks played before it", () => {
+    const schedule = scheduleOf([week(4, "29", []), ...season.weeks]);
     expect(schedule.current).toMatchObject({ id: "w2", state: "closed" });
     expect(ids(schedule.upcoming)).toEqual(["w3", "w4"]);
+    expect(schedule.upcoming[0]).toMatchObject({ state: "open" });
     expect(ids(schedule.closed)).toEqual(["w1"]);
   });
 
-  test("once the next week opens, the week before it joins the weeks played", () => {
-    const schedule = seasonSchedule(data, new Date("2026-12-22T01:00:00Z"));
+  test("once the results give way, their week joins the weeks played", () => {
+    const schedule = scheduleOf(season.weeks, NOW);
     expect(schedule.current).toMatchObject({ id: "w3", state: "open" });
     expect(schedule.upcoming).toEqual([]);
     expect(ids(schedule.closed)).toEqual(["w2", "w1"]);
   });
 
+  test("an empty open week that closes before the one on show is not coming up", () => {
+    const weeks = [...season.weeks.slice(0, 2), week(3, "22", []), week(4, "29", [film("late", null, null)])];
+    const schedule = scheduleOf(weeks, NOW);
+    expect(schedule.current?.id).toBe("w4");
+    expect(schedule.upcoming).toEqual([]);
+  });
+
   test("films by title, a removed one marked once it could have been bid on", () => {
-    const { closed } = seasonSchedule(data, NOW);
-    expect(closed[0].films).toEqual([
+    expect(scheduleOf(season.weeks).closed[0].films).toEqual([
       { id: "backrooms", title: "Title backrooms", posterPath: null, removed: false },
       { id: "gone", title: "Title gone", posterPath: null, removed: true },
     ]);
   });
 
-  test("a film removed before its week opens is not shown", () => {
-    const early = film("early", null, null, "2026-12-20T00:00:00Z");
+  test("a film removed before an open week's close shows only to a reader who bid on it", () => {
+    const early = film("early", null, null, "2026-12-11T00:00:00Z");
     const weeks = [...season.weeks.slice(0, 2), week(3, "22", [film("soon", null, null), early])];
-    const { upcoming } = seasonSchedule({ ...data, season: { ...season, weeks } }, NOW);
-    expect(upcoming[0].films.map((f) => f.id)).toEqual(["soon"]);
+    const shown = (bids: SeasonData["bids"]) =>
+      scheduleOf(weeks, SATURDAY, bids).upcoming[0].films.map((f) => [f.id, f.removed]);
+    expect(shown(data.bids)).toEqual([["soon", false]]);
+    expect(shown([...data.bids, bid("w3", "early", "a", 4, false)])).toEqual([
+      ["early", true],
+      ["soon", false],
+    ]);
   });
 
-  test("a week that never had a film did not open, so it is not a week played", () => {
-    const weeks = [week(1, "03", []), ...season.weeks.slice(0, 1), season.weeks[2]];
-    const schedule = seasonSchedule({ ...data, season: { ...season, weeks } }, NOW);
-    expect(schedule.closed).toEqual([]);
+  test("a week that closed without a film is not a week played", () => {
+    const weeks = [week(1, "03", []), season.weeks[0], season.weeks[2]];
+    expect(scheduleOf(weeks).closed).toEqual([]);
   });
 
   test("nothing in a season with no weeks", () => {
-    const none = { ...data, season: { ...season, weeks: [] } };
-    expect(seasonSchedule(none, NOW)).toEqual({ current: null, upcoming: [], closed: [] });
+    expect(scheduleOf([])).toEqual({ current: null, upcoming: [], closed: [] });
   });
 });
 

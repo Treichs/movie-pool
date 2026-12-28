@@ -41,31 +41,23 @@ export default async function ThisWeekPage() {
 
   const { season, week, state, films, results } = view;
   const live = films.filter((film) => film.removed_at === null);
-  // The rulebook: a week with no films does not open.
   const bidding = state === "open" && live.length > 0;
   // The form already lists the films still up for bids.
   const listed = films.filter((film) => !bidding || film.removed_at !== null);
-  const nextMoment = {
-    upcoming: week.opens_at,
-    open: week.closes_at,
-    closed: view.next?.opens_at ?? null,
-  }[state];
 
   return (
     <>
-      <AutoRefresh at={nextMoment} />
+      <AutoRefresh at={view.refreshAt} />
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
             <h1 className="page-title">
               Week {week.number}
             </h1>
-            {bidding ? (
+            {state === "open" ? (
               <Badge>Open</Badge>
-            ) : state === "closed" ? (
-              <Badge variant="secondary">Closed</Badge>
             ) : (
-              <Badge variant="outline">Not open</Badge>
+              <Badge variant="secondary">Closed</Badge>
             )}
           </div>
           <p className="text-sm text-muted-foreground">
@@ -79,7 +71,7 @@ export default async function ThisWeekPage() {
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No films this week</EmptyTitle>
-            {state !== "closed" && (
+            {state === "open" && (
               <EmptyDescription>
                 If the commissioner adds one, you can bid on it here until bidding closes.
               </EmptyDescription>
@@ -110,7 +102,6 @@ export default async function ThisWeekPage() {
               key={film.id}
               film={film}
               bids={results?.[film.id]}
-              myBid={view.myBids[film.id]}
               playerId={session.player.id}
               // The whole board has turned within five seconds, however long it is.
               reveal={{
@@ -126,7 +117,7 @@ export default async function ThisWeekPage() {
 }
 
 function WeekTimes({
-  view: { week, state, remaining, next },
+  view: { week, state, remaining },
   bidding,
 }: {
   view: WeekView;
@@ -146,17 +137,9 @@ function WeekTimes({
   }
   return (
     <div className="flex flex-col gap-1 text-sm md:text-right">
-      {state === "upcoming" && (
-        <p>Bidding opens {formatTorontoTime(week.opens_at)}, Toronto time.</p>
-      )}
       <p>
         Bidding {state === "closed" ? "closed" : "closes"} {closes}.
       </p>
-      {state === "closed" && next && (
-        <p>
-          Week {next.number} opens {formatTorontoTime(next.opens_at)}, Toronto time.
-        </p>
-      )}
       <p className="font-semibold">You have ${remaining} left to bid.</p>
     </div>
   );
