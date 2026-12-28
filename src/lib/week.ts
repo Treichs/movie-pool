@@ -8,6 +8,7 @@ import {
   type WeekState,
   weekState,
 } from "@/lib/game/week";
+import { type Controls, weekControls } from "@/lib/game/week-controls";
 import { heldOn, type WeekBox, weekBoxes } from "@/lib/game/week-row";
 import { getSeasonBids } from "@/lib/season-bids";
 import type { Player } from "@/lib/session";
@@ -30,7 +31,10 @@ export type WeekFilm = Pick<
 export type FilmBid = { playerId: string; name: string; amount: number; won: boolean };
 
 export type WeekView = {
-  season: Pick<Tables<"seasons">, "id" | "name" | "min_bid" | "ended_at">;
+  season: Pick<
+    Tables<"seasons">,
+    "id" | "name" | "min_bid" | "ended_at" | "previews_counted"
+  >;
   week: Week;
   state: WeekState;
   /** Removed films included, once a player could have bid on them. */
@@ -39,6 +43,8 @@ export type WeekView = {
   myBids: Record<string, number>;
   /** The row of weeks, as this player sees it. */
   boxes: WeekBox[];
+  /** Null unless this player is the commissioner and the season is running. */
+  controls: Controls | null;
   budget: {
     /** What this player has not spent on closed weeks. */
     left: number;
@@ -78,7 +84,7 @@ export async function getWeekView(
   const seasons = supabase
     .from("seasons")
     .select(
-      "id, name, min_bid, ended_at, weeks(id, number, weekend_of, closes_at, films(id, removed_at))"
+      "id, name, min_bid, ended_at, previews_counted, weeks(id, number, weekend_of, closes_at, films(id, tmdb_id, removed_at, gross_m, tomatometer))"
     );
   const { data: found, error: seasonError } = await (
     seasonId ? seasons.eq("id", seasonId) : seasons.is("ended_at", null)
@@ -107,6 +113,7 @@ export async function getWeekView(
   const error = films.error ?? left.error ?? canBid.error ?? players.error;
   if (error) throw error;
 
+  const commissions = player.is_commissioner && season.ended_at === null;
   const closed = state === "closed";
   // The close can pass between `now` and the read, and then others' bids come too.
   const mine = seasonBids.filter((bid) => bid.player_id === player.id);
@@ -127,7 +134,8 @@ export async function getWeekView(
         .filter((bid) => bid.week_id === week.id)
         .map((bid) => [bid.film_id, bid.amount])
     ),
-    boxes: weekBoxes(weeks, seasonBids, player.id, now),
+    boxes: weekBoxes(weeks, seasonBids, player.id, now, commissions),
+    controls: commissions ? weekControls(weeks, week, now) : null,
     budget: {
       left: left.data!,
       canBid: canBid.data!,

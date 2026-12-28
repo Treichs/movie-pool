@@ -1,11 +1,17 @@
 import { formatTorontoDate } from "../format";
-import { onSlate, weekState } from "./week";
+import { onSlate, scoresDueAt, weekState } from "./week";
 
 type Week = {
   id: string;
   number: number;
+  weekend_of: string;
   closes_at: string;
-  films: { id: string; removed_at: string | null }[];
+  films: {
+    id: string;
+    removed_at: string | null;
+    gross_m: number | null;
+    tomatometer: number | null;
+  }[];
 };
 type Bid = { film_id: string; player_id: string; amount: number };
 
@@ -28,12 +34,21 @@ function openNote(week: Week, bids: Bid[], playerId: string) {
   return `$${mine.reduce((sum, bid) => sum + bid.amount, 0)} bid`;
 }
 
+function closedNote(week: Week, bids: Bid[], now: Date, commissioner: boolean) {
+  const unscored = week.films.some(
+    (film) => film.removed_at === null && (film.gross_m === null || film.tomatometer === null)
+  );
+  if (commissioner && unscored && now >= scoresDueAt(week)) return "To score";
+  return week.films.some((film) => onSlate(film, week, bids)) ? "Results" : "No films";
+}
+
 /** The row of weeks. An open week's box depends on nobody's bids but this player's. */
 export const weekBoxes = (
   weeks: Week[],
   bids: Bid[],
   playerId: string,
-  now: Date
+  now: Date,
+  commissioner = false
 ): WeekBox[] =>
   [...weeks].sort(byNumber).map((week) => {
     const { id, number } = week;
@@ -41,8 +56,7 @@ export const weekBoxes = (
       const day = formatTorontoDate(week.closes_at);
       return { id, number, day, note: openNote(week, bids, playerId) };
     }
-    const played = week.films.some((film) => onSlate(film, week, bids));
-    return { id, number, day: "Closed", note: played ? "Results" : "No films" };
+    return { id, number, day: "Closed", note: closedNote(week, bids, now, commissioner) };
   });
 
 /** The numbers of the other open weeks whose bids hold some of this player's money. */

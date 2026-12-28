@@ -6,11 +6,17 @@ const NOW = new Date("2027-01-04T12:00:00Z");
 const PAST = "2026-12-31T17:00:00+00:00";
 const JAN_7 = "2027-01-07T17:00:00+00:00";
 
-const film = (id: string, removed_at: string | null = null) => ({ id, removed_at });
+const film = (
+  id: string,
+  removed_at: string | null = null,
+  gross_m: number | null = null,
+  tomatometer: number | null = null
+) => ({ id, removed_at, gross_m, tomatometer });
 const gone = (id: string) => film(id, "2026-12-20T00:00:00+00:00");
 const week = (number: number, closes_at: string, films: ReturnType<typeof film>[]) => ({
   id: `week-${number}`,
   number,
+  weekend_of: "2027-01-01",
   closes_at,
   films,
 });
@@ -69,6 +75,34 @@ describe("weekBoxes", () => {
       { id: "week-1", number: 1, day: "Jan 7", note: "No bids" },
       { id: "week-2", number: 2, day: "Jan 7", note: "$9 bid" },
     ]);
+  });
+});
+
+describe("the commissioner's closed week", () => {
+  // Monday 00:00 in Toronto after the weekend of Jan 1.
+  const DUE = new Date("2027-01-04T05:00:00Z");
+  const BEFORE = new Date(DUE.getTime() - 1);
+
+  test.each([
+    ["before the scores are due", [film("a")], BEFORE, "Results"],
+    ["from the moment they are due", [film("a")], DUE, "To score"],
+    ["a gross and no Tomatometer", [film("a", null, 12)], DUE, "To score"],
+    [
+      "every film has both, one a Tomatometer of 0",
+      [film("a", null, 12, 0), film("b", null, 3, 80)],
+      DUE,
+      "Results",
+    ],
+    [
+      "the only film without a score was removed after the close",
+      [film("a", null, 12, 50), film("b", "2027-01-02T00:00:00+00:00")],
+      DUE,
+      "Results",
+    ],
+  ])("%s", (_, films, now, note) => {
+    const weeks = [week(1, PAST, films)];
+    expect(weekBoxes(weeks, [], "me", now, true)[0].note).toBe(note);
+    expect(weekBoxes(weeks, [], "me", now)[0].note).toBe("Results");
   });
 });
 

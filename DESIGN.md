@@ -261,7 +261,7 @@ The pill and panel corners are set once for the whole theme and override the sto
 ### Week box
 - **Use:** one per week of the season, in a row above the title of This week. The row scrolls inside itself, never the page, and starts at the week on show.
 - **Box:** a link 104px wide and at least 84px tall, with the poster's 16.8px corners, a faint 1px edge (white at 10%), 12px of padding each side and 8px above and below. Boxes are 8px apart. "Week 2" in 600-weight 16px, then two 14px lines: the close date or "Closed", and a note.
-- **Note:** "No films yet", "No bids" or "$20 bid" while open; "Results" or "No films" once closed. An open week's note counts only your own bids, so it keeps the Sealed Rule.
+- **Note:** "No films yet", "No bids" or "$20 bid" while open; "Results" or "No films" once closed. For the commissioner, a closed week that still needs a score reads "To score" from the Monday after its weekend. An open week's note counts only your own bids, so it keeps the Sealed Rule.
 - **States:** Board Charcoal with a white week number and Soft White lines, Field grey on hover. The week on show is white with black text. Keyboard focus adds a white edge and a 3px soft white ring. While a chosen week is on its way, the loader sits on its date line.
 - **Scroll buttons:** from 768px, a round 48px button with a 20px chevron, only while there is more row on its side. Save Bar grey with a Field Edge outline, because an outlined button would be see-through over a box. It lies over the end of the row, and from 1280px stands 8px outside it, in the side margin. A phone swipes instead.
 

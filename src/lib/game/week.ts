@@ -36,6 +36,14 @@ export function mondayEmailAt(closesAt: string) {
   return new Date(noon <= latest ? noon : mondayNoon(latest, -1));
 }
 
+/** 00:00 on the Monday after the weekend, but never within 24 hours of the close. */
+export function scoresDueAt({ weekend_of, closes_at }: { weekend_of: string; closes_at: string }) {
+  // `weekend_of` is a Friday, and midnight is never an hour the clocks skip.
+  const monday = new Date(Date.parse(weekend_of) + 3 * DAY).toISOString().slice(0, 10);
+  const midnight = Date.parse(fromTorontoInput(`${monday}T00:00`)!);
+  return new Date(Math.max(midnight, Date.parse(closes_at) + DAY));
+}
+
 /**
  * The week to show when nobody asked for one: the last results until their
  * Monday noon, then the next week to close that has a film. `bids` are the ones
