@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import type { FilmScore } from "./score-input";
 import {
   ChangeDialog,
   CloseDialog,
@@ -32,6 +33,13 @@ type Shown = {
   week: Week & { state: WeekState };
   controls: Controls;
   bids: OwnBids;
+  scores: {
+    /** Where the ones typed but not saved are kept. */
+    draftKey: string;
+    previewsCounted: boolean;
+    /** The week's films that aren't removed, with what is saved for each. */
+    films: FilmScore[];
+  };
 };
 
 const WeekControlsContext = createContext<
@@ -68,7 +76,8 @@ export function WeekControls({ children, ...shown }: Shown & { children: ReactNo
   if (week.state === "open" && !(panel in panels)) {
     setPanels({ ...panels, [panel]: bids.filmIds.length === 0 });
   }
-  const panelOpen = panels[panel] ?? false;
+  // A closed week's opens by itself once scores are due, until someone chooses.
+  const panelOpen = panels[panel] ?? controls.scoresDue;
   const setPanelOpen = (open: boolean) => setPanels((now) => ({ ...now, [panel]: open }));
 
   return (
@@ -94,18 +103,36 @@ export function useWeekControls() {
   return value;
 }
 
-/** What can be done about the close of the week on show. */
+/** What can be done about the week on show: when it closes, then its scores. */
 export function WeekLinks() {
-  const { week, controls, ask } = useWeekControls();
-  if (week.state !== "open") return null;
+  const { week, controls, scores, ask, panelOpen, setPanelOpen } = useWeekControls();
+  if (week.state === "closed" && scores.films.length === 0) return null;
 
   return (
     <div className="flex gap-8 text-sm md:justify-end">
-      <LinkButton id="change-close" onClick={() => ask({ kind: "change" })}>
-        Change<span className="sr-only"> when week {week.number} closes</span>
-      </LinkButton>
+      {week.state === "closed" ? (
+        <LinkButton
+          id="score-link"
+          aria-expanded={panelOpen}
+          onClick={() => setPanelOpen(!panelOpen)}
+        >
+          {scores.films.every((film) => film.tomatometer !== null) ? "Edit" : "Enter"} scores
+        </LinkButton>
+      ) : (
+        <LinkButton
+          id="change-close"
+          aria-haspopup="dialog"
+          onClick={() => ask({ kind: "change" })}
+        >
+          Change<span className="sr-only"> when week {week.number} closes</span>
+        </LinkButton>
+      )}
       {controls.closesNext && (
-        <LinkButton id="close-now" onClick={() => ask({ kind: "close" })}>
+        <LinkButton
+          id="close-now"
+          aria-haspopup="dialog"
+          onClick={() => ask({ kind: "close" })}
+        >
           Close now
         </LinkButton>
       )}
@@ -113,14 +140,9 @@ export function WeekLinks() {
   );
 }
 
-/** Opens a dialog, and looks like a text link. */
+/** Looks like a text link. */
 function LinkButton(props: ComponentProps<"button">) {
   return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      className={cn(textLinkClass(), "cursor-pointer")}
-      {...props}
-    />
+    <button type="button" className={cn(textLinkClass(), "cursor-pointer")} {...props} />
   );
 }

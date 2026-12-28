@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AutoRefresh } from "../_components/auto-refresh";
-import { draftKey } from "../_components/bid-draft";
+import { draftKey, scoreDraftKey } from "../_components/bid-draft";
 import { BidForm } from "../_components/bid-form";
 import { TimeLeft } from "../_components/time-left";
 import { WeekBoxes } from "../_components/week-boxes";
@@ -157,6 +157,16 @@ export default async function ThisWeekPage({
         draftKey: draftKey(session.player.id, week.id),
         saved: view.myBids,
         filmIds: live.map((film) => film.id),
+      }}
+      scores={{
+        draftKey: scoreDraftKey(session.player.id, week.id),
+        previewsCounted: season.previews_counted,
+        films: live.map(({ id, title, gross_m, tomatometer }) => ({
+          id,
+          title,
+          gross_m,
+          tomatometer,
+        })),
       }}
     >
       {content}

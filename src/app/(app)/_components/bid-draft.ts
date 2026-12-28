@@ -1,14 +1,18 @@
 import { parseBid } from "@/lib/game/bid";
 
-// Bids typed but not saved, by film id. They survive the form disappearing: a
-// page that fails to load, or the phone dropping the tab. sessionStorage can
-// throw when the browser blocks it; typing then works without surviving that.
+// Numbers typed but not saved: bids by film id, and the commissioner's scores by
+// field name. They survive the form disappearing: a page that fails to load, or
+// the phone dropping the tab. sessionStorage can throw when the browser blocks
+// it; typing then works without surviving that.
 export type Draft = Record<string, string>;
 
-const PREFIX = "bids:";
+const BIDS = "bids:";
+const SCORES = "scores:";
 
-export const draftKey = (playerId: string, weekId: string) =>
-  `${PREFIX}${playerId}:${weekId}`;
+export const draftKey = (playerId: string, weekId: string) => `${BIDS}${playerId}:${weekId}`;
+
+export const scoreDraftKey = (playerId: string, weekId: string) =>
+  `${SCORES}${playerId}:${weekId}`;
 
 export function saveDraft(key: string, draft: Draft) {
   try {
@@ -39,6 +43,10 @@ export function parseDraft(stored: string | null): Draft {
   }
 }
 
+/** What is left of a draft after a save: anything typed while the save was running. */
+export const unsent = (draft: Draft, sent: (field: string) => unknown): Draft =>
+  Object.fromEntries(Object.entries(draft).filter(([field, value]) => value !== sent(field)));
+
 /** Whether a bid typed on one of these films differs from the saved one. */
 export const unsavedBids = (
   draft: Draft,
@@ -55,7 +63,7 @@ export const unsavedBids = (
 export function clearDrafts() {
   try {
     Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index))
-      .filter((key) => key?.startsWith(PREFIX))
+      .filter((key) => key?.startsWith(BIDS) || key?.startsWith(SCORES))
       .forEach((key) => sessionStorage.removeItem(key!));
   } catch {}
 }

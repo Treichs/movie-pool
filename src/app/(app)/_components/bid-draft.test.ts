@@ -1,6 +1,14 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { clearDrafts, type Draft, draftKey, parseDraft, unsavedBids } from "./bid-draft";
+import {
+  clearDrafts,
+  type Draft,
+  draftKey,
+  parseDraft,
+  scoreDraftKey,
+  unsavedBids,
+  unsent,
+} from "./bid-draft";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,11 +38,23 @@ test.each([
   }
 );
 
+test("unsent keeps only what was typed since the save was sent", () => {
+  const sent = new Map([
+    ["same", "12"],
+    ["changed", "5"],
+    ["cleared", ""],
+  ]);
+  const draft = { same: "12", changed: "55", cleared: "", added: "7" };
+  expect(unsent(draft, (field) => sent.get(field))).toEqual({ changed: "55", added: "7" });
+});
+
 test("clearDrafts removes every draft and nothing else", () => {
   const stored = new Map([
     [draftKey("me", "week-1"), "{}"],
     ["sign-in-pending", "{}"],
+    [scoreDraftKey("me", "week-1"), "{}"],
     [draftKey("me", "week-2"), "{}"],
+    ["my-scores:", "{}"],
   ]);
   vi.stubGlobal("sessionStorage", {
     get length() {
@@ -44,5 +64,5 @@ test("clearDrafts removes every draft and nothing else", () => {
     removeItem: (key: string) => stored.delete(key),
   });
   clearDrafts();
-  expect([...stored.keys()]).toEqual(["sign-in-pending"]);
+  expect([...stored.keys()]).toEqual(["sign-in-pending", "my-scores:"]);
 });

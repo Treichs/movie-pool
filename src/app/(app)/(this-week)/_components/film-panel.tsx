@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { FilmOption, FilmSearch } from "./film-search";
+import { ScoreGrid } from "./score-grid";
 import { useWeekControls } from "./week-controls";
 import { MOST_OPENING, type OpeningFilm, openingDays } from "./week-input";
 import { Button } from "@/components/ui/button";
@@ -22,22 +23,25 @@ import { formatDate } from "@/lib/format";
 
 /** The one spot under the week's title for what the commissioner is working on. */
 export function WeekPanel() {
-  const { week, panelOpen, setPanelOpen } = useWeekControls();
-  if (week.state !== "open") return null;
+  const { week, scores, panelOpen, setPanelOpen } = useWeekControls();
 
-  // The pressed button leaves, so what comes in its place takes the focus.
-  function show(open: boolean) {
+  /** The pressed button leaves, so the control named by `focusId` takes the focus. */
+  function show(open: boolean, focusId: string) {
     flushSync(() => setPanelOpen(open));
-    document.getElementById(open ? "add-films" : "add-a-film")?.focus({ preventScroll: true });
+    document.getElementById(focusId)?.focus({ preventScroll: true });
   }
 
-  if (panelOpen) return <FilmPanel key={week.id} onDone={() => show(false)} />;
+  if (week.state === "closed") {
+    if (!panelOpen || scores.films.length === 0) return null;
+    return <ScoreGrid key={scores.draftKey} onHide={() => show(false, "score-link")} />;
+  }
+  if (panelOpen) return <FilmPanel key={week.id} onDone={() => show(false, "add-a-film")} />;
   return (
     <Button
       id="add-a-film"
       type="button"
       variant="ghost"
-      onClick={() => show(true)}
+      onClick={() => show(true, "add-films")}
       className="-mx-px h-auto justify-start gap-4 rounded-xl! px-0!"
     >
       <span className="grid size-12 place-items-center rounded-md bg-secondary">

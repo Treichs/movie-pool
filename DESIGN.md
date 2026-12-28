@@ -265,6 +265,9 @@ The pill and panel corners are set once for the whole theme and override the sto
 - **States:** Board Charcoal with a white week number and Soft White lines, Field grey on hover. The week on show is white with black text. Keyboard focus adds a white edge and a 3px soft white ring. While a chosen week is on its way, the loader sits on its date line.
 - **Scroll buttons:** from 768px, a round 48px button with a 20px chevron, only while there is more row on its side. Save Bar grey with a Field Edge outline, because an outlined button would be see-through over a box. It lies over the end of the row, and from 1280px stands 8px outside it, in the side margin. A phone swipes instead.
 
+### Commissioner's controls
+- **Style:** quiet links on the closing line, one Add row above the films, a three-dot menu per film, and one panel under the week's title for adding films or entering scores. Only the commissioner sees them.
+
 ### Badges
 - **Style:** small pills, 12px text. White for "Open", grey for "Closed", outlined for "Pending" and "Removed". A badge states a fact about a week or film; it is never amber.
 - **No dot:** this sets aside the design principles' section 11 (Table presentation), which pairs a status with a coloured dot. The word already says it, and a second colour would compete with amber. It covers every badge.

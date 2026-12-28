@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 
+import { readScores } from "./_components/score-input";
 import { parseWeekClose } from "./_components/week-input";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
@@ -119,4 +120,23 @@ export const moveFilm = serverAction(async (form: FormData): Promise<ActionResul
 
   refresh();
   return ok(undefined, `${film.data.title} is on week ${week.data.number} now.`);
+});
+
+/** Saves the scores of a closed week's films, all of them or none. */
+export const saveScores = serverAction(async (form: FormData): Promise<ActionResult> => {
+  const { supabase } = await requireCommissioner();
+  const weekId = String(form.get("week") ?? "");
+  if (!isUuid(weekId)) return fail("That week does not exist.");
+
+  const scores = readScores(form);
+  if (!scores.ok) return scores;
+
+  const { error } = await supabase.rpc("record_scores", {
+    week_id: weekId,
+    scores: scores.data,
+  });
+  // After a refusal too: a film removed since the page was read leaves the grid.
+  refresh();
+  if (error) return dbFailure(error);
+  return ok(undefined, "Scores saved.");
 });
