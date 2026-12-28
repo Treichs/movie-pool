@@ -112,7 +112,7 @@ Films are acquired through **blind sealed bids**. What is sealed is the whole bi
 >
 > **What this does not change:** bids stay sealed until the close, everything is revealed together, and there is still no late bid.
 
-> **Rule change — [date]. Every week is open from the start.**
+> **Rule change — 2026-12-28. Every week is open from the start.**
 >
 > **What it was:** each season set a weekly open time and close time. One week was open at a time, and none between a close and the next open.
 >
@@ -263,7 +263,7 @@ These do not block the rulebook but should be resolved before or during applicat
  
 - **OQ-1 — Multi-film budget exposure — RESOLVED:** A player's remaining budget is checked against the **sum of all their bids on weeks that haven't closed** (worst-case exposure), so they can always afford every film they might win and can never be over-committed. Money is still deducted only for films actually won; losing bids cost nothing. See §2 and §4.
 - **OQ-2 — Bid ties and identical amounts:** Confirmed that identical amounts tie into a winning tier. No further tie-break is applied. (Documented here for the app to enforce as-is unless changed.)
-- **OQ-3 — Late or missing bids — RESOLVED (2026-08-02, second revision — supersedes both earlier resolutions; extended 2026-12-21 and [date]):** The weekly deadline is **system-enforced and final**. The deadline *is* the close: at that moment the week locks itself and every amount is revealed, so there is no window in which a late bid could exist and **no late-offer mechanism** (see §4). A missed deadline simply costs that week's films. The commissioner may move a week's close, later included, or close the next week early, but only before that week closes; once a week has closed it stays closed.
+- **OQ-3 — Late or missing bids — RESOLVED (2026-08-02, second revision — supersedes both earlier resolutions; extended 2026-12-21 and 2026-12-28):** The weekly deadline is **system-enforced and final**. The deadline *is* the close: at that moment the week locks itself and every amount is revealed, so there is no window in which a late bid could exist and **no late-offer mechanism** (see §4). A missed deadline simply costs that week's films. The commissioner may move a week's close, later included, or close the next week early, but only before that week closes; once a week has closed it stays closed.
   - The first resolution (advisory deadline, manual close as the only gate) applied through Season 33.
   - The second (enforced deadline plus sealed late offers awaiting commissioner acceptance) was written 2026-08-02 and never ran a season. It was withdrawn the same day: late offers only made sense while the deadline was soft *and* the close was manual, and making the close automatic removed both.
 - **OQ-4 — Awards / tie-breaks — RESOLVED, and extended 2026-08-12:** When an award has multiple tied recipients, the award's **monetary value is split equally among them** — a positive prize is divided; the Dessert Prize (a negative) splits the penalty across the tied worst-pickers.
