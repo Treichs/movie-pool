@@ -2,9 +2,9 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { type FormEvent, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
-import { toast } from "sonner";
 
 import { useDraft } from "../../_components/use-draft";
+import { useSayIfGone } from "../../_components/use-say-if-gone";
 import { saveScores } from "../actions";
 import { scoreProblems, typedPoints, unsavedScores } from "./score-input";
 import { useWeekControls } from "./week-controls";
@@ -36,14 +36,8 @@ export function ScoreGrid({ onHide }: { onHide: () => void }) {
   } = useWeekControls();
   const { draft, edit, settle } = useDraft(draftKey);
   const grid = useRef<HTMLFormElement>(null);
-
-  // A failure the grid has not shown yet, in words that make sense without it: it
-  // can be hidden, or its week left, while a save is running.
-  const unseen = useRef<string | null>(null);
-  const sayIfGone = (message: string) => {
-    if (grid.current) unseen.current = message;
-    else toast.error(message);
-  };
+  // It can be hidden, or its week left, while a save is running.
+  const { sayIfGone, shown } = useSayIfGone(grid);
 
   const form = useActionForm(
     async (data: FormData) => {
@@ -68,15 +62,7 @@ export function ScoreGrid({ onHide }: { onHide: () => void }) {
   );
   const { result } = form;
 
-  useEffect(() => {
-    unseen.current = null;
-  }, [result]);
-  useEffect(
-    () => () => {
-      if (unseen.current) toast.error(unseen.current);
-    },
-    []
-  );
+  useEffect(() => shown(), [result, shown]);
 
   // With every gross in and nothing typed since, the results take over again.
   const onSaved = useEffectEvent(() => {

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { saveBids } from "../actions";
 import { unsavedBids } from "./bid-draft";
 import { useDraft } from "./use-draft";
+import { useSayIfGone } from "./use-say-if-gone";
 import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,14 +73,7 @@ export function BidForm({
   // so a new one isn't called wrong while it is still being typed.
   const [wrong, setWrong] = useState<Record<string, boolean>>({});
   const form = useRef<HTMLFormElement>(null);
-  // A failure the form has not shown yet, in words that make sense without it.
-  // React holds back a week tapped during a save until the save has its result,
-  // so the form can leave in the same step that would have shown it.
-  const unseen = useRef<string | null>(null);
-  const sayIfGone = (message: string) => {
-    if (form.current) unseen.current = message;
-    else toast.error(message);
-  };
+  const { sayIfGone, shown } = useSayIfGone(form);
 
   const [result, submit, pending] = useActionState(
     async (_previous: ActionResult | null, data: FormData): Promise<ActionResult> => {
@@ -114,15 +108,7 @@ export function BidForm({
     null
   );
 
-  useEffect(() => {
-    unseen.current = null;
-  }, [result]);
-  useEffect(
-    () => () => {
-      if (unseen.current) toast.error(unseen.current);
-    },
-    []
-  );
+  useEffect(() => shown(), [result, shown]);
 
   const current = result === dismissed ? null : result;
   const refusal = current && !current.ok ? current : null;
