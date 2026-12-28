@@ -8,14 +8,25 @@ import {
   useState,
 } from "react";
 
-import { ChangeDialog, CloseDialog, type OwnBids } from "./week-dialogs";
+import {
+  ChangeDialog,
+  CloseDialog,
+  type Film,
+  MoveDialog,
+  type OwnBids,
+  RemoveDialog,
+} from "./week-dialogs";
 import { textLinkClass } from "@/components/text-link";
 import type { WeekState } from "@/lib/game/week";
 import type { Controls } from "@/lib/game/week-controls";
 import { cn } from "@/lib/utils";
 import type { Week } from "@/lib/week";
 
-type Question = { kind: "change" } | { kind: "close" };
+type Question =
+  | { kind: "change" }
+  | { kind: "close" }
+  // The film as it was when asked about: it can leave the page before the dialog does.
+  | { kind: "move" | "remove"; film: Film };
 
 type Shown = {
   week: Week & { state: WeekState };
@@ -33,7 +44,7 @@ const WeekControlsContext = createContext<
  * bids along with its own answer.
  */
 export function WeekControls({ children, ...shown }: Shown & { children: ReactNode }) {
-  const { week, bids } = shown;
+  const { week, controls, bids } = shown;
   const [question, ask] = useState<Question | null>(null);
   // The browser's Back button can put another week under an open question.
   const [askedOn, setAskedOn] = useState(week.id);
@@ -49,6 +60,12 @@ export function WeekControls({ children, ...shown }: Shown & { children: ReactNo
       {question?.kind === "change" && <ChangeDialog week={week} onClosed={onClosed} />}
       {question?.kind === "close" && (
         <CloseDialog week={week} bids={bids} onClosed={onClosed} />
+      )}
+      {question?.kind === "move" && (
+        <MoveDialog film={question.film} weeks={controls.otherOpen} onClosed={onClosed} />
+      )}
+      {question?.kind === "remove" && (
+        <RemoveDialog film={question.film} state={week.state} onClosed={onClosed} />
       )}
     </WeekControlsContext>
   );
@@ -67,29 +84,25 @@ export function WeekLinks() {
 
   return (
     <div className="flex gap-8 text-sm md:justify-end">
-      <LinkButton onClick={() => ask({ kind: "change" })}>
+      <LinkButton id="change-close" onClick={() => ask({ kind: "change" })}>
         Change<span className="sr-only"> when week {week.number} closes</span>
       </LinkButton>
       {controls.closesNext && (
-        <LinkButton onClick={() => ask({ kind: "close" })}>Close now</LinkButton>
+        <LinkButton id="close-now" onClick={() => ask({ kind: "close" })}>
+          Close now
+        </LinkButton>
       )}
     </div>
   );
 }
 
 /** Opens a dialog, and looks like a text link. */
-function LinkButton({ onClick, ...props }: ComponentProps<"button">) {
+function LinkButton(props: ComponentProps<"button">) {
   return (
     <button
       type="button"
       aria-haspopup="dialog"
       className={cn(textLinkClass(), "cursor-pointer")}
-      onClick={(event) => {
-        // Safari doesn't focus a button it clicks, and the dialog gives the focus
-        // back to what had it.
-        event.currentTarget.focus();
-        onClick?.(event);
-      }}
       {...props}
     />
   );

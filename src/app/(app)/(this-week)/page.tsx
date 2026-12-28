@@ -6,6 +6,7 @@ import { draftKey } from "../_components/bid-draft";
 import { BidForm } from "../_components/bid-form";
 import { TimeLeft } from "../_components/time-left";
 import { WeekBoxes } from "../_components/week-boxes";
+import { FilmMenu } from "./_components/film-menu";
 import { WeekControls, WeekLinks } from "./_components/week-controls";
 import { FilmBoard, FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,8 @@ export default async function ThisWeekPage({
   const bidding = state === "open" && live.length > 0;
   // The form already lists the films still up for bids.
   const listed = films.filter((film) => !bidding || film.removed_at !== null);
+  const menuFor = ({ id, title, removed_at }: (typeof films)[number]) =>
+    controls && removed_at === null && { menu: <FilmMenu film={{ id, title }} /> };
 
   const content = (
     <>
@@ -104,6 +107,7 @@ export default async function ThisWeekPage({
             title: film.title,
             posterPath: film.poster_path,
             inTheatres: film.release_date && formatDate(film.release_date),
+            ...menuFor(film),
           }))}
           myBids={view.myBids}
           draftKey={draftKey(session.player.id, week.id)}
@@ -117,6 +121,7 @@ export default async function ThisWeekPage({
               film={film}
               bids={results?.[film.id]}
               playerId={session.player.id}
+              {...menuFor(film)}
               // The whole board has turned within five seconds, however long it is.
               reveal={{
                 key: `reveal-${week.id}`,

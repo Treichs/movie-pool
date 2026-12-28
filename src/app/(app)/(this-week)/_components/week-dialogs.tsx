@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 
 import { parseDraft, readDraft, unsavedBids } from "../../_components/bid-draft";
-import { closeWeek, setWeekClose } from "../actions";
+import { closeWeek, moveFilm, removeFilm, setWeekClose } from "../actions";
 import { weekCloseProblems } from "./week-input";
 import {
   AlertDialog,
@@ -17,10 +17,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { announced, useActionForm } from "@/components/use-action-form";
 import type { ActionResult, Problems } from "@/lib/action-result";
+import { formatTorontoTime } from "@/lib/format";
+import type { WeekState } from "@/lib/game/week";
 import { torontoInput } from "@/lib/toronto-time";
+import { cn } from "@/lib/utils";
 
 /** The commissioner's own bids on the week, saved and typed. */
 export type OwnBids = {
@@ -31,6 +41,11 @@ export type OwnBids = {
   /** The films still up for bids. */
   filmIds: string[];
 };
+
+export type Film = { id: string; title: string };
+
+/** The id of the button that opens a film's menu. */
+export const filmMenuId = (film: Film) => `film-menu-${film.id}`;
 
 /**
  * A question with its form inside. It is open from the moment it is rendered and
@@ -45,6 +60,8 @@ export function ConfirmDialog({
   ids,
   action,
   check,
+  incomplete = false,
+  askedBy,
   focusTitle = false,
   onClosed,
   children,
@@ -58,6 +75,10 @@ export function ConfirmDialog({
   ids: Record<string, string>;
   action: (form: FormData) => Promise<ActionResult>;
   check?: (form: FormData) => Problems;
+  /** A choice is still missing, so nobody can say yes yet. */
+  incomplete?: boolean;
+  /** The id of the control that asked, which gets the focus back. */
+  askedBy: string;
   /** For a yes that takes the control that asked off the page: the week's title gets the focus. */
   focusTitle?: boolean;
   onClosed: () => void;
@@ -80,7 +101,10 @@ export function ConfirmDialog({
     >
       <AlertDialogContent
         finalFocus={() =>
-          (done && focusTitle && document.getElementById("week-title")) || true
+          // A yes that brings another week drops the question while it still saves.
+          document.getElementById((done || form.pending) && focusTitle ? "week-title" : askedBy) ??
+          // The clock or another tab can take away the control that asked.
+          document.getElementById("week-title")
         }
       >
         <form onSubmit={form.onSubmit} {...form.checks} noValidate className="grid gap-4">
@@ -98,8 +122,10 @@ export function ConfirmDialog({
             <Button
               type="submit"
               variant={destructive ? "destructive" : "default"}
-              disabled={form.pending}
+              disabled={form.pending || incomplete}
               focusableWhenDisabled
+              // The stock look of a disabled button, which one that keeps its focus misses.
+              className={cn(incomplete && "pointer-events-none opacity-50")}
             >
               {form.pending && <Spinner />}
               {submit}
@@ -129,6 +155,7 @@ export function ChangeDialog({
       ids={{ week: week.id }}
       action={setWeekClose}
       check={weekCloseProblems}
+      askedBy="change-close"
       onClosed={onClosed}
     >
       {(errorFor) => {
@@ -183,6 +210,88 @@ export function CloseDialog({
       destructive
       ids={{ week: week.id }}
       action={closeWeek}
+      askedBy="close-now"
+      focusTitle
+      onClosed={onClosed}
+    />
+  );
+}
+
+export function MoveDialog({
+  film,
+  weeks,
+  onClosed,
+}: {
+  film: Film;
+  /** The weeks it can go to. */
+  weeks: { id: string; number: number; closes_at: string }[];
+  onClosed: () => void;
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  // A refreshed page may no longer list the chosen week.
+  const target = weeks.find(({ id }) => id === chosen)?.id ?? null;
+  const items = weeks.map(({ id, number, closes_at }) => ({
+    value: id,
+    label: `Week ${number}, closes ${formatTorontoTime(closes_at)}`,
+  }));
+
+  return (
+    <ConfirmDialog
+      title={`Move ${film.title}?`}
+      description="Any bids on it move too. Players can change them until the new week closes."
+      submit="Move film"
+      ids={{ film: film.id, week: target ?? "" }}
+      action={moveFilm}
+      incomplete={!target}
+      askedBy={filmMenuId(film)}
+      focusTitle
+      onClosed={onClosed}
+    >
+      {() => (
+        <Field>
+          <FieldLabel htmlFor="new-week">New week</FieldLabel>
+          <Select value={target} onValueChange={setChosen} items={items}>
+            <SelectTrigger id="new-week" className="w-full">
+              <SelectValue placeholder="Choose a week" />
+            </SelectTrigger>
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
+    </ConfirmDialog>
+  );
+}
+
+/** Removing only flags the film, which is the refund. */
+export function RemoveDialog({
+  film,
+  state,
+  onClosed,
+}: {
+  film: Film;
+  /** Whether its week is still open. */
+  state: WeekState;
+  onClosed: () => void;
+}) {
+  return (
+    <ConfirmDialog
+      title={`Remove ${film.title}?`}
+      description={
+        state === "open"
+          ? "Any bids on it are cancelled. You can add it again, but bidding on it starts over."
+          : "It scores for no one, and every winner is refunded their bid in full. This can't be undone."
+      }
+      submit="Remove"
+      destructive
+      ids={{ film: film.id }}
+      action={removeFilm}
+      askedBy={filmMenuId(film)}
       focusTitle
       onClosed={onClosed}
     />

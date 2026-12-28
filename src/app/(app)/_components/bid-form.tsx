@@ -3,6 +3,7 @@
 import { CircleCheckIcon } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import {
+  type ReactNode,
   startTransition,
   useActionState,
   useEffect,
@@ -36,6 +37,8 @@ export type BidFilm = {
   title: string;
   posterPath: string | null;
   inTheatres: string | null;
+  /** Sits at the end of the title's line. */
+  menu?: ReactNode;
 };
 
 const neverChanges = () => () => {};
@@ -179,6 +182,15 @@ export function BidForm({
           const error =
             (wrong[film.id] && problemWith(value, minBid)) ||
             (refusal?.field === name ? refusal.error : null);
+          const title = (
+            <FieldLabel
+              htmlFor={name}
+              className="block text-xl leading-tight font-bold tracking-tight wrap-anywhere"
+            >
+              <span className="sr-only">Your bid on </span>
+              {film.title}
+            </FieldLabel>
+          );
           return (
             <Field
               key={film.id}
@@ -188,13 +200,14 @@ export function BidForm({
             >
               <Poster path={film.posterPath} size="card" title={film.title} />
               <FieldContent className="min-w-0 gap-1 md:flex-1">
-                <FieldLabel
-                  htmlFor={name}
-                  className="block text-xl leading-tight font-bold tracking-tight wrap-anywhere"
-                >
-                  <span className="sr-only">Your bid on </span>
-                  {film.title}
-                </FieldLabel>
+                {film.menu ? (
+                  <div className="flex items-start justify-between gap-2">
+                    {title}
+                    {film.menu}
+                  </div>
+                ) : (
+                  title
+                )}
                 {film.inTheatres && (
                   <FieldDescription>In theatres {film.inTheatres}</FieldDescription>
                 )}

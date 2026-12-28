@@ -54,3 +54,12 @@ test.each(Object.entries(actions))(
     expect(searchMovies).not.toHaveBeenCalled();
   }
 );
+
+test("removing a film never says whether anyone had bid on it", async () => {
+  vi.mocked(requireCommissioner).mockResolvedValue({
+    supabase: { rpc, from },
+  } as unknown as Awaited<ReturnType<typeof requireCommissioner>>);
+
+  expect(await actions.removeFilm(form())).toMatchObject({ ok: true, notice: "Film removed." });
+  expect(rpc).toHaveBeenCalledExactlyOnceWith("remove_film", { film_id: ID });
+});

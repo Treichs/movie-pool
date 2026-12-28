@@ -72,7 +72,7 @@ export const removeFilm = serverAction(async (form: FormData): Promise<ActionRes
   if (error) return dbFailure(error);
 
   refresh();
-  return ok(undefined, "Removed. Every winner is refunded.");
+  return ok(undefined, "Film removed.");
 });
 
 /** Moves a week's close, which arrives as Toronto wall-clock time. */
