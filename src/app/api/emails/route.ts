@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { clock } from "@/lib/clock";
 import { SITE_URL, sendEmail } from "@/lib/email";
+import { mondayEmailAt } from "@/lib/game/week";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dueEmails, type EmailLogRow, weeklyEmail } from "@/lib/weekly-email";
 
@@ -45,7 +46,6 @@ export async function POST(request: Request) {
 
   const startedAt = clock.now();
   const now = new Date();
-  const nowIso = now.toISOString();
   const admin = createAdminClient();
 
   try {
@@ -57,25 +57,24 @@ export async function POST(request: Request) {
     if (error) throw error;
     if (!season) return Response.json({ sent: 0, failed: 0 });
 
-    // Windows may not overlap, so this is one week at most.
     const weeks = await readAll((from, to) =>
       admin
         .from("weeks")
-        .select("id, number, opens_at, closes_at, films(title, removed_at)")
+        .select("id, number, closes_at, films(title, removed_at)")
         .eq("season_id", season.id)
-        .lte("opens_at", nowIso)
-        .gt("closes_at", nowIso)
-        .order("opens_at")
+        .gt("closes_at", now.toISOString())
+        .order("closes_at")
         .range(from, to)
     );
     const slates = new Map(
       weeks.map((week) => [week.id, week.films.filter((film) => film.removed_at === null)])
     );
-    if (![...slates.values()].some((films) => films.length > 0)) {
-      return Response.json({ sent: 0, failed: 0 });
-    }
+    const ready = weeks.filter(
+      (week) => slates.get(week.id)!.length > 0 && now >= mondayEmailAt(week.closes_at)
+    );
+    if (ready.length === 0) return Response.json({ sent: 0, failed: 0 });
 
-    const weekIds = [...slates.keys()];
+    const weekIds = ready.map((week) => week.id);
     const log = await readAll<EmailLogRow>((from, to) =>
       admin
         .from("email_log")
@@ -92,7 +91,7 @@ export async function POST(request: Request) {
 
     const due = dueEmails(
       now,
-      weeks.map((week) => ({ ...week, reminder_hours: season.reminder_hours })),
+      ready.map((week) => ({ ...week, reminder_hours: season.reminder_hours })),
       new Map([...slates].map(([id, films]) => [id, films.length])),
       log,
       players
@@ -101,12 +100,13 @@ export async function POST(request: Request) {
     let sent = 0;
     let failed = 0;
     let stuck = 0;
-    for (const { weekId, kind, playerId } of due) {
+    for (const { weekId, kind, playerId, logs } of due) {
       // Past the budget, claim nothing: the next run sends the rest.
       if (clock.now() - startedAt >= BUDGET_MS) break;
-      const row = { week_id: weekId, kind, player_id: playerId };
-      // The primary key is the claim: a run that overlaps this one is refused here.
-      const claim = await admin.from("email_log").insert(row);
+      const row = { week_id: weekId, player_id: playerId };
+      // The primary key is the claim: a run that overlaps this one is refused
+      // here, and one insert is refused as a whole.
+      const claim = await admin.from("email_log").insert(logs.map((kind) => ({ ...row, kind })));
       if (claim.error?.code === "23505") continue;
       if (claim.error) throw claim.error;
 
@@ -125,7 +125,7 @@ export async function POST(request: Request) {
         failed++;
         console.error("Weekly email not sent", { kind, weekId, playerId, error: result.error });
         // A row that stays means this email is not retried: count it, do not stop.
-        const release = await admin.from("email_log").delete().match(row);
+        const release = await admin.from("email_log").delete().match(row).in("kind", logs);
         if (release.error) {
           stuck++;
           console.error("Weekly email log row not released", { code: release.error.code });

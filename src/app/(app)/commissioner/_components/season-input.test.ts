@@ -18,8 +18,6 @@ const DEFAULTS: Record<string, string> = {
   bankroll: "100",
   min_bid: "1",
   tiers: "3",
-  open_dow: "1",
-  open_time: "12:00",
   close_dow: "4",
   close_time: "12:00",
   reminder_hours: "24",
@@ -51,8 +49,6 @@ describe("parseSeason", () => {
         bankroll: 100,
         min_bid: 1,
         tiers: 3,
-        open_dow: 1,
-        open_time: "12:00",
         close_dow: 4,
         close_time: "12:00",
         reminder_hours: 24,
@@ -99,10 +95,7 @@ describe("parseSeason", () => {
     [{ bankroll: "10.5" }, "bankroll", "Enter the bankroll as a whole number."],
     [{ min_bid: "0" }, "min_bid", "The minimum bid must be at least 1."],
     [{ min_bid: "101" }, "min_bid", "The minimum bid can't be more than the bankroll."],
-    [{ open_time: "noon" }, "open_time", "Enter the opening time, like 12:00."],
     [{ close_dow: "8" }, "close_dow", "Choose a day."],
-    [{ open_dow: "4", close_dow: "1" }, "close_time", "Bidding must open before it closes."],
-    [{ close_time: "12:00", open_dow: "4" }, "close_time", "Bidding must open before it closes."],
     [{ "payout-2": "-5" }, "payout-2", "Enter the share for 2nd place as a whole number."],
     [{ "payout-2": "12.5" }, "payout-2", "Enter the share for 2nd place as a whole number."],
     [{ "payout-2": "" }, "payout-2", "Enter the share for 2nd place as a whole number."],
@@ -122,24 +115,21 @@ describe("parseSeason", () => {
   });
 
   test.each([
-    // Monday 12:00 to Thursday 12:00 is 72 hours.
-    [{ reminder_hours: "72" }, "fewer than 72 hours"],
-    [{ reminder_hours: "100" }, "fewer than 72 hours"],
-    // Thursday 09:00 to 12:00.
-    [{ open_dow: "4", open_time: "09:00", reminder_hours: "3" }, "fewer than 3 hours"],
-  ])("%o is refused: the reminder would come before bidding opens", (changes, hours) => {
+    [{ reminder_hours: "72" }, 72], // Thursday 12:00
+    [{ reminder_hours: "100" }, 72],
+    [{ close_dow: "2", close_time: "12:00", reminder_hours: "24" }, 24], // Tuesday 12:00
+    [{ close_dow: "2", close_time: "11:59", reminder_hours: "192" }, 192], // the Monday before
+  ])("%o is refused: the reminder would come before the Monday email", (changes, hours) => {
     expect(parseSeason(form(changes), NOW)).toEqual({
       ok: false,
       field: "reminder_hours",
-      error: `The reminder must come after bidding opens: ${hours} before the close.`,
+      error: `The reminder must come after the Monday email: fewer than ${hours} hours before the close.`,
     });
   });
 
-  test("a reminder an hour inside the window is fine", () => {
+  test("a reminder an hour after the Monday email is fine", () => {
     expect(parseSeason(form({ reminder_hours: "71" }), NOW).ok).toBe(true);
-    expect(parseSeason(form({ open_dow: "4", open_time: "09:00", reminder_hours: "2" }), NOW).ok).toBe(
-      true
-    );
+    expect(parseSeason(form({ close_dow: "2", reminder_hours: "23" }), NOW).ok).toBe(true);
   });
 
   test("a start whose first week has already closed is refused", () => {
@@ -152,12 +142,6 @@ describe("parseSeason", () => {
     expect(parseSeason(form(), new Date("2027-05-06T16:00:00Z"))).toEqual(refused);
     expect(parseSeason(form(), new Date("2027-05-08T12:00:00Z"))).toEqual(refused);
     expect(parseSeason(form(), new Date("2027-05-06T15:59:00Z")).ok).toBe(true);
-  });
-
-  test("a Thursday 10:00 open before a Thursday 12:00 close is fine", () => {
-    expect(parseSeason(form({ open_dow: "4", open_time: "10:00", reminder_hours: "1" }), NOW).ok).toBe(
-      true
-    );
   });
 });
 
@@ -191,12 +175,6 @@ describe("seasonProblems", () => {
       "payout-2": share("2nd"),
     });
     expect(parseSeason(unread, NOW)).toMatchObject({ field: "payout-1", error: share("1st") });
-  });
-
-  test("a close before the open isn't blamed on the reminder too", () => {
-    expect(seasonProblems(form({ open_dow: "4", close_dow: "1" }), NOW)).toEqual({
-      close_time: "Bidding must open before it closes.",
-    });
   });
 });
 
