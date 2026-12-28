@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AutoRefresh } from "../_components/auto-refresh";
 import { draftKey, scoreDraftKey } from "../_components/bid-draft";
 import { BidForm } from "../_components/bid-form";
+import { ForgetGone } from "../_components/forget-gone";
 import { TimeLeft } from "../_components/time-left";
 import { WeekBoxes } from "../_components/week-boxes";
 import { FilmMenu } from "./_components/film-menu";
@@ -55,6 +56,7 @@ export default async function ThisWeekPage({
   const { season, week, state, films, results, budget, controls } = view;
   const held = budget.heldOn.length > 0 ? budget.left - budget.canBid : 0;
   const live = films.filter((film) => film.removed_at === null);
+  const liveIds = live.map((film) => film.id);
   const bidding = state === "open" && live.length > 0;
   // The commissioner's empty week has the header it will have with films, so adding
   // the first one doesn't move the panel under it.
@@ -68,6 +70,7 @@ export default async function ThisWeekPage({
   const content = (
     <>
       <AutoRefresh at={view.refreshAt} />
+      <ForgetGone weekId={week.id} filmIds={liveIds} readAt={view.readAt} />
       <WeekBoxes boxes={view.boxes} selectedId={week.id} />
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
         <div className="flex flex-col gap-2">
@@ -117,6 +120,7 @@ export default async function ThisWeekPage({
             inTheatres: film.release_date && formatDate(film.release_date),
             ...menuFor(film),
           }))}
+          readAt={view.readAt}
           myBids={view.myBids}
           draftKey={draftKey(session.player.id, week.id)}
         />
@@ -156,7 +160,7 @@ export default async function ThisWeekPage({
       bids={{
         draftKey: draftKey(session.player.id, week.id),
         saved: view.myBids,
-        filmIds: live.map((film) => film.id),
+        filmIds: liveIds,
       }}
       scores={{
         draftKey: scoreDraftKey(session.player.id, week.id),

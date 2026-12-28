@@ -34,7 +34,10 @@ export function ScoreGrid({ onHide }: { onHide: () => void }) {
     scores: { draftKey, previewsCounted, films },
     setPanelOpen,
   } = useWeekControls();
-  const { draft, edit, settle } = useDraft(draftKey);
+  const { draft, edit, settle } = useDraft(
+    draftKey,
+    films.map((film) => film.id)
+  );
   const grid = useRef<HTMLFormElement>(null);
   // It can be hidden, or its week left, while a save is running.
   const { sayIfGone, shown } = useSayIfGone(grid);

@@ -50,6 +50,7 @@ export function BidForm({
   remaining,
   held,
   films,
+  readAt,
   myBids,
   draftKey,
 }: {
@@ -60,12 +61,15 @@ export function BidForm({
   /** What this player's bids on other weeks hold, in words. */
   held: string | null;
   films: BidFilm[];
+  /** When the films were read. */
+  readAt: number;
   /** Saved bids by film id. */
   myBids: Record<string, number>;
   /** Where unsaved bids are kept, so a page that fails to load can't lose them. */
   draftKey: string;
 }) {
-  const { draft: typed, edit, settle } = useDraft(draftKey);
+  const filmIds = films.map((film) => film.id);
+  const { draft: typed, edit, settle } = useDraft(draftKey, filmIds, readAt);
   // The result the player has since typed over. An edit made while a save is
   // still running marks the old result, never the one about to arrive.
   const [dismissed, setDismissed] = useState<ActionResult | null>(null);
@@ -125,7 +129,7 @@ export function BidForm({
   });
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const over = total - remaining;
-  const unsaved = unsavedBids(typed, myBids, films.map((film) => film.id));
+  const unsaved = unsavedBids(typed, myBids, filmIds);
   const hasSavedBids = films.some((film) => film.id in myBids);
 
   return (

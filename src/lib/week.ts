@@ -53,6 +53,8 @@ export type WeekView = {
     /** The numbers of the weeks whose bids hold the difference. */
     heldOn: number[];
   };
+  /** When this was read, in milliseconds. */
+  readAt: number;
   /** When the clock next changes which week is open or on show. */
   refreshAt: string | null;
   /** Everyone's bids by film id, highest first. Only once the week has closed. */
@@ -141,6 +143,7 @@ export async function getWeekView(
       canBid: canBid.data!,
       heldOn: heldOn(weeks, seasonBids, player.id, week.id, now),
     },
+    readAt: now.getTime(),
     refreshAt: nextChange(weeks, now),
     results: closed
       ? Object.fromEntries(

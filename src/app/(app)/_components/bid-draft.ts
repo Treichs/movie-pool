@@ -47,6 +47,12 @@ export function parseDraft(stored: string | null): Draft {
 export const unsent = (draft: Draft, sent: (field: string) => unknown): Draft =>
   Object.fromEntries(Object.entries(draft).filter(([field, value]) => value !== sent(field)));
 
+const isFor = (field: string, filmIds: string[]) => filmIds.some((id) => field.endsWith(id));
+
+/** What was typed for these films. A field is a film's id, or ends in it. */
+export const typedFor = (draft: Draft, filmIds: string[]): Draft =>
+  Object.fromEntries(Object.entries(draft).filter(([field]) => isFor(field, filmIds)));
+
 /** Whether a bid typed on one of these films differs from the saved one. */
 export const unsavedBids = (
   draft: Draft,
@@ -59,11 +65,39 @@ export const unsavedBids = (
     return !bid.ok || bid.amount !== (saved[id] ?? null);
   });
 
-/** Every player's and week's drafts in this tab. */
+/** The key of every player's and week's drafts in this tab. */
+const draftKeys = () =>
+  Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index)!).filter(
+    (key) => key.startsWith(BIDS) || key.startsWith(SCORES)
+  );
+
 export function clearDrafts() {
   try {
-    Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index))
-      .filter((key) => key?.startsWith(BIDS) || key?.startsWith(SCORES))
-      .forEach((key) => sessionStorage.removeItem(key!));
+    draftKeys().forEach((key) => sessionStorage.removeItem(key));
+  } catch {}
+}
+
+/** When the newest page shown in this tab was read. */
+let newest = 0;
+
+/** Whether a page is from before that one. The Back button can show such a page. */
+export const isOutdated = (readAt: number) => readAt < newest;
+
+/**
+ * Drops what was typed for a film on a week it has left, given a week and the films
+ * on it. A film is on one week at a time, so one listed here has left every other.
+ * An outdated page is ignored: it can be from before a film moved.
+ */
+export function forgetGone(weekId: string, filmIds: string[], readAt: number) {
+  if (isOutdated(readAt)) return;
+  newest = readAt;
+  try {
+    for (const key of draftKeys()) {
+      const thisWeek = key.endsWith(weekId);
+      const kept = Object.entries(parseDraft(readDraft(key))).filter(
+        ([field]) => isFor(field, filmIds) === thisWeek
+      );
+      saveDraft(key, Object.fromEntries(kept));
+    }
   } catch {}
 }

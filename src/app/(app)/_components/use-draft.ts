@@ -2,12 +2,25 @@
 
 import { startTransition, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { type Draft, parseDraft, readDraft, saveDraft, unsent } from "./bid-draft";
+import {
+  type Draft,
+  isOutdated,
+  parseDraft,
+  readDraft,
+  saveDraft,
+  typedFor,
+  unsent,
+} from "./bid-draft";
 
 const neverChanges = () => () => {};
 
-/** What is typed but not saved in one form, kept in this tab under `key`. */
-export function useDraft(key: string) {
+/**
+ * What is typed but not saved in one form, kept in this tab under `key`. Give the
+ * form that same key in React, or one week's typing is saved under another's.
+ * `filmIds` are the films on the form: what was typed for one that leaves is dropped.
+ * `readAt` is when they were read, which only matters while a film can still join them.
+ */
+export function useDraft(key: string, filmIds: string[], readAt = Infinity) {
   // Null while hydrating, so the first render matches the server's.
   const stored = useSyncExternalStore(neverChanges, () => readDraft(key), () => null);
   const restored = useMemo(() => parseDraft(stored), [stored]);
@@ -18,8 +31,15 @@ export function useDraft(key: string) {
     if (edits) saveDraft(key, edits);
   }, [key, edits]);
 
+  const draft = edits ?? restored;
+  const kept = typedFor(draft, filmIds);
+  // Dropped rather than left out, so it can't come back with its film.
+  if (Object.keys(kept).length < Object.keys(draft).length && !isOutdated(readAt)) {
+    setEdits(kept);
+  }
+
   return {
-    draft: edits ?? restored,
+    draft,
     edit(field: string, value: string) {
       setEdits((now) => ({ ...(now ?? restored), [field]: value }));
     },
