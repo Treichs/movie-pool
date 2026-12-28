@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { payoutField, splitMessage, wholeNumber } from "./season-input";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export function SplitFields({
   errorFor: (field: string) => string | null;
 }) {
   const [shares, setShares] = useState(["55", "25", "20"]);
+  const addButton = useRef<HTMLButtonElement>(null);
 
   const splits = shares.map((typed, index) => ({
     place: index + 1,
@@ -41,7 +43,15 @@ export function SplitFields({
   // A refused total is held against 1st place too, but it shows under the total.
   const shareError = (index: number) =>
     wholeNumber(shares[index]) <= 100 ? null : errorFor(payoutField(index + 1));
-  const wrongTotal = total > 100 || (!shareError(0) && !!errorFor(payoutField(1)));
+  const refused = !!message && !shareError(0) && !!errorFor(payoutField(1));
+
+  function removePlace() {
+    // The page is updated first, so the form no longer has the removed field
+    // when it checks itself on focus.
+    flushSync(() => setShares(shares.slice(0, -1)));
+    // At one place the remove button is gone, and the keyboard focus with it.
+    if (shares.length === 2) addButton.current?.focus();
+  }
 
   return (
     <FieldSet>
@@ -51,11 +61,12 @@ export function SplitFields({
           const place = index + 1;
           const name = payoutField(place);
           const error = shareError(index);
+          const invalid = !!error || (index === 0 && refused);
           return (
             <Field
               key={place}
               orientation="horizontal"
-              data-invalid={!!error}
+              data-invalid={invalid}
               className="col-span-full grid grid-cols-subgrid gap-x-4"
             >
               <FieldLabel htmlFor={name}>
@@ -71,7 +82,7 @@ export function SplitFields({
                   autoComplete="off"
                   value={typed}
                   onChange={(event) => setShares(shares.with(index, event.target.value))}
-                  aria-invalid={!!error}
+                  aria-invalid={invalid}
                   aria-describedby={error ? `${name}-error split-total` : "split-total"}
                   className="pr-9! text-right tabular-nums"
                 />
@@ -100,20 +111,31 @@ export function SplitFields({
           </span>
           <span className="text-right">{amounts ? `$${pot}` : "–"}</span>
         </div>
-        <FieldDescription
-          id="split-total"
-          aria-live="polite"
-          className={cn("col-span-full min-h-5 leading-5", wrongTotal && "text-destructive")}
-        >
-          {message}
-        </FieldDescription>
+        {refused ? (
+          <FieldError id="split-total" className="col-span-full min-h-5 leading-5">
+            {message}
+          </FieldError>
+        ) : (
+          <FieldDescription
+            id="split-total"
+            aria-live="polite"
+            className={cn("col-span-full min-h-5 leading-5", total > 100 && "text-destructive")}
+          >
+            {message}
+          </FieldDescription>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => setShares([...shares, ""])}>
+        <Button
+          ref={addButton}
+          type="button"
+          variant="outline"
+          onClick={() => setShares([...shares, ""])}
+        >
           Add a paid place
         </Button>
         {shares.length > 1 && (
-          <Button type="button" variant="outline" onClick={() => setShares(shares.slice(0, -1))}>
+          <Button type="button" variant="outline" onClick={removePlace}>
             Remove {ordinal(shares.length)} place
           </Button>
         )}
