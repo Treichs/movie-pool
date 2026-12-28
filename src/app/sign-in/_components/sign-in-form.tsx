@@ -27,17 +27,22 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { ActionResult } from "@/lib/action-result";
 import { NOT_ON_LIST } from "@/lib/auth-message";
+import { weekQuery } from "@/lib/week-query";
 
 const neverChanges = () => () => {};
 
 export function SignInForm({
   notOnList,
   linkFailed,
+  week,
 }: {
   /** The email of someone signed in who is not on the list. */
   notOnList: string | null;
   linkFailed: boolean;
+  /** The week to open after signing in, as the URL gave it. */
+  week: string;
 }) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   // Null while hydrating, so the first render matches the server's.
   const remembered = useSyncExternalStore(neverChanges, readPendingEmail, () => null);
@@ -54,6 +59,7 @@ export function SignInForm({
         onSignedIn={() => {
           setStep({ sentTo });
           clearPendingEmail();
+          router.replace(`/${weekQuery(week)}`);
         }}
         onChangeEmail={() => {
           setEmail(sentTo);
@@ -84,12 +90,13 @@ export function SignInForm({
       <StartStep
         email={email}
         setEmail={setEmail}
+        week={week}
         autoFocus={step !== null}
         onSent={(address) => {
           setStep({ sentTo: address });
           savePendingEmail(address);
           // Drops ?error=link, which would hide the code step after a reload.
-          window.history.replaceState(null, "", "/sign-in");
+          window.history.replaceState(null, "", `/sign-in${weekQuery(week)}`);
         }}
       />
     </div>
@@ -108,11 +115,13 @@ function useFocusOnError(result: ActionResult<unknown> | null, field?: string) {
 function StartStep({
   email,
   setEmail,
+  week,
   onSent,
   autoFocus,
 }: {
   email: string;
   setEmail: (email: string) => void;
+  week: string;
   onSent: (email: string) => void;
   autoFocus: boolean;
 }) {
@@ -140,6 +149,7 @@ function StartStep({
 
   return (
     <form action={submit} noValidate>
+      <input type="hidden" name="week" value={week} />
       <FieldGroup>
         <Field data-invalid={!!emailError}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -254,15 +264,11 @@ function CodeStep({
 }
 
 function CodeForm({ sentTo, onSignedIn }: { sentTo: string; onSignedIn: () => void }) {
-  const router = useRouter();
   const [code, setCode] = useState("");
   const [result, submit, verifying] = useActionState(
     async (_previous: ActionResult | null, form: FormData) => {
       const next = await verifyCode(form);
-      if (next.ok) {
-        onSignedIn();
-        router.replace("/");
-      }
+      if (next.ok) onSignedIn();
       return next;
     },
     null
