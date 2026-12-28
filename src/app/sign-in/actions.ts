@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { authFailure, CHECK_ADDRESS } from "@/lib/auth-message";
 import { createClient } from "@/lib/supabase/server";
+import { weekQuery } from "@/lib/week-query";
 
 const readEmail = (form: FormData) =>
   String(form.get("email") ?? "").trim().toLowerCase();
@@ -21,7 +22,7 @@ export async function signInWithPassword(form: FormData): Promise<ActionResult<n
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return authFailure(error, "password");
-  redirect("/");
+  redirect(`/${weekQuery(form.get("week"))}`);
 }
 
 /** Emails a link and a code. Returns the address they went to. */

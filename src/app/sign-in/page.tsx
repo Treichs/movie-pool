@@ -5,17 +5,18 @@ import { redirect } from "next/navigation";
 import { SignInForm } from "./_components/sign-in-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSession } from "@/lib/session";
+import { weekQuery } from "@/lib/week-query";
 
 export const metadata: Metadata = { title: "Sign in | The Movie Pool" };
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{ error?: string | string[]; week?: string | string[] }>;
 }) {
   const { email, player } = await getSession();
-  if (player) redirect("/");
-  const { error } = await searchParams;
+  const { error, week } = await searchParams;
+  if (player) redirect(`/${weekQuery(week)}`);
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-8 p-4">
@@ -34,7 +35,11 @@ export default async function SignInPage({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <SignInForm notOnList={email} linkFailed={error === "link"} />
+          <SignInForm
+            notOnList={email}
+            linkFailed={error === "link"}
+            week={typeof week === "string" ? week : ""}
+          />
         </CardContent>
       </Card>
     </main>

@@ -26,6 +26,25 @@ test("a signed-out visit goes to /sign-in and keeps the refreshed cookies", asyn
   expect(response.headers.get("cache-control")).toBe("private, no-store");
 });
 
+const WEEK = "7b0c2f0e-6d0f-4c43-9b2e-0f1f6f1d2a3b";
+
+test("the week an email links to goes along to /sign-in, and nothing else does", async () => {
+  expect(getRedirectUrl(await visit(`/?week=${WEEK}&next=//evil.test`))).toBe(
+    `http://localhost:3000/sign-in?week=${WEEK}`
+  );
+});
+
+test.each([
+  "/?week=//evil.test",
+  "/?week=/%5Cevil.test",
+  "/?week=https%3A%2F%2Fevil.test",
+  "/?week=%252F%252Fevil.test",
+  "/?week=",
+  `/standings?week=${WEEK}`,
+])("%s goes to a bare /sign-in", async (path) => {
+  expect(getRedirectUrl(await visit(path))).toBe("http://localhost:3000/sign-in");
+});
+
 test("a signed-out server action reaches its own check", async () => {
   const init = { method: "POST", headers: { "next-action": "abc" } };
   expect(getRedirectUrl(await visit("/", init))).toBeNull();

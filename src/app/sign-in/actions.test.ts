@@ -31,6 +31,20 @@ test("signs in with the email tidied and the password untouched", async () => {
 });
 
 test.each([
+  ["7b0c2f0e-6d0f-4c43-9b2e-0f1f6f1d2a3b", "/?week=7b0c2f0e-6d0f-4c43-9b2e-0f1f6f1d2a3b"],
+  ["//evil.test", "/"],
+  ["/\\evil.test", "/"],
+  ["https://evil.test", "/"],
+  ["%2F%2Fevil.test", "/"],
+  ["", "/"],
+])("asked for week %j, lands on %s", async (week, home) => {
+  const data = form("pat@example.com", "open sesame");
+  data.set("week", week);
+  await signInWithPassword(data);
+  expect(redirect).toHaveBeenCalledWith(home);
+});
+
+test.each([
   ["pat", "open sesame", "email"],
   ["pat@example.com", "", "password"],
 ])("asks for what is missing before calling Auth", async (email, password, field) => {
