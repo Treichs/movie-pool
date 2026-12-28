@@ -77,8 +77,8 @@ export function ConfirmDialog({
   onClosed,
   children,
 }: {
-  /** The week on show, which stays on show after a yes. */
-  week: { id: string };
+  /** A week to keep on show after a yes, by writing it into the address. */
+  week?: { id: string };
   title: string;
   description: ReactNode;
   /** The label of the button that says yes. */
@@ -101,7 +101,7 @@ export function ConfirmDialog({
   const form = useActionForm(
     announced((data: FormData) => {
       // Before the action: its answer brings the page at the address it was sent from.
-      keepOnShow(week);
+      if (week) keepOnShow(week);
       return action(data);
     }),
     check
@@ -213,9 +213,10 @@ export function CloseDialog({
     unsavedBids(parseDraft(readDraft(bids.draftKey)), bids.saved, bids.filmIds)
   );
 
+  // No `week`: writing the address would let the close overtake a save that is still
+  // running, and closing must wait for it. The plain address keeps a week just closed.
   return (
     <ConfirmDialog
-      week={week}
       title={`Close week ${week.number} now?`}
       description={
         <>
