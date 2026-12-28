@@ -88,10 +88,15 @@ export function WeekControls({ children, ...shown }: Shown & { children: ReactNo
         <CloseDialog week={week} bids={bids} onClosed={onClosed} />
       )}
       {question?.kind === "move" && (
-        <MoveDialog film={question.film} weeks={controls.otherOpen} onClosed={onClosed} />
+        <MoveDialog
+          week={week}
+          film={question.film}
+          weeks={controls.otherOpen}
+          onClosed={onClosed}
+        />
       )}
       {question?.kind === "remove" && (
-        <RemoveDialog film={question.film} state={week.state} onClosed={onClosed} />
+        <RemoveDialog week={week} film={question.film} onClosed={onClosed} />
       )}
     </WeekControlsContext>
   );

@@ -48,11 +48,22 @@ export type Film = { id: string; title: string };
 export const filmMenuId = (film: Film) => `film-menu-${film.id}`;
 
 /**
+ * Puts the week on show in the address, if it isn't there. The plain address picks
+ * its own week, and an answer can change its pick: removing a week's only film would
+ * put another week under the next thing the commissioner does.
+ */
+function keepOnShow(week: { id: string }) {
+  if (new URLSearchParams(window.location.search).has("week")) return;
+  window.history.replaceState(null, "", `?week=${week.id}`);
+}
+
+/**
  * A question with its form inside. It is open from the moment it is rendered and
  * calls `onClosed` once it is off the screen. Stop rendering it then, so asking
  * again starts with a fresh form.
  */
 export function ConfirmDialog({
+  week,
   title,
   description,
   submit,
@@ -66,6 +77,8 @@ export function ConfirmDialog({
   onClosed,
   children,
 }: {
+  /** The week on show, which stays on show after a yes. */
+  week: { id: string };
   title: string;
   description: ReactNode;
   /** The label of the button that says yes. */
@@ -85,7 +98,14 @@ export function ConfirmDialog({
   /** The fields to fill in, given what is wrong with each. */
   children?: (errorFor: (field: string) => string | null) => ReactNode;
 }) {
-  const form = useActionForm(announced(action), check);
+  const form = useActionForm(
+    announced((data: FormData) => {
+      // Before the action: its answer brings the page at the address it was sent from.
+      keepOnShow(week);
+      return action(data);
+    }),
+    check
+  );
   const [dismissed, setDismissed] = useState(false);
   const done = !!form.result?.ok;
 
@@ -101,7 +121,7 @@ export function ConfirmDialog({
     >
       <AlertDialogContent
         finalFocus={() =>
-          // A yes that brings another week drops the question while it still saves.
+          // The browser's Back button can drop the question while it still saves.
           document.getElementById((done || form.pending) && focusTitle ? "week-title" : askedBy) ??
           // The clock or another tab can take away the control that asked.
           document.getElementById("week-title")
@@ -149,6 +169,7 @@ export function ChangeDialog({
 
   return (
     <ConfirmDialog
+      week={week}
       title={`Change when week ${week.number} closes`}
       description="The week closes by itself at this time. All times are Toronto time."
       submit="Save time"
@@ -194,6 +215,7 @@ export function CloseDialog({
 
   return (
     <ConfirmDialog
+      week={week}
       title={`Close week ${week.number} now?`}
       description={
         <>
@@ -218,10 +240,12 @@ export function CloseDialog({
 }
 
 export function MoveDialog({
+  week,
   film,
   weeks,
   onClosed,
 }: {
+  week: { id: string };
   film: Film;
   /** The weeks it can go to. */
   weeks: { id: string; number: number; closes_at: string }[];
@@ -237,6 +261,7 @@ export function MoveDialog({
 
   return (
     <ConfirmDialog
+      week={week}
       title={`Move ${film.title}?`}
       description="Any bids on it move too. Players can change them until the new week closes."
       submit="Move film"
@@ -270,20 +295,20 @@ export function MoveDialog({
 
 /** Removing only flags the film, which is the refund. */
 export function RemoveDialog({
+  week,
   film,
-  state,
   onClosed,
 }: {
+  week: { id: string; state: WeekState };
   film: Film;
-  /** Whether its week is still open. */
-  state: WeekState;
   onClosed: () => void;
 }) {
   return (
     <ConfirmDialog
+      week={week}
       title={`Remove ${film.title}?`}
       description={
-        state === "open"
+        week.state === "open"
           ? "Any bids on it are cancelled. You can add it again, but bidding on it starts over."
           : "It scores for no one, and every winner is refunded their bid in full. This can't be undone."
       }
