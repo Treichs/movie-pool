@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 366" width="280" height="366">
+<title>The Movie Pool</title>
+<style>
+/* At rest this is the still drawing. The turn plays once, and not at all with reduced motion. */
+.flap,.cover{transform:scaleY(0)}.before{opacity:0}
+.flap,.land{transform-origin:0 183px}
+@media (prefers-reduced-motion:no-preference){
+.m{animation:m 1.1s}.p{animation:p 1.1s}.land{animation:land 1.1s}.before{animation:before 1.1s}
+@keyframes m{0%,22%{transform:scaleY(1);animation-timing-function:ease-in}36%,to{transform:scaleY(0)}}
+@keyframes land{0%,36%{transform:scaleY(0);animation-timing-function:ease-out}50%,to{transform:scaleY(1)}}
+@keyframes before{0%,50%{opacity:1}50.1%,to{opacity:0}}
+@keyframes p{0%,80%{transform:scaleY(1);animation-timing-function:ease-in}94%,to{transform:scaleY(0)}}
+}
+</style>
+<path fill="#FFFFFF" d="M0 0H84L140 139 196 0H280V176H202V105L174 176H106L78 105V176H0Z"/>
+<g class="flap p"><path fill="#000000" d="M-14-14H294V183H-14Z"/><path fill="#FFFFFF" d="M0 0H220A60 60 0 0 1 280 60V176H202V72H78V176H0Z"/></g>
+<g class="flap m"><path fill="#000000" d="M-14-14H294V183H-14Z"/><path fill="#FFFFFF" d="M0 0H84L140 139 196 0H280V176H202V105L174 176H106L78 105V176H0Z"/></g>
+<path class="before" fill="#B4B6BE" d="M0 190H78V366H0ZM202 190H280V366H202ZM106 190H174L150 251H130Z"/>
+<g class="land"><path class="before" fill="#000000" d="M-14 183H294V380H-14Z"/><path fill="#B4B6BE" d="M0 190H78V208H202V190H280V220A60 60 0 0 1 220 280H78V366H0Z"/></g>
+</svg>

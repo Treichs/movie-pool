@@ -14,9 +14,11 @@
 // for apple-touch-icon.
 //
 // TWO SOURCES, because the mark has two drawings:
-//   · movie-pool-favicon.svg   square canvas, the TMP filmstrip, for tab sizes
-//   · movie-pool-app-icon.svg  the mark on its own ink tile, with the name set
-//                              beneath it, for home screens and iOS
+//   · movie-pool-favicon.svg   for tab sizes: larger in its square, with every
+//                              straight edge on a multiple of 32 so it lands on
+//                              a whole pixel at 16
+//   · movie-pool-app-icon.svg  for home screens: a full black square, because
+//                              the phone rounds the corners itself
 //
 // sharp is not a declared dependency — it resolves from Next's own install, the
 // same way it did in the repo this mark came from. If that ever stops being
@@ -28,15 +30,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 const FAVICON = readFileSync("public/movie-pool-favicon.svg");
 const APP_ICON = readFileSync("public/movie-pool-app-icon.svg");
 
-// apple-touch-icon is FLATTENED onto the app's own ground. iOS composites a
-// transparent touch icon onto black, which is why this uses the tile drawing
-// and fills the corners it rounds off with the same ink — iOS applies its own
-// mask on top, and an ink-on-ink seam is invisible where a black one is not.
+// apple-touch-icon is FLATTENED so the file carries no transparency, which iOS
+// would fill in for itself.
 const TARGETS = [
   { file: "public/apple-touch-icon.png", size: 180, svg: APP_ICON, background: "#000000" },
-  // 192 is a HOME-SCREEN size, not a tab size — it gets the tile drawing, which
-  // carries the name under the mark. That line is unreadable at 32 and is the
-  // reason the two drawings exist.
+  // 192 is a HOME-SCREEN size, not a tab size, so it gets the home-screen drawing.
   { file: "public/icon-192.png", size: 192, svg: APP_ICON, background: null },
   { file: "public/icon-32.png", size: 32, svg: FAVICON, background: null },
 ];
