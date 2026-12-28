@@ -10,8 +10,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { formatDate } from "@/lib/format";
+import { formatDate, ordinal } from "@/lib/format";
 import { requireCommissioner } from "@/lib/session";
+import { getPlayers } from "@/lib/standings";
 
 export const metadata: Metadata = { title: "Season setup | The Movie Pool" };
 
@@ -23,8 +24,8 @@ export default async function SeasonSetupPage() {
     .from("seasons")
     .select(
       `name, starts_on, week_count, bankroll, min_bid, tiers, open_dow, open_time,
-      close_dow, close_time, reminder_hours, previews_counted, buy_in, best_prize,
-      dessert_penalty, season_payouts(place, amount)`
+      close_dow, close_time, reminder_hours, previews_counted, buy_in,
+      dessert_penalty, season_payouts(place, percent)`
     )
     .is("ended_at", null)
     .maybeSingle();
@@ -39,7 +40,10 @@ export default async function SeasonSetupPage() {
             Everyone on the player list plays. Settings are fixed once it starts.
           </p>
         </header>
-        <SeasonForm startsOn={nextFriday(new Date())} />
+        <SeasonForm
+          startsOn={nextFriday(new Date())}
+          players={(await getPlayers(supabase)).length}
+        />
       </>
     );
   }
@@ -56,9 +60,8 @@ export default async function SeasonSetupPage() {
     ["Reminder", `${season.reminder_hours} hours before the close`],
     ["Previews count", season.previews_counted ? "Yes" : "No"],
     ["Buy-in", `$${season.buy_in}`],
-    ...payouts.map(({ place, amount }): [string, string] => [`Place ${place}`, `$${amount}`]),
-    ["Best Efficiency prize", `$${season.best_prize}`],
-    ["Dessert penalty", `$${season.dessert_penalty}`],
+    ...payouts.map(({ place, percent }): [string, string] => [`${ordinal(place)} place`, `${percent}%`]),
+    ["Dessert penalty", `$${season.dessert_penalty}, paid to Best Efficiency`],
   ];
 
   return (

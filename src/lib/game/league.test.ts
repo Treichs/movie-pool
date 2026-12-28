@@ -16,7 +16,7 @@ const ended = (
     name: `Season ${id}`,
     bankroll: 100,
     min_bid: 1,
-    best_prize: 10,
+    buy_in: 0,
     dessert_penalty: 10,
     ended_at: "2026-12-10T00:00:00Z",
     season_payouts: [],

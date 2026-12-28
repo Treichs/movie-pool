@@ -36,7 +36,6 @@ const season = {
   week_count: 2,
   previews_counted: true,
   buy_in: 50,
-  best_prize: 10,
   dessert_penalty: 10,
 };
 
@@ -91,7 +90,7 @@ beforeAll(async () => {
   ok(
     await admin
       .from("season_payouts")
-      .insert({ season_id: seasonId, place: 1, amount: 100 })
+      .insert({ season_id: seasonId, place: 1, percent: 100 })
       .select()
   );
   ok(

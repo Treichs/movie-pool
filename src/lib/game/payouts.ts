@@ -1,4 +1,4 @@
-import type { AwardHit, Payout, Standing } from "./types";
+import type { AwardHit, PaidPlace, Payout, Split, Standing } from "./types";
 
 // Equal whole-dollar shares; leftover dollars go one each in `order`.
 function splitDollars(total: number, ids: string[], order: string[]): Map<string, number> {
@@ -10,22 +10,29 @@ function splitDollars(total: number, ids: string[], order: string[]): Map<string
 
 const distinct = (hits: AwardHit[]) => [...new Set(hits.map((h) => h.playerId))];
 
-/** The Dessert penalty joins the pot only when someone holds the Dessert Prize to pay it. */
-export const seasonPot = (buyIn: number, players: number, dessertPenalty: number, dessertHolders: number) =>
-  buyIn * players + (dessertHolders > 0 ? dessertPenalty : 0);
+const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0);
 
-/** The Best Efficiency prize is paid only when someone holds it. */
-export const bestPrizePaid = (bestPrize: number, bestHolders: number) => (bestHolders > 0 ? bestPrize : 0);
+/**
+ * Each place's dollars from its share of the pot. Places below 1st round to the nearest $5 and
+ * 1st takes what remains, including the shares of places there are too few players to hold.
+ */
+export function placeAmounts(pot: number, splits: Split[], players: number): PaidPlace[] {
+  const sorted = [...splits].sort((a, b) => a.place - b.place);
+  // Multiplies before dividing, so halves are exact.
+  const lower = (step: number, round: (n: number) => number) =>
+    sorted.slice(1).map(({ percent }, i) => (i + 1 < players ? round((pot * percent) / (100 * step)) * step : 0));
+  let below = lower(5, Math.round);
+  // $5 steps would leave 1st behind another place, as they can in a very small pot.
+  if (pot - sum(below) < Math.max(0, ...below)) below = lower(1, Math.floor);
+  const amounts = [pot - sum(below), ...below];
+  return sorted.map((split, i) => ({ ...split, amount: amounts[i] }));
+}
 
-/** What the pot pays out: every place, plus the Best Efficiency prize when it is paid. */
-export const seasonPaidOut = (places: { amount: number }[], bestPrize: number, bestHolders: number) =>
-  places.reduce((total, { amount }) => total + amount, 0) + bestPrizePaid(bestPrize, bestHolders);
-
+/** The Dessert penalty goes from the Dessert Prize holders to the Best Efficiency holders. */
 export function payouts(
   standings: Standing[],
   places: { place: number; amount: number }[],
   best: AwardHit[],
-  bestPrize: number,
   dessert: AwardHit[],
   dessertPenalty: number,
   order: string[],
@@ -40,7 +47,7 @@ export function payouts(
     for (const [id, money] of splitDollars(pot, tied, order)) placeMoney.set(id, money);
   }
 
-  const bestMoney = new Map(best.length ? splitDollars(bestPrize, distinct(best), order) : []);
+  const bestMoney = new Map(best.length ? splitDollars(dessertPenalty, distinct(best), order) : []);
   const dessertMoney = new Map(dessert.length ? splitDollars(dessertPenalty, distinct(dessert), order) : []);
 
   return standings.map(({ playerId }) => {

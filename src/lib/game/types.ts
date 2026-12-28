@@ -36,6 +36,11 @@ export type Standing = {
 
 export type AwardHit = { playerId: string; filmId: string; ratio: number };
 
+/** A paid place's share of the pot, as a whole percentage. */
+export type Split = { place: number; percent: number };
+
+export type PaidPlace = Split & { amount: number };
+
 export type Payout = {
   playerId: string;
   placeMoney: number;

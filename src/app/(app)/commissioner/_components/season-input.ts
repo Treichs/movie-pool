@@ -1,5 +1,7 @@
 import { torontoInput } from "@/lib/toronto-time";
-import { type Problems, settle } from "@/lib/action-result";
+import { fail, type Problems, settle } from "@/lib/action-result";
+import { ordinal } from "@/lib/format";
+import type { Split } from "@/lib/game/types";
 
 /** ISO weekdays: Monday is 1. */
 export const DAYS = [
@@ -27,13 +29,24 @@ export type SeasonInput = {
   reminder_hours: number;
   previews_counted: boolean;
   buy_in: number;
-  best_prize: number;
   dessert_penalty: number;
-  payouts: { place: number; amount: number }[];
+  payouts: Split[];
 };
 
 /** Payout fields are named `payout-1`, `payout-2` and so on, by place. */
 export const payoutField = (place: number) => `payout-${place}`;
+
+/** A whole number as people type one: "$1,000" and "25 %" are fine. NaN when it isn't one. */
+export function wholeNumber(text: string) {
+  const digits = text.replace(/^\s*\$?\s*|\s*%?\s*$|,/g, "");
+  return /^\d+$/.test(digits) ? Number(digits) : NaN;
+}
+
+/** What is wrong with the shares' total, or null at 100%. */
+export function splitMessage(total: number) {
+  if (total === 100) return null;
+  return total < 100 ? `${100 - total}% left to split` : `${total - 100}% too much`;
+}
 
 const LARGEST = 1_000_000;
 const MOST_WEEKS = 52;
@@ -45,7 +58,15 @@ const beforeFriday = (dow: number, time: string) => {
 };
 
 /** Reads the season form, refusing it for its first problem. */
-export const parseSeason = (form: FormData, now?: Date) => settle(readSeason(form, now));
+export function parseSeason(form: FormData, now?: Date) {
+  const season = settle(readSeason(form, now));
+  if (!season.ok) return season;
+  // Judged only on a save, so not in seasonProblems: while the shares are being
+  // changed one by one, a total that isn't 100% is not a mistake yet.
+  const total = season.data.payouts.reduce((sum, { percent }) => sum + percent, 0);
+  const message = splitMessage(total);
+  return message ? fail(message, payoutField(1)) : season;
+}
 
 export const seasonProblems = (form: FormData, now?: Date) => readSeason(form, now).problems;
 
@@ -62,8 +83,7 @@ function readSeason(form: FormData, now = new Date()) {
   const text = (field: string) => String(form.get(field) ?? "").trim();
 
   const whole = (field: string, label: string, least: number, most = LARGEST) => {
-    const digits = text(field).replace(/^\$/, "").replace(/,/g, "");
-    const value = /^\d+$/.test(digits) ? Number(digits) : NaN;
+    const value = wholeNumber(text(field));
     if (Number.isNaN(value)) refuse(`Enter the ${label} as a whole number.`, field);
     else if (value < least) refuse(`The ${label} must be at least ${least}.`, field);
     else if (value > most) refuse(`The ${label} can be at most ${most.toLocaleString("en-US")}.`, field);
@@ -131,9 +151,10 @@ function readSeason(form: FormData, now = new Date()) {
   }
 
   const buy_in = whole("buy_in", "buy-in", 0);
-  const payouts = [];
+  const payouts: Split[] = [];
   for (let place = 1; form.has(payoutField(place)); place++) {
-    payouts.push({ place, amount: whole(payoutField(place), `payout for place ${place}`, 0) });
+    const percent = whole(payoutField(place), `share for ${ordinal(place)} place`, 0, 100);
+    payouts.push({ place, percent });
   }
 
   const data: SeasonInput = {
@@ -150,7 +171,6 @@ function readSeason(form: FormData, now = new Date()) {
     reminder_hours,
     previews_counted: form.has("previews_counted"),
     buy_in,
-    best_prize: whole("best_prize", "Best Efficiency prize", 0),
     dessert_penalty: whole("dessert_penalty", "Dessert penalty", 0),
     payouts,
   };

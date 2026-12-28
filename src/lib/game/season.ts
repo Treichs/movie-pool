@@ -1,8 +1,8 @@
 import { awards } from "./awards";
-import { payouts } from "./payouts";
+import { payouts, placeAmounts } from "./payouts";
 import { filmScore, pointsPerDollar, round4 } from "./score";
 import { seasonStandings, weeklyStats } from "./stats";
-import type { AwardHit, Payout, Standing, WeekStat, WinRow } from "./types";
+import type { AwardHit, PaidPlace, Payout, Split, Standing, WeekStat, WinRow } from "./types";
 import { onSlate, pickWeek, type WeekState, weekState } from "./week";
 
 type Film = {
@@ -19,10 +19,10 @@ export type SeasonRow = {
   name: string;
   bankroll: number;
   min_bid: number;
-  best_prize: number;
+  buy_in: number;
   dessert_penalty: number;
   ended_at: string | null;
-  season_payouts: { place: number; amount: number }[];
+  season_payouts: Split[];
   weeks: {
     id: string;
     number: number;
@@ -66,6 +66,9 @@ export type SeasonView = {
   wins: WinRow[];
   best: AwardHolder[];
   dessert: AwardHolder[];
+  /** The buy-in of every player in the season. */
+  pot: number;
+  places: PaidPlace[];
   /** What each player would be paid if the season ended on these results. */
   payouts: Payout[];
 };
@@ -126,11 +129,12 @@ export function seasonResults(data: SeasonData, now: Date): SeasonView {
   );
   const standings = seasonStandings(players, stats);
   const { best, dessert } = awards(wins, season.min_bid);
+  const pot = season.buy_in * players.length;
+  const places = placeAmounts(pot, season.season_payouts, players.length);
   const paid = payouts(
     standings,
-    season.season_payouts,
+    places,
     best,
-    season.best_prize,
     dessert,
     season.dessert_penalty,
     // Who gets a leftover dollar: arbitrary, but never by name (rulebook OQ-4).
@@ -179,6 +183,8 @@ export function seasonResults(data: SeasonData, now: Date): SeasonView {
     wins,
     best: holders(best, "bestMoney"),
     dessert: holders(dessert, "dessertMoney"),
+    pot,
+    places,
     payouts: paid,
   };
 }
