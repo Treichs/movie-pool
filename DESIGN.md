@@ -169,7 +169,7 @@ Restrained: neutrals plus one accent. Every value lives in the theme's styleshee
 - **Bar**: the floating menu. **Save Bar** is one step darker, so the two read as separate things when they stack on a phone.
 - **Tile Top / Tile Bottom / Tile Seam**: the two halves of a flip tile and the near-black line between them.
 - **Hairline**: the line between films and between table rows.
-- **White**: titles, the main button, the selected menu item, the keyboard focus ring.
+- **White**: titles, the main button, the selected menu item and week box, the keyboard focus ring.
 - **Soft White**: secondary text. Nothing readable goes dimmer.
 
 ### Tertiary
@@ -217,7 +217,7 @@ Every gap and inset is a multiple of 4px. The one exception is the 2px inset of 
 
 - **Top row:** the still Primary logo on the left and the name menu on the right. From 768px the menu pill sits between them, so the top of the page is one row.
 - **Menu:** one floating pill, fixed in place. On a phone it spans the bottom of the screen, 16px in from each side and 8px up from the bottom. From 768px it sits at the top centre, as wide as its items.
-- **Bidding:** from 768px, posters stand side by side in columns at least 224px wide, each poster filling its column, with the bid field under it. On a phone, each film is a row with a 128px poster beside its bid field. The save bar floats 8px above the menu on a phone and 24px from the bottom on a computer, so it stays in reach however long the week is. On a phone both bars are 52px tall, so the pair takes as little of the screen as a 48px target allows.
+- **Bidding:** from 768px, posters stand side by side in columns at least 224px wide, each poster filling its column, with the bid field under it. On a phone, each film is a row with a 128px poster beside its bid field. The save bar floats 8px above the menu on a phone and 24px from the bottom on a computer, so it stays in reach however long the week is. On a phone both bars are 52px tall until the save bar has more to say, so the pair takes as little of the screen as a 48px target allows.
 - **Reveal:** one row per film. Posters are 148px wide from 768px and 128px on a phone. From 1024px the winning bids sit in three fixed columns, so amounts line up from film to film. Below that they stack as rows beside the poster, tiles left and names right.
 - **Everything else:** Standings, League, account and commissioner pages use the same column, panels and hairlines, with no flip tiles.
 
@@ -241,7 +241,7 @@ Behind a dialog the page dims to 30% and stays sharp. Menus and lists that drop 
 Round and soft, except the flip tiles.
 
 - **Full pills:** the menu, its items, every button and badge.
-- **Panels:** softly rounded (24px). The reveal board is a touch rounder (26.4px) and the save bar rounder still (31.2px); it is not a full pill because it grows a second line when a save is refused.
+- **Panels:** softly rounded (24px). The reveal board is a touch rounder (26.4px) and the save bar rounder still (31.2px); it is not a full pill because it grows taller: money held on other weeks adds a line ("$25 held on weeks 4 and 7"), and a refused save can add its sentence.
 - **Posters:** 16.8px corners. The small 48px poster used in lists has 9.6px.
 - **Inputs:** 12px corners.
 - **Flip tiles:** nearly square (a tenth of the number's height), with a dark line across the middle.
@@ -258,8 +258,15 @@ The pill and panel corners are set once for the whole theme and override the sto
 - **Hover / Focus:** hover dims the white to 80%. Keyboard focus adds a white edge and a 3px soft white ring.
 - **Quiet:** a text-only button, such as the name that opens the name menu, shows a faint grey pill on hover.
 
+### Week box
+- **Use:** one per week of the season, in a row above the title of This week. The row scrolls inside itself, never the page, and starts at the week on show.
+- **Box:** a link 104px wide and at least 84px tall, with the poster's 16.8px corners, a faint 1px edge (white at 10%), 12px of padding each side and 8px above and below. Boxes are 8px apart. "Week 2" in 600-weight 16px, then two 14px lines: the close date or "Closed", and a note.
+- **Note:** "No films yet", "No bids" or "$20 bid" while open; "Results" or "No films" once closed. An open week's note counts only your own bids, so it keeps the Sealed Rule.
+- **States:** Board Charcoal with a white week number and Soft White lines, Field grey on hover. The week on show is white with black text. Keyboard focus adds a white edge and a 3px soft white ring. While a chosen week is on its way, the loader sits on its date line.
+- **Scroll buttons:** from 768px, a round 48px button with a 20px chevron, only while there is more row on its side. Save Bar grey with a Field Edge outline, because an outlined button would be see-through over a box. It lies over the end of the row, and from 1280px stands 8px outside it, in the side margin. A phone swipes instead.
+
 ### Badges
-- **Style:** small pills, 12px text. White for "Open", grey for "Closed", outlined for "Pending", "Removed" and "Not open". A badge states a fact about a week or film; it is never amber.
+- **Style:** small pills, 12px text. White for "Open", grey for "Closed", outlined for "Pending" and "Removed". A badge states a fact about a week or film; it is never amber.
 - **No dot:** this sets aside the design principles' section 11 (Table presentation), which pairs a status with a coloured dot. The word already says it, and a second colour would compete with amber. It covers every badge.
 
 ### Panels
@@ -290,7 +297,7 @@ Use the quietest one that does the job.
 
 - **Toast:** confirms something that worked, or reports a failure with no field to sit under.
 - **Menu:** a short list of places to go or things to do, opened from a button.
-- **Dialog:** a yes or no before something that can't be undone. It names what will happen, and its buttons say the action, never "OK".
+- **Dialog:** a yes or no before something that can't be undone, or one choice that needs explaining first, such as the week a film moves to. It names what will happen, and its buttons say the action, never "OK".
 
 ### Loading
 - **Page:** grey shapes where the content will land, in the same sizes, so little moves when it arrives. A title that never changes shows at once.
@@ -326,7 +333,7 @@ One character per tile, in Barlow Condensed, each tile split by a dark seam. A t
 ### Wording
 - Say what happened and what to do next: "This page didn't load. Try again in a minute."
 - Buttons start with a verb and name the thing: "Save bids", not "Submit".
-- One name per thing on every page. A week is "Not open", "Open" or "Closed".
+- One name per thing on every page. A week is "Open" or "Closed".
 - Sentence case. Only a table header is in capitals.
 
 ## Do's and Don'ts
