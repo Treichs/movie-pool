@@ -26,12 +26,13 @@ export function FilmMenu({ film }: { film: Film }) {
         id={filmMenuId(film)}
         aria-label={`Options for ${film.title}`}
         render={
-          // Takes up one line of the title, and its dots end where the row does.
+          // Takes up one line of the title, and its dots end where the row does. They
+          // keep their colour when the bid beside them is wrong.
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="-my-3 -mr-3 w-12 px-0!"
+            className="-my-3 -mr-3 w-12 px-0! text-foreground"
           />
         }
       >
