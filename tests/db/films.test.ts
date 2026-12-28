@@ -58,8 +58,14 @@ const film = async () =>
       .single()
   );
 
-const score = (gross_m: number | null, tomatometer: number | null) =>
-  commissionerClient.rpc("record_score", { film_id: filmId, gross_m, tomatometer });
+type Row = { film_id: string; gross_m: number | null; tomatometer: number | null };
+const row = (
+  gross_m: number | null,
+  tomatometer: number | null,
+  film_id = filmId
+): Row => ({ film_id, gross_m, tomatometer });
+const score = (scores: Row[], week_id = week1, client = commissionerClient) =>
+  client.rpc("record_scores", { week_id, scores });
 
 const add = (week_id: string, tmdb_id: number, client = commissionerClient) =>
   client.rpc("add_film", {
@@ -170,7 +176,7 @@ test("a removed film refunds its winners", async () => {
     commissionerClient.rpc("remove_film", { film_id: filmId }),
     "already been removed"
   );
-  await expectRefusal(score(81.4, 89), "was removed");
+  await expectRefusal(score([row(81.4, 89)]), "was removed");
   await expectRefusal(
     commissionerClient.rpc("remove_film", { film_id: seasonId }),
     "That film does not exist."
@@ -180,37 +186,90 @@ test("a removed film refunds its winners", async () => {
 test("a score is pending without a Tomatometer, then locks, and can be corrected", async () => {
   await moveWeek(week1, -1);
 
-  ok(await score(81.4, null));
+  ok(await score([row(81.4, null)]));
   expect(await film()).toMatchObject({
     gross_m: 81.4,
     tomatometer: null,
     scored_at: null,
   });
 
-  ok(await score(81.4, 89));
+  ok(await score([row(81.4, 89)]));
   expect(await film()).toMatchObject({
     gross_m: 81.4,
     tomatometer: 89,
     scored_at: expect.any(String),
   });
 
-  ok(await score(80, 0));
+  ok(await score([row(80, 0)]));
   expect(await film()).toMatchObject({
     gross_m: 80,
     tomatometer: 0,
     scored_at: expect.any(String),
   });
 
-  ok(await score(80, null));
+  ok(await score([row(80, null)]));
   expect(await film()).toMatchObject({ tomatometer: null, scored_at: null });
 });
 
 test("a score needs a closed week and a gross", async () => {
-  await expectRefusal(score(81.4, 89), "hasn't closed yet");
+  await expectRefusal(score([row(81.4, 89)]), "hasn't closed yet");
 
   await moveWeek(week1, -1);
-  await expectRefusal(score(null, 89), "Enter the opening weekend gross.");
+  await expectRefusal(score([row(null, 89)]), "Enter the opening weekend gross.");
   expect(await film()).toMatchObject({ gross_m: null, tomatometer: null });
+});
+
+test("a week's scores save together or not at all", async () => {
+  const second = await addFilm(commissionerClient, week1, "Second");
+  await moveWeek(week1, -1);
+
+  await expectRefusal(
+    score([row(81.4, 89), row(null, 50, second)]),
+    "Enter the opening weekend gross."
+  );
+  expect(await film()).toMatchObject({ gross_m: null, tomatometer: null });
+});
+
+test("a blank row is skipped, but can't clear a saved gross", async () => {
+  await moveWeek(week1, -1);
+
+  ok(await score([row(null, null)]));
+  expect(await film()).toMatchObject({
+    gross_m: null,
+    tomatometer: null,
+    scored_at: null,
+  });
+
+  ok(await score([row(81.4, 89)]));
+  await expectRefusal(score([row(null, null)]), "Enter the opening weekend gross.");
+  expect(await film()).toMatchObject({ gross_m: 81.4, tomatometer: 89 });
+});
+
+test("saving again leaves an unchanged film's scored_at alone", async () => {
+  const second = await addFilm(commissionerClient, week1, "Second");
+  await moveWeek(week1, -1);
+  const scoredAt = async (id: string) =>
+    ok(await admin.from("films").select("scored_at").eq("id", id).single()).scored_at;
+
+  ok(await score([row(81.4, 89), row(12, 50, second)]));
+  const first = await scoredAt(filmId);
+  const other = await scoredAt(second);
+
+  ok(await score([row(81.4, 89), row(12, 51, second)]));
+  expect(await scoredAt(filmId)).toBe(first);
+  expect(await scoredAt(second)).not.toBe(other);
+});
+
+test("scores are refused for the wrong week or film", async () => {
+  const later = await addFilm(commissionerClient, week2, "Later");
+  await expectRefusal(score([row(81.4, 89)]), "hasn't closed yet");
+
+  await moveWeek(week1, -1);
+  await expectRefusal(score([row(81.4, 89, later)]), "isn't on this week");
+  await expectRefusal(score([row(81.4, 89)], seasonId), "That week does not exist.");
+
+  ok(await commissionerClient.rpc("remove_film", { film_id: filmId }));
+  await expectRefusal(score([row(null, null)]), "Backrooms was removed");
 });
 
 test("a plain player can't add, move, remove or score a film", async () => {
@@ -225,7 +284,7 @@ test("a plain player can't add, move, remove or score a film", async () => {
     "Only the commissioner"
   );
   await expectRefusal(
-    bidderClient.rpc("record_score", { film_id: filmId, gross_m: 1, tomatometer: 1 }),
+    score([row(1, 1)], week1, bidderClient),
     "Only the commissioner"
   );
   expect(await film()).toMatchObject({ removed_at: null, gross_m: null });

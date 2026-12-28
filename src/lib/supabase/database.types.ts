@@ -374,8 +374,8 @@ export type Database = {
         Returns: undefined
       }
       place_bids: { Args: { bids: Json; week_id: string }; Returns: undefined }
-      record_score: {
-        Args: { film_id: string; gross_m: number; tomatometer: number }
+      record_scores: {
+        Args: { scores: Json; week_id: string }
         Returns: undefined
       }
       remaining_budget: {
@@ -531,4 +531,4 @@ export const Constants = {
   },
 } as const
 
-// @migrations-sha256 676972fdd1e7ef17c514180fb7796b978c47abe099f1216cce54d24e0da47bc0
+// @migrations-sha256 f9d22f074d93da00220551bc710226b03991d996ecbdf136ffe5f240596966f0
