@@ -1,11 +1,23 @@
 import { expect, test } from "vitest";
 
-import { formatDate, formatPoints, formatTimeLeft, formatTorontoTime, ordinal } from "./format";
+import {
+  formatDate,
+  formatPoints,
+  formatTimeLeft,
+  formatTorontoDate,
+  formatTorontoTime,
+  ordinal,
+} from "./format";
 
 test("times are shown in Toronto, whatever the machine's zone", () => {
   // Noon in winter (EST) and in summer (EDT).
   expect(formatTorontoTime("2026-12-24T17:00:00+00:00")).toBe("Thu, Dec 24, 12:00 PM");
   expect(formatTorontoTime("2026-07-09T16:00:00+00:00")).toBe("Thu, Jul 9, 12:00 PM");
+});
+
+test("a moment's date is Toronto's, not the machine's or UTC's", () => {
+  expect(formatTorontoDate("2027-01-07T17:00:00+00:00")).toBe("Jan 7");
+  expect(formatTorontoDate("2027-01-08T04:30:00+00:00")).toBe("Jan 7");
 });
 
 test("a date with no time keeps its day", () => {

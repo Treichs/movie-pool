@@ -168,7 +168,9 @@ function ComingUp({ weeks }: { weeks: ScheduleWeek[] }) {
           {weeks.map((week) => (
             <li key={week.id} className="flex flex-col gap-3 py-4">
               <div>
-                <h3 className="font-medium">Week {week.number}</h3>
+                <h3 className="font-medium">
+                  <TextLink href={`/?week=${week.id}`}>Week {week.number}</TextLink>
+                </h3>
                 <p className="text-sm text-muted-foreground">
                   Weekend of {formatDate(week.weekendOf)}. Bidding closes{" "}
                   {formatTorontoTime(week.closesAt)}, Toronto time.

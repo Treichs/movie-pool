@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { AutoRefresh } from "../_components/auto-refresh";
 import { draftKey } from "../_components/bid-draft";
 import { BidForm } from "../_components/bid-form";
 import { TimeLeft } from "../_components/time-left";
+import { WeekBoxes } from "../_components/week-boxes";
 import { FilmBoard, FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -13,14 +15,21 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { formatDate, formatTorontoTime } from "@/lib/format";
+import { onWeeks } from "@/lib/game/week-row";
 import { requirePlayer } from "@/lib/session";
 import { getWeekView, type WeekView } from "@/lib/week";
 
 export const metadata: Metadata = { title: "This week | The Movie Pool" };
 
-export default async function ThisWeekPage() {
+export default async function ThisWeekPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ week?: string | string[] }>;
+}) {
   const session = await requirePlayer();
-  const view = await getWeekView(session);
+  const { week: asked } = await searchParams;
+  const view = Array.isArray(asked) ? null : await getWeekView(session, asked);
+  if (asked !== undefined && (!view || view.season.ended_at !== null)) notFound();
 
   if (!view) {
     return (
@@ -39,7 +48,8 @@ export default async function ThisWeekPage() {
     );
   }
 
-  const { season, week, state, films, results } = view;
+  const { season, week, state, films, results, budget } = view;
+  const held = budget.heldOn.length > 0 ? budget.left - budget.canBid : 0;
   const live = films.filter((film) => film.removed_at === null);
   const bidding = state === "open" && live.length > 0;
   // The form already lists the films still up for bids.
@@ -48,6 +58,7 @@ export default async function ThisWeekPage() {
   return (
     <>
       <AutoRefresh at={view.refreshAt} />
+      <WeekBoxes boxes={view.boxes} selectedId={week.id} />
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
@@ -64,7 +75,7 @@ export default async function ThisWeekPage() {
             {season.name}, weekend of {formatDate(week.weekend_of)}
           </p>
         </div>
-        <WeekTimes view={view} bidding={bidding} />
+        <WeekTimes view={view} held={held} bidding={bidding} />
       </header>
 
       {live.length === 0 && (
@@ -84,7 +95,8 @@ export default async function ThisWeekPage() {
           key={draftKey(session.player.id, week.id)}
           weekId={week.id}
           minBid={season.min_bid}
-          remaining={view.remaining}
+          remaining={budget.canBid}
+          held={held > 0 ? `$${held} held ${onWeeks(budget.heldOn)}` : null}
           films={live.map((film) => ({
             id: film.id,
             title: film.title,
@@ -117,10 +129,12 @@ export default async function ThisWeekPage() {
 }
 
 function WeekTimes({
-  view: { week, state, remaining },
+  view: { week, state, budget },
+  held,
   bidding,
 }: {
   view: WeekView;
+  held: number;
   bidding: boolean;
 }) {
   const closes = `${formatTorontoTime(week.closes_at)}, Toronto time`;
@@ -140,7 +154,10 @@ function WeekTimes({
       <p>
         Bidding {state === "closed" ? "closed" : "closes"} {closes}.
       </p>
-      <p className="font-semibold">You have ${remaining} left to bid.</p>
+      <p>
+        <span className="font-semibold">You have ${budget.left} left.</span>
+        {held > 0 && ` $${held} is held by your bids ${onWeeks(budget.heldOn)}.`}
+      </p>
     </div>
   );
 }

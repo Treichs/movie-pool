@@ -53,6 +53,7 @@ export function BidForm({
   weekId,
   minBid,
   remaining,
+  held,
   films,
   myBids,
   draftKey,
@@ -60,6 +61,8 @@ export function BidForm({
   weekId: string;
   minBid: number;
   remaining: number;
+  /** What this player's bids on other weeks hold, in words. */
+  held: string | null;
   films: BidFilm[];
   /** Saved bids by film id. */
   myBids: Record<string, number>;
@@ -213,9 +216,9 @@ export function BidForm({
         })}
       </FieldGroup>
       {/* Stays in reach above the menu on a phone, however long the week is. */}
-      <div className="sticky bottom-17 z-20 mx-auto flex w-full max-w-xl flex-col gap-2 rounded-4xl bg-secondary py-0.5 pr-0.5 pl-5 md:bottom-6 md:py-2 md:pr-2 md:pl-6">
+      <div className="sticky bottom-17 z-30 mx-auto flex w-full max-w-xl flex-col gap-2 rounded-4xl bg-secondary py-0.5 pr-0.5 pl-5 md:bottom-6 md:py-2 md:pr-2 md:pl-6">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 leading-tight tabular-nums md:py-1">
+          <div className="min-w-0 py-1 leading-tight tabular-nums">
             <p className={cn("font-semibold", over > 0 && "text-destructive")}>
               Total ${total} of your ${remaining}
               {over > 0 && `, $${over} too much`}
@@ -237,6 +240,7 @@ export function BidForm({
                 "No bids"
               )}
             </p>
+            {held && <p className="text-sm text-muted-foreground">{held}</p>}
           </div>
           <Button type="submit" disabled={pending} focusableWhenDisabled>
             {pending && <Spinner />}

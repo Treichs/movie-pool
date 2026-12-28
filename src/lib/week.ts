@@ -8,6 +8,7 @@ import {
   type WeekState,
   weekState,
 } from "@/lib/game/week";
+import { heldOn, type WeekBox, weekBoxes } from "@/lib/game/week-row";
 import { getSeasonBids } from "@/lib/season-bids";
 import type { Player } from "@/lib/session";
 import type { SupabaseClient, Tables } from "@/lib/supabase";
@@ -29,15 +30,23 @@ export type WeekFilm = Pick<
 export type FilmBid = { playerId: string; name: string; amount: number; won: boolean };
 
 export type WeekView = {
-  season: Pick<Tables<"seasons">, "id" | "name" | "min_bid">;
+  season: Pick<Tables<"seasons">, "id" | "name" | "min_bid" | "ended_at">;
   week: Week;
   state: WeekState;
   /** Removed films included, once a player could have bid on them. */
   films: WeekFilm[];
   /** This player's bids by film id. No entry is no bid; 0 is a $0 bid. */
   myBids: Record<string, number>;
-  /** The most this player may bid on this week, as `place_bids` counts it. */
-  remaining: number;
+  /** The row of weeks, as this player sees it. */
+  boxes: WeekBox[];
+  budget: {
+    /** What this player has not spent on closed weeks. */
+    left: number;
+    /** The most they may bid on this week, as `place_bids` counts it. */
+    canBid: number;
+    /** The numbers of the weeks whose bids hold the difference. */
+    heldOn: number[];
+  };
   /** When the clock next changes which week is open or on show. */
   refreshAt: string | null;
   /** Everyone's bids by film id, highest first. Only once the week has closed. */
@@ -69,7 +78,7 @@ export async function getWeekView(
   const seasons = supabase
     .from("seasons")
     .select(
-      "id, name, min_bid, weeks(id, number, weekend_of, closes_at, films(id, removed_at))"
+      "id, name, min_bid, ended_at, weeks(id, number, weekend_of, closes_at, films(id, removed_at))"
     );
   const { data: found, error: seasonError } = await (
     seasonId ? seasons.eq("id", seasonId) : seasons.is("ended_at", null)
@@ -84,17 +93,18 @@ export async function getWeekView(
   if (!week) return null;
   const state = weekState(week, now);
 
-  const [films, budget, players] = await Promise.all([
+  const [films, left, canBid, players] = await Promise.all([
     supabase
       .from("films")
       .select("id, title, poster_path, release_date, removed_at, gross_m, tomatometer")
       .eq("week_id", week.id)
       .order("title")
       .order("id"),
+    supabase.rpc("remaining_budget", { season_id: season.id, player_id: player.id }),
     supabase.rpc("available_budget", { week_id: week.id }),
     supabase.from("players").select("id, display_name"),
   ]);
-  const error = films.error ?? budget.error ?? players.error;
+  const error = films.error ?? left.error ?? canBid.error ?? players.error;
   if (error) throw error;
 
   const closed = state === "closed";
@@ -117,7 +127,12 @@ export async function getWeekView(
         .filter((bid) => bid.week_id === week.id)
         .map((bid) => [bid.film_id, bid.amount])
     ),
-    remaining: budget.data!,
+    boxes: weekBoxes(weeks, seasonBids, player.id, now),
+    budget: {
+      left: left.data!,
+      canBid: canBid.data!,
+      heldOn: heldOn(weeks, seasonBids, player.id, week.id, now),
+    },
     refreshAt: nextChange(weeks, now),
     results: closed
       ? Object.fromEntries(
