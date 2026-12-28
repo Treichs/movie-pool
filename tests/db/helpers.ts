@@ -168,12 +168,12 @@ export async function startSeason(commissioner: SupabaseClient, settings = {}) {
   return { seasonId, weekIds: weeks.map((week) => week.id) };
 }
 
-/** Moves a week's window past every rule, in hours from now. */
-export async function moveWeek(weekId: string, opens: number, closes: number) {
+/** Moves a week's close past every rule, in hours from now. */
+export async function moveWeek(weekId: string, closes: number) {
   ok(
     await admin
       .from("weeks")
-      .update({ opens_at: fromNow(opens), closes_at: fromNow(closes) })
+      .update({ closes_at: fromNow(closes) })
       .eq("id", weekId)
       .select()
   );

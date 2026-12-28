@@ -21,6 +21,7 @@ import {
   type TestPlayer,
 } from "./helpers";
 
+const CHANGED = "The films on this week just changed. Check your bids and save again.";
 const SECOND = 1 / 3600;
 const sleepUntil = (time: number) =>
   new Promise((resolve) => setTimeout(resolve, time - Date.now()));
@@ -51,21 +52,20 @@ beforeAll(async () => {
   outsiderClient = await signIn(await createUser());
 });
 
-// Every test starts with week 1 open, two films on its slate, and no bids.
+// Every test starts with every week open, two films on week 1, and no bids.
 beforeEach(async () => {
   await resetSeasons();
   ({
     seasonId,
     weekIds: [week1, week2, week3],
   } = await startSeason(commissionerClient));
-  await moveWeek(week1, -2, 2);
   filmA = await addFilm(commissionerClient, week1, "Backrooms");
   filmB = await addFilm(commissionerClient, week1, "Stray");
 });
 
 const place = (
   weekId: string,
-  bids: { film_id?: string; amount: unknown }[],
+  bids: { film_id?: string; amount?: unknown }[],
   client = bidderClient
 ) => client.rpc("place_bids", { week_id: weekId, bids: bids as never });
 
@@ -88,6 +88,9 @@ const remaining = async (client = bidderClient) =>
 
 const available = async (weekId: string, client = bidderClient) =>
   ok(await client.rpc("available_budget", { week_id: weekId }));
+
+const moveFilm = (film_id: string, week_id: string) =>
+  commissionerClient.rpc("move_film", { film_id, week_id });
 
 test("backrooms resolves to six winners", async () => {
   const amounts = [11, 8, 6, 6, 6, 6, 5, 0];
@@ -115,7 +118,7 @@ test("backrooms resolves to six winners", async () => {
       )
       .select()
   );
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
 
   const bids = ok(await seasonBids(bidderClient).order("amount", { ascending: false }));
   expect(bids.map((bid) => [bid.amount, bid.won])).toEqual([
@@ -137,10 +140,10 @@ test("a new set of bids replaces the old one, and $0 is stored", async () => {
     { film_id: filmB, amount: 40 },
   ]);
 
-  ok(await place(week1, [{ film_id: filmB, amount: 0 }]));
+  ok(await place(week1, [{ film_id: filmA, amount: null }, { film_id: filmB, amount: 0 }]));
   expect(await storedBids()).toEqual([{ film_id: filmB, amount: 0 }]);
 
-  ok(await place(week1, []));
+  ok(await place(week1, [{ film_id: filmA, amount: null }, { film_id: filmB, amount: null }]));
   expect(await storedBids()).toEqual([]);
 });
 
@@ -150,7 +153,6 @@ test("a bad bid is refused and the bids already placed stay", async () => {
     seasonId,
     weekIds: [week1, week2],
   } = await startSeason(commissionerClient, { min_bid: 5 }));
-  await moveWeek(week1, -2, 2);
   filmA = await addFilm(commissionerClient, week1, "Backrooms");
   filmB = await addFilm(commissionerClient, week1, "Stray");
   const removed = await addFilm(commissionerClient, week1, "Pulled");
@@ -158,7 +160,8 @@ test("a bad bid is refused and the bids already placed stay", async () => {
   const elsewhere = await addFilm(commissionerClient, week2, "Later");
   ok(await place(week1, [{ film_id: filmA, amount: 5 }]));
 
-  for (const amount of [5.5, "7", null, true, -1]) {
+  // undefined leaves the amount out, which is not the same as no bid.
+  for (const amount of [5.5, "7", undefined, true, -1]) {
     await expectRefusal(
       place(week1, [{ film_id: filmA, amount }]),
       "Bids must be whole dollars."
@@ -170,19 +173,20 @@ test("a bad bid is refused and the bids already placed stay", async () => {
     "one bid per film"
   );
   await expectRefusal(
-    place(week1, [{ film_id: elsewhere, amount: 6 }]),
-    "not in this week"
+    place(week1, [{ film_id: filmB, amount: null }, { film_id: filmB, amount: 7 }]),
+    "one bid per film"
   );
-  for (const bid of [{ film_id: "nonsense", amount: 6 }, { amount: 6 }]) {
-    await expectRefusal(place(week1, [bid]), "not in this week");
+  const same = { film_id: filmA, amount: 5 };
+  for (const film_id of [elsewhere, "nonsense", undefined]) {
+    await expectRefusal(place(week1, [same, { film_id, amount: 6 }]), CHANGED);
   }
   await expectRefusal(
-    place(week1, [{ film_id: removed, amount: 6 }]),
+    place(week1, [same, { film_id: removed, amount: 6 }]),
     "Pulled was removed"
   );
   await expectRefusal(
     place(week1, [{ film_id: filmA, amount: 60 }, { film_id: filmB, amount: 41 }]),
-    "You have $100 left; these bids add up to $101."
+    "You can bid up to $100 on this week; these bids add up to $101."
   );
   await expectRefusal(
     bidderClient.rpc("place_bids", { week_id: week1, bids: {} }),
@@ -200,13 +204,8 @@ test("a fraction below the minimum is refused", async () => {
   );
 });
 
-test("bids are refused before the week opens", async () => {
-  await moveWeek(week1, 1, 2);
-  await expectRefusal(place(week1, [{ film_id: filmA, amount: 5 }]), "not opened yet");
-});
-
 test("a bid just before the close is taken; from the close on it is refused", async () => {
-  await moveWeek(week1, -1, 6 * SECOND);
+  await moveWeek(week1, 6 * SECOND);
   const past = Date.now() + 8_000;
   ok(await place(week1, [{ film_id: filmA, amount: 5 }]));
 
@@ -216,13 +215,11 @@ test("a bid just before the close is taken; from the close on it is refused", as
 });
 
 test("an open week extended before its close still takes bids", async () => {
-  const opens_at = fromNow(-1);
-  await moveWeek(week1, -1, 6 * SECOND);
+  await moveWeek(week1, 6 * SECOND);
   const past = Date.now() + 8_000;
   ok(
-    await commissionerClient.rpc("set_week_times", {
+    await commissionerClient.rpc("set_week_close", {
       week_id: week1,
-      opens_at,
       closes_at: fromNow(1),
     })
   );
@@ -234,49 +231,127 @@ test("an open week extended before its close still takes bids", async () => {
 
 test("money spent in a closed week lowers the cap in the next", async () => {
   ok(await place(week1, [{ film_id: filmA, amount: 60 }]));
-  await moveWeek(week1, -4, -3);
-  await moveWeek(week2, -2, 2);
+  await moveWeek(week1, -3);
   const next = await addFilm(commissionerClient, week2, "Next");
 
   expect(await remaining()).toBe(40);
   await expectRefusal(
     place(week2, [{ film_id: next, amount: 41 }]),
-    "You have $40 left; these bids add up to $41."
+    "You can bid up to $40 on this week; these bids add up to $41."
   );
   ok(await place(week2, [{ film_id: next, amount: 40 }]));
 });
 
-test("bids in a week that was opened and then postponed count against the cap", async () => {
-  ok(await place(week1, [{ film_id: filmA, amount: 60 }]));
-  const move = (week_id: string, opens: number, closes: number) =>
-    commissionerClient.rpc("set_week_times", {
-      week_id,
-      opens_at: fromNow(opens),
-      closes_at: fromNow(closes),
-    });
-  ok(await move(week1, 3, 4));
-  ok(await move(week2, -1, 2));
-  const next = await addFilm(commissionerClient, week2, "Next");
-
-  // The week page shows the same number place_bids enforces.
-  expect(await available(week2)).toBe(40);
-  expect(await available(week1)).toBe(100);
+test("bids on weeks 4 and 7 leave $35 for week 2", async () => {
+  await resetSeasons();
+  const { weekIds } = await startSeason(commissionerClient, { week_count: 7 });
+  const [spent, two, four, seven] = [
+    await addFilm(commissionerClient, weekIds[0], "Spent"),
+    await addFilm(commissionerClient, weekIds[1], "Two"),
+    await addFilm(commissionerClient, weekIds[3], "Four"),
+    await addFilm(commissionerClient, weekIds[6], "Seven"),
+  ];
+  ok(await place(weekIds[0], [{ film_id: spent, amount: 40 }]));
+  await moveWeek(weekIds[0], -1);
+  ok(await place(weekIds[3], [{ film_id: four, amount: 15 }]));
+  ok(await place(weekIds[6], [{ film_id: seven, amount: 10 }]));
   await expectRefusal(
-    place(week2, [{ film_id: next, amount: 41 }]),
-    "You have $40 left; these bids add up to $41."
+    place(weekIds[1], [{ film_id: two, amount: 36 }]),
+    "You can bid up to $35 on this week; these bids add up to $36."
   );
-  ok(await place(week2, [{ film_id: next, amount: 40 }]));
+  ok(await place(weekIds[1], [{ film_id: two, amount: 35 }]));
 });
 
 test("two simultaneous sets of bids leave exactly one", async () => {
-  const setA = [{ film_id: filmA, amount: 60 }];
-  const setB = [{ film_id: filmB, amount: 60 }];
+  const set = (a: number | null, b: number | null) => [
+    { film_id: filmA, amount: a },
+    { film_id: filmB, amount: b },
+  ];
   for (let round = 0; round < 8; round++) {
-    ok(await place(week1, []));
-    const results = await Promise.all([place(week1, setA), place(week1, setB)]);
+    ok(await place(week1, set(null, null)));
+    const results = await Promise.all([
+      place(week1, set(60, null)),
+      place(week1, set(null, 60)),
+    ]);
     results.forEach(ok);
-    expect([setA, setB]).toContainEqual(await storedBids());
+    expect([
+      [{ film_id: filmA, amount: 60 }],
+      [{ film_id: filmB, amount: 60 }],
+    ]).toContainEqual(await storedBids());
   }
+});
+
+test("two weeks saved at the same moment can't spend the same money", async () => {
+  const later = await addFilm(commissionerClient, week2, "Later");
+  const results = await Promise.all([
+    place(week1, [{ film_id: filmA, amount: 60 }]),
+    place(week2, [{ film_id: later, amount: 60 }]),
+  ]);
+  expect(results.filter(({ error }) => error === null)).toHaveLength(1);
+  expect(results.find(({ error }) => error)?.error).toMatchObject({
+    code: "P0001",
+    message: "You can bid up to $40 on this week; these bids add up to $60.",
+  });
+});
+
+test("a page from before a film moved can't wipe its bid or spend it twice", async () => {
+  const later = await addFilm(commissionerClient, week2, "Later");
+  ok(await place(week1, [{ film_id: filmA, amount: 60 }, { film_id: filmB, amount: null }]));
+  ok(await commissionerClient.rpc("move_film", { film_id: filmA, week_id: week2 }));
+
+  await expectRefusal(place(week2, [{ film_id: later, amount: 60 }]), CHANGED);
+  await expectRefusal(place(week1, [{ film_id: filmA, amount: 5 }]), CHANGED);
+  expect(await storedBids()).toEqual([{ film_id: filmA, amount: 60 }]);
+
+  // A blank for the film that left is ignored; its $60 is still held.
+  ok(await place(week1, [{ film_id: filmA, amount: null }, { film_id: filmB, amount: 40 }]));
+  expect(await storedBids()).toEqual([
+    { film_id: filmA, amount: 60 },
+    { film_id: filmB, amount: 40 },
+  ]);
+});
+
+test("a save leaves a bid on a removed film alone, and its money is free at once", async () => {
+  ok(await place(week1, [{ film_id: filmA, amount: 60 }, { film_id: filmB, amount: 40 }]));
+  ok(await commissionerClient.rpc("remove_film", { film_id: filmA }));
+  expect(await available(week2)).toBe(60);
+
+  ok(await place(week1, [{ film_id: filmB, amount: 100 }]));
+  // A page from before the removal sends the film too, now cleared.
+  ok(await place(week1, [{ film_id: filmA, amount: null }, { film_id: filmB, amount: 99 }]));
+  expect(await storedBids()).toEqual([
+    { film_id: filmB, amount: 99 },
+    { film_id: filmA, amount: 60 },
+  ]);
+});
+
+test("a moved film takes its bids along, there and back, still sealed", async () => {
+  const later = await addFilm(commissionerClient, week2, "Later");
+  let amounts = { bidder: 30, rival: 20 };
+  const onFilm = (amount: number) => [{ film_id: filmA, amount }];
+  ok(await place(week1, onFilm(amounts.bidder)));
+  ok(await place(week1, onFilm(amounts.rival), rivalClient));
+
+  for (const week of [week2, week1]) {
+    ok(await moveFilm(filmA, week));
+
+    const bid = { week_id: week, film_id: filmA, won: false };
+    const mine = { ...bid, player_id: bidder.id, amount: amounts.bidder };
+    const theirs = { ...bid, player_id: rival.id, amount: amounts.rival };
+    expect(ok(await seasonBids(bidderClient))).toEqual([mine]);
+    expect(ok(await seasonBids(rivalClient))).toEqual([theirs]);
+    expect(ok(await seasonBids(commissionerClient))).toEqual([]);
+    expect(await available(week3)).toBe(100 - amounts.bidder);
+    expect(await available(week3, rivalClient)).toBe(100 - amounts.rival);
+
+    amounts = { bidder: amounts.bidder + 1, rival: amounts.rival + 1 };
+    ok(await place(week, onFilm(amounts.bidder)));
+    ok(await place(week, onFilm(amounts.rival), rivalClient));
+  }
+
+  // Nobody else's page is refused, which would show that the film has bids.
+  ok(await moveFilm(filmA, week2));
+  ok(await place(week2, [{ film_id: later, amount: 5 }], commissionerClient));
 });
 
 /**
@@ -285,7 +360,10 @@ test("two simultaneous sets of bids leave exactly one", async () => {
  */
 async function raceBid(
   first: () => PromiseLike<{ error: unknown }>,
-  prepare = async () => {}
+  {
+    prepare = async () => {},
+    bid = () => place(week1, [{ film_id: filmA, amount: 5 }]),
+  }: { prepare?: () => Promise<void>; bid?: () => ReturnType<typeof place> } = {}
 ) {
   const released = holdSeasonLock(5);
   // The lock is held once a call that needs it stops answering. This one is
@@ -305,10 +383,10 @@ async function raceBid(
   await prepare();
   const firstDone = Promise.resolve(first());
   await sleepUntil(Date.now() + 700);
-  const bid = await place(week1, [{ film_id: filmA, amount: 5 }]);
+  const result = await bid();
   expect((await firstDone).error).toBeNull();
   await released;
-  return bid;
+  return result;
 }
 
 test("a bid racing remove_film can't land on the removed film", async () => {
@@ -317,24 +395,34 @@ test("a bid racing remove_film can't land on the removed film", async () => {
   expect(await storedBids()).toEqual([]);
 }, 60_000);
 
-test("a bid racing set_week_times is held to the new times", async () => {
-  const bid = raceBid(() =>
-    commissionerClient.rpc("set_week_times", {
-      week_id: week1,
-      opens_at: fromNow(1),
-      closes_at: fromNow(2),
-    })
-  );
-  await expectRefusal(bid, "not opened yet");
+test("a bid racing move_film can't land on the film that left", async () => {
+  const bid = raceBid(() => moveFilm(filmA, week2));
+  await expectRefusal(bid, CHANGED);
   expect(await storedBids()).toEqual([]);
 }, 60_000);
 
+test("a bid racing close_week can't land after the reveal", async () => {
+  const bid = raceBid(() => commissionerClient.rpc("close_week", { week_id: week1 }));
+  await expectRefusal(bid, "Bidding for this week has closed.");
+  expect(await storedBids()).toEqual([]);
+}, 60_000);
+
+test("a week closing early while another is saved doesn't free its money", async () => {
+  const later = await addFilm(commissionerClient, week2, "Later");
+  ok(await place(week1, [{ film_id: filmA, amount: 60 }]));
+  const bid = raceBid(() => commissionerClient.rpc("close_week", { week_id: week1 }), {
+    bid: () => place(week2, [{ film_id: later, amount: 41 }]),
+  });
+  await expectRefusal(bid, "You can bid up to $40 on this week; these bids add up to $41.");
+  expect(await storedBids()).toEqual([{ film_id: filmA, amount: 60 }]);
+}, 60_000);
+
 test("a bid racing end_season can't land in the ended season", async () => {
-  await moveWeek(week2, -8, -7);
-  await moveWeek(week3, -6, -5);
+  await moveWeek(week2, -7);
+  await moveWeek(week3, -5);
   const bid = raceBid(
     () => commissionerClient.rpc("end_season", { season_id: seasonId }),
-    () => moveWeek(week1, -2, -1)
+    { prepare: () => moveWeek(week1, -1) }
   );
   await expectRefusal(bid, "This season has ended.");
   expect(await storedBids()).toEqual([]);
@@ -350,7 +438,7 @@ test("bids are sealed until the close, from the commissioner too", async () => {
   }
   expect(ok(await seasonBids(bidderClient))).toEqual([{ ...bid, won: false }]);
 
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
   for (const client of [rivalClient, commissionerClient, bidderClient]) {
     expect(ok(await seasonBids(client))).toEqual([{ ...bid, won: true }]);
     expect(await remaining(client)).toBe(89);
@@ -374,7 +462,7 @@ test("season_bids comes back in film, then player order", async () => {
       .insert(inOrder.toReversed().map((bid) => ({ ...bid, week_id: week1, amount: 1 })))
       .select()
   );
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
   expect(
     ok(await seasonBids(bidderClient)).map(({ film_id, player_id }) => ({
       film_id,
@@ -385,7 +473,7 @@ test("season_bids comes back in film, then player order", async () => {
 
 test("bids can't be read directly, or through the films they are on", async () => {
   ok(await place(week1, [{ film_id: filmA, amount: 11 }]));
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
 
   for (const client of [bidderClient, rivalClient, commissionerClient]) {
     for (const count of ["exact", "planned", "estimated"] as const) {
@@ -470,9 +558,8 @@ test("row counts do not give away sealed bids", async () => {
 test("available_budget counts only the caller's own bids, and only once a removed film is gone", async () => {
   ok(await place(week1, [{ film_id: filmA, amount: 30 }]));
   ok(await place(week1, [{ film_id: filmA, amount: 70 }], rivalClient));
-  await moveWeek(week2, 3, 4);
   const later = await addFilm(commissionerClient, week2, "Later");
-  ok(await admin.from("bids").insert({ week_id: week2, film_id: later, player_id: bidder.id, amount: 25 }).select());
+  ok(await place(week2, [{ film_id: later, amount: 25 }]));
 
   // The rival's sealed bid changes nothing for the bidder, and the other way round.
   expect(await available(week1)).toBe(75);

@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 
-import { removeFilm, setWeekTimes } from "../actions";
-import { weekTimeProblems } from "./week-input";
+import { removeFilm, setWeekClose } from "../actions";
+import { weekCloseProblems } from "./week-input";
 import { torontoInput } from "@/lib/toronto-time";
 import {
   AlertDialog,
@@ -21,42 +21,27 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { announced, useActionForm } from "@/components/use-action-form";
 
-/** A week's open and close, in Toronto time. */
-export function WeekTimesForm({
-  week,
-}: {
-  week: { id: string; opens_at: string; closes_at: string };
-}) {
-  const form = useActionForm(announced(setWeekTimes), weekTimeProblems);
-  const fields = [
-    { name: "opens_at", label: "Opens", value: week.opens_at },
-    { name: "closes_at", label: "Closes", value: week.closes_at },
-  ];
+/** A week's close, in Toronto time. */
+export function WeekCloseForm({ week }: { week: { id: string; closes_at: string } }) {
+  const form = useActionForm(announced(setWeekClose), weekCloseProblems);
+  const error = form.errorFor("closes_at");
 
   return (
     <form onSubmit={form.onSubmit} {...form.checks} noValidate>
       <input type="hidden" name="week" value={week.id} />
       <FieldGroup className="gap-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {fields.map(({ name, label, value }) => {
-            const error = form.errorFor(name);
-            const control = `${week.id}-${name}`;
-            return (
-              <Field key={name} data-invalid={!!error}>
-                <FieldLabel htmlFor={control}>{label}</FieldLabel>
-                <Input
-                  id={control}
-                  name={name}
-                  type="datetime-local"
-                  defaultValue={torontoInput(value)}
-                  aria-invalid={!!error}
-                  aria-describedby={error ? `${control}-error` : undefined}
-                />
-                <FieldError id={`${control}-error`}>{error}</FieldError>
-              </Field>
-            );
-          })}
-        </div>
+        <Field data-invalid={!!error} className="sm:max-w-xs">
+          <FieldLabel htmlFor="closes_at">Closes</FieldLabel>
+          <Input
+            id="closes_at"
+            name="closes_at"
+            type="datetime-local"
+            defaultValue={torontoInput(week.closes_at)}
+            aria-invalid={!!error}
+            aria-describedby={error ? "closes_at-error" : undefined}
+          />
+          <FieldError id="closes_at-error">{error}</FieldError>
+        </Field>
         <FieldError>{form.formError}</FieldError>
         <Button
           type="submit"
@@ -65,7 +50,7 @@ export function WeekTimesForm({
           disabled={form.pending}
         >
           {form.pending && <Spinner />}
-          Save times
+          Save time
         </Button>
       </FieldGroup>
     </form>

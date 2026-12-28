@@ -6,7 +6,7 @@ import { FilmSearch } from "../_components/film-search";
 import { OpeningFilms, OpeningFilmsLoading } from "../_components/opening-films";
 import { getSlate } from "../_components/season-slate";
 import { WeekBadge } from "../_components/week-badge";
-import { RemoveFilmForm, WeekTimesForm } from "../_components/week-forms";
+import { RemoveFilmForm, WeekCloseForm } from "../_components/week-forms";
 import { openingDays } from "../_components/week-input";
 import { Poster } from "@/components/poster";
 import { TextLink } from "@/components/text-link";
@@ -66,20 +66,17 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
           </CardTitle>
           <CardDescription>
             {closed
-              ? "Bidding has closed, so these times can't change."
-              : "The week opens and closes by itself at these times."}
+              ? "Bidding has closed, so this time can't change."
+              : "The week closes by itself at this time."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {closed ? (
-            <p>
-              Opened {formatTorontoTime(week.opens_at)}. Closed{" "}
-              {formatTorontoTime(week.closes_at)}.
-            </p>
+            <p>Closed {formatTorontoTime(week.closes_at)}.</p>
           ) : (
-            <WeekTimesForm
+            <WeekCloseForm
               // A fresh form once a save comes back, showing what was stored.
-              key={`${week.opens_at}\n${week.closes_at}`}
+              key={week.closes_at}
               week={week}
             />
           )}

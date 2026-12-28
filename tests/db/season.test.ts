@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 
+import { formatTorontoTime } from "@/lib/format";
 import type { SupabaseClient } from "@/lib/supabase";
 
 import {
@@ -43,22 +44,22 @@ const weeksOf = async (seasonId: string) =>
   ok(
     await admin
       .from("weeks")
-      .select("number, weekend_of, opens_at, closes_at")
+      .select("number, weekend_of, closes_at")
       .eq("season_id", seasonId)
       .order("number")
   );
 
-const setTimes = (
+const setClose = (
   week_id: string,
-  opens: number,
-  closes: number,
+  closes_at: string | null,
   client = commissionerClient
-) =>
-  client.rpc("set_week_times", {
-    week_id,
-    opens_at: fromNow(opens),
-    closes_at: fromNow(closes),
-  });
+) => client.rpc("set_week_close", { week_id, closes_at });
+
+const closeWeek = (week_id: string, client = commissionerClient) =>
+  client.rpc("close_week", { week_id });
+
+const bid = (week_id: string, film_id: string, amount: number) =>
+  bidderClient.rpc("place_bids", { week_id, bids: [{ film_id, amount }] });
 
 test("create_season fills in the defaults and stores the payouts", async () => {
   const { payouts, ...settings } = {
@@ -77,8 +78,6 @@ test("create_season fills in the defaults and stores the payouts", async () => {
     bankroll: 100,
     min_bid: 1,
     tiers: 3,
-    open_dow: 1,
-    open_time: "12:00:00",
     close_dow: 4,
     close_time: "12:00:00",
     reminder_hours: 24,
@@ -100,8 +99,6 @@ test("create_season keeps the settings it is given", async () => {
     bankroll: 200,
     min_bid: 2,
     tiers: 4,
-    open_dow: 5,
-    open_time: "09:30:00",
     close_dow: 3,
     close_time: "20:00:00",
     reminder_hours: 12,
@@ -111,11 +108,9 @@ test("create_season keeps the settings it is given", async () => {
   expect(
     ok(await admin.from("seasons").select().eq("id", seasonId).single())
   ).toMatchObject(settings);
-  // A Friday open is the Friday before, never the release day itself.
   expect((await weeksOf(seasonId))[0]).toEqual({
     number: 1,
     weekend_of: SEASON.starts_on,
-    opens_at: torontoMoment(`${addDays(SEASON.starts_on, -7)}T09:30`),
     closes_at: torontoMoment(`${addDays(SEASON.starts_on, -2)}T20:00`),
   });
 });
@@ -130,22 +125,24 @@ test("weeks keep noon across DST", async () => {
     return {
       number,
       weekend_of: friday,
-      opens_at: `${addDays(friday, -4)}T${noonUtc}:00:00+00:00`,
       closes_at: `${addDays(friday, -1)}T${noonUtc}:00:00+00:00`,
     };
   };
   expect(await weeksOf(seasonId)).toEqual([week(1, "17"), week(2, "17"), week(3, "16")]);
 });
 
-test("create_season refuses a second open season and a backwards window", async () => {
+test("every week takes bids as soon as the season is created", async () => {
+  const { weekIds } = await startSeason(commissionerClient);
+  for (const [index, weekId] of weekIds.entries()) {
+    const film = await addFilm(commissionerClient, weekId, `Film ${index + 1}`);
+    ok(await bid(weekId, film, 10));
+  }
+  expect(ok(await admin.from("bids").select("week_id"))).toHaveLength(weekIds.length);
+});
+
+test("create_season refuses a second open season", async () => {
   const create = (settings = {}) =>
     commissionerClient.rpc("create_season", { p: { ...SEASON, ...settings } });
-
-  await expectRefusal(
-    create({ open_dow: 4, close_dow: 1 }),
-    "Bidding must open before it closes."
-  );
-  expect(ok(await admin.from("seasons").select())).toEqual([]);
 
   ok(await create());
   await expectRefusal(create({ starts_on: "2028-03-03" }), "season is still open");
@@ -172,61 +169,72 @@ test.each([
   expect(ok(await admin.from("seasons").select())).toEqual([]);
 });
 
-test("create_season refuses weeks that overlap an earlier season", async () => {
-  const { seasonId } = await startSeason(commissionerClient);
-  ok(
-    await admin
-      .from("seasons")
-      .update({ ended_at: fromNow(0) })
-      .eq("id", seasonId)
-      .select()
-  );
+test("set_week_close moves a close, and refuses one that can't work", async () => {
+  const { seasonId, weekIds } = await startSeason(commissionerClient);
+  const [first, second, third] = (await weeksOf(seasonId)).map((week) => week.closes_at);
+  const minutesFrom = (time: string, minutes: number) =>
+    new Date(Date.parse(time) + minutes * 60_000).toISOString();
+
+  // Earlier and later, up to a minute from the weeks on either side.
+  for (const closes_at of [minutesFrom(first, 1), minutesFrom(third, -1)]) {
+    ok(await setClose(weekIds[1], closes_at));
+    expect(Date.parse((await weeksOf(seasonId))[1].closes_at)).toBe(Date.parse(closes_at));
+  }
+  ok(await setClose(weekIds[1], second));
+
+  const after = (number: number, closes_at: string) =>
+    `Week ${number} closes ${formatTorontoTime(closes_at)}. This week must close after that.`;
+  const before = (number: number, closes_at: string) =>
+    `Week ${number} closes ${formatTorontoTime(closes_at)}. This week must close before that.`;
+  for (const minutes of [0, 1]) {
+    await expectRefusal(setClose(weekIds[1], minutesFrom(first, -minutes)), after(1, first));
+    await expectRefusal(setClose(weekIds[1], minutesFrom(third, minutes)), before(3, third));
+  }
+  // Past two weeks at once, it names the one next to it.
+  await expectRefusal(setClose(weekIds[2], fromNow(1)), after(2, second));
+  await expectRefusal(setClose(weekIds[0], minutesFrom(third, 1)), before(2, second));
+
+  await expectRefusal(setClose(weekIds[0], fromNow(-1)), "The close must be in the future.");
+  await expectRefusal(setClose(weekIds[0], null), "Enter a closing time.");
+  await expectRefusal(setClose(NOBODY, fromNow(1)), "That week does not exist.");
+  expect((await weeksOf(seasonId)).map((week) => week.closes_at)).toEqual([
+    first,
+    second,
+    third,
+  ]);
+
+  await moveWeek(weekIds[0], -1);
   await expectRefusal(
-    commissionerClient.rpc("create_season", { p: SEASON }),
-    "These weeks overlap a week of an earlier season."
+    setClose(weekIds[0], fromNow(1)),
+    "Bidding for this week has closed, so its time can't change."
   );
 });
 
-test("set_week_times moves a week, and refuses times that can't work", async () => {
+test("close_week reveals the next week to close at once, and only that one", async () => {
   const { seasonId, weekIds } = await startSeason(commissionerClient);
+  const film = await addFilm(commissionerClient, weekIds[0], "Backrooms");
+  const later = await addFilm(commissionerClient, weekIds[1], "Later");
+  ok(await bid(weekIds[0], film, 11));
+  ok(await bid(weekIds[1], later, 5));
+  const seen = async () =>
+    ok(await commissionerClient.rpc("season_bids", { p_season_id: seasonId }));
 
-  const opens_at = fromNow(-1);
-  const closes_at = fromNow(5);
-  ok(
-    await commissionerClient.rpc("set_week_times", {
-      week_id: weekIds[0],
-      opens_at,
-      closes_at,
-    })
-  );
-  const [week] = await weeksOf(seasonId);
-  expect([week.opens_at, week.closes_at].map((time) => Date.parse(time))).toEqual(
-    [opens_at, closes_at].map((time) => Date.parse(time))
-  );
+  await expectRefusal(closeWeek(weekIds[1]), "Week 1 closes first.");
+  await expectRefusal(closeWeek(NOBODY), "That week does not exist.");
+  expect(await seen()).toEqual([]);
 
-  await expectRefusal(setTimes(weekIds[0], -3, -1), "must be in the future");
-  await expectRefusal(setTimes(weekIds[0], 2, 1), "must open before it closes");
-  await expectRefusal(setTimes(weekIds[1], 4, 8), "overlaps another week");
-  await expectRefusal(setTimes(NOBODY, 4, 8), "That week does not exist.");
-  for (const missing of [{ opens_at: null }, { closes_at: null }]) {
-    await expectRefusal(
-      commissionerClient.rpc("set_week_times", {
-        week_id: weekIds[0],
-        opens_at,
-        closes_at,
-        ...missing,
-      }),
-      "Enter both an opening and a closing time."
-    );
-  }
+  ok(await closeWeek(weekIds[0]));
+  await expectRefusal(bid(weekIds[0], film, 12), "Bidding for this week has closed.");
+  expect(await seen()).toEqual([
+    { week_id: weekIds[0], film_id: film, player_id: bidder.id, amount: 11, won: true },
+  ]);
 
-  await moveWeek(weekIds[0], -2, -1);
-  await expectRefusal(setTimes(weekIds[0], -2, 1), "has closed");
+  await expectRefusal(closeWeek(weekIds[0]), "Bidding for this week has closed.");
+  ok(await bid(weekIds[1], later, 6));
 });
 
 test("end_season refunds unscored films, then nothing can change", async () => {
   const { seasonId, weekIds } = await startSeason(commissionerClient);
-  await moveWeek(weekIds[0], -8, 1);
   const scored = await addFilm(commissionerClient, weekIds[0], "Scored");
   const pending = await addFilm(commissionerClient, weekIds[0], "Pending");
   const neverScored = await addFilm(commissionerClient, weekIds[0], "Never scored");
@@ -252,15 +260,15 @@ test("end_season refunds unscored films, then nothing can change", async () => {
   const end = (season_id: string) =>
     commissionerClient.rpc("end_season", { season_id });
 
-  await moveWeek(weekIds[0], -8, -7);
-  await moveWeek(weekIds[1], -6, -5);
+  await moveWeek(weekIds[0], -7);
+  await moveWeek(weekIds[1], -5);
   ok(await score(scored, 80));
   ok(await score(pending, null));
   expect(await remaining()).toBe(40);
 
   await expectRefusal(end(seasonId), "last week");
   await expectRefusal(end(NOBODY), "That season does not exist.");
-  await moveWeek(weekIds[2], -4, -3);
+  await moveWeek(weekIds[2], -3);
   ok(await end(seasonId));
 
   expect(await remaining()).toBe(90);
@@ -272,7 +280,8 @@ test("end_season refunds unscored films, then nothing can change", async () => {
   await expectRefusal(end(seasonId), ended);
   await expectRefusal(score(scored, 81), ended);
   await expectRefusal(score(pending, 81), ended);
-  await expectRefusal(setTimes(weekIds[2], 1, 2), ended);
+  await expectRefusal(setClose(weekIds[2], fromNow(1)), ended);
+  await expectRefusal(closeWeek(weekIds[2]), ended);
   await expectRefusal(
     commissionerClient.rpc("remove_film", { film_id: scored }),
     ended
@@ -304,7 +313,12 @@ test("a plain player can't run the season", async () => {
   const { seasonId, weekIds } = await startSeason(commissionerClient);
   const refusal = "Only the commissioner";
   await expectRefusal(bidderClient.rpc("create_season", { p: SEASON }), refusal);
-  await expectRefusal(setTimes(weekIds[0], 1, 2, bidderClient), refusal);
+  await expectRefusal(setClose(weekIds[0], fromNow(1), bidderClient), refusal);
+  await expectRefusal(closeWeek(weekIds[0], bidderClient), refusal);
+  await expectRefusal(
+    bidderClient.rpc("move_film", { film_id: NOBODY, week_id: weekIds[0] }),
+    refusal
+  );
   await expectRefusal(
     bidderClient.rpc("end_season", { season_id: seasonId }),
     refusal
@@ -319,7 +333,9 @@ test("nobody signed out can call any function", async () => {
   const client = anon();
   const calls = {
     create_season: client.rpc("create_season", { p: SEASON }),
-    set_week_times: setTimes(NOBODY, 1, 2, client),
+    set_week_close: setClose(NOBODY, fromNow(1), client),
+    close_week: closeWeek(NOBODY, client),
+    move_film: client.rpc("move_film", { film_id: NOBODY, week_id: NOBODY }),
     add_film: client.rpc("add_film", {
       week_id: NOBODY,
       tmdb_id: 1,

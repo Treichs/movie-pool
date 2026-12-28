@@ -4,7 +4,6 @@ import type { SupabaseClient } from "@/lib/supabase";
 
 import {
   admin,
-  addDays,
   anon,
   apiDefaultGrants,
   createPlayer,
@@ -68,7 +67,6 @@ beforeAll(async () => {
         season_id: seasonId,
         number: 1,
         weekend_of: season.starts_on,
-        opens_at: fromNow(-2),
         closes_at: fromNow(2),
       })
       .select("id")
@@ -102,7 +100,7 @@ beforeAll(async () => {
   ok(
     await admin
       .from("email_log")
-      .insert({ week_id: weekId, kind: "opens", player_id: bidder.id })
+      .insert({ week_id: weekId, kind: "monday", player_id: bidder.id })
       .select()
   );
 });
@@ -113,23 +111,6 @@ test("a second open season is refused", async () => {
     code: "23505",
     message: expect.stringContaining("seasons_one_open"),
   });
-});
-
-test("overlapping week windows are refused, back-to-back ones are not", async () => {
-  const { closes_at } = ok(
-    await admin.from("weeks").select("closes_at").eq("id", weekId).single()
-  );
-  const second = { season_id: seasonId, number: 2, weekend_of: addDays(season.starts_on, 7) };
-
-  const overlap = await admin
-    .from("weeks")
-    .insert({ ...second, opens_at: fromNow(1), closes_at: fromNow(3) });
-  expect(overlap.error?.code).toBe("23P01");
-
-  const touching = await admin
-    .from("weeks")
-    .insert({ ...second, opens_at: closes_at, closes_at: fromNow(3) });
-  expect(touching.error).toBeNull();
 });
 
 test("a second commissioner is refused", async () => {
@@ -163,7 +144,6 @@ test("a film's season and a bid's week must match their parents", async () => {
         season_id: otherSeasonId,
         number: 1,
         weekend_of: "2026-03-06",
-        opens_at: fromNow(-20),
         closes_at: fromNow(-10),
       })
       .select("id")
@@ -277,7 +257,6 @@ test("nobody signed in can write bids, weeks, films or seasons directly", async 
         season_id: seasonId,
         number: 9,
         weekend_of: "2027-05-07",
-        opens_at: fromNow(100),
         closes_at: fromNow(101),
       }),
       "update week": client

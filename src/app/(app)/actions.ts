@@ -13,20 +13,22 @@ import { requirePlayer } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Replaces all of this player's bids for the week. Fields are named
- * `bid-<film id>`; a blank one means no bid. A refusal marked `week` means the
- * week is no longer open, so the form that sent it is about to disappear.
+ * Replaces this player's bids for the week. Fields are named `bid-<film id>`; a
+ * blank one means no bid. Every film on the form is sent, so the database can
+ * tell a bid the player cleared from one their page never showed. A refusal
+ * marked `week` means the week is no longer open, so the form that sent it is
+ * about to disappear.
  */
 export const saveBids = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requirePlayer();
   const weekId = String(form.get("week") ?? "");
 
-  const bids: { film_id: string; amount: number }[] = [];
+  const bids: { film_id: string; amount: number | null }[] = [];
   for (const [name, value] of form) {
     if (!name.startsWith("bid-")) continue;
     const bid = parseBid(String(value));
     if (!bid.ok) return fail(NOT_WHOLE, name);
-    if (bid.amount !== null) bids.push({ film_id: name.slice(4), amount: bid.amount });
+    bids.push({ film_id: name.slice(4), amount: bid.amount });
   }
 
   const { error } = await supabase.rpc("place_bids", { week_id: weekId, bids });
@@ -36,7 +38,7 @@ export const saveBids = serverAction(async (form: FormData): Promise<ActionResul
   }
   if (error.code !== "P0001") return dbFailure(error);
 
-  // The page the player saw may be out of date: a film removed, or bidding closed.
+  // The page the player saw may be out of date: a film moved or removed, or bidding closed.
   refresh();
   const { data: week } = await supabase
     .from("weeks")

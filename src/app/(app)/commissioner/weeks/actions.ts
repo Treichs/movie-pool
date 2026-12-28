@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 
-import { parseWeekTimes, searchProblems } from "./_components/week-input";
+import { parseWeekClose, searchProblems } from "./_components/week-input";
 import { type ActionResult, fail, ok, settle } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
 import { serverAction } from "@/lib/server-action";
@@ -75,22 +75,21 @@ export const removeFilm = serverAction(async (form: FormData): Promise<ActionRes
   return ok(undefined, "Removed. Every winner is refunded.");
 });
 
-/** Moves a week's open, close, or both. Times arrive as Toronto wall-clock time. */
-export const setWeekTimes = serverAction(async (form: FormData): Promise<ActionResult> => {
+/** Moves a week's close, which arrives as Toronto wall-clock time. */
+export const setWeekClose = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const weekId = String(form.get("week") ?? "");
   if (!isUuid(weekId)) return fail("That week does not exist.");
 
-  const times = parseWeekTimes(form);
-  if (!times.ok) return times;
+  const closesAt = parseWeekClose(form);
+  if (!closesAt.ok) return closesAt;
 
-  const { error } = await supabase.rpc("set_week_times", {
+  const { error } = await supabase.rpc("set_week_close", {
     week_id: weekId,
-    opens_at: times.data.opensAt,
-    closes_at: times.data.closesAt,
+    closes_at: closesAt.data,
   });
   if (error) return dbFailure(error);
 
   refresh();
-  return ok(undefined, "Times saved.");
+  return ok(undefined, "Time saved.");
 });

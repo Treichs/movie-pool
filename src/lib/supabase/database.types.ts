@@ -249,8 +249,6 @@ export type Database = {
           id: string
           min_bid: number
           name: string
-          open_dow: number
-          open_time: string
           previews_counted: boolean
           reminder_hours: number
           starts_on: string
@@ -268,8 +266,6 @@ export type Database = {
           id?: string
           min_bid?: number
           name: string
-          open_dow?: number
-          open_time?: string
           previews_counted: boolean
           reminder_hours?: number
           starts_on: string
@@ -286,8 +282,6 @@ export type Database = {
           id?: string
           min_bid?: number
           name?: string
-          open_dow?: number
-          open_time?: string
           previews_counted?: boolean
           reminder_hours?: number
           starts_on?: string
@@ -301,7 +295,6 @@ export type Database = {
           closes_at: string
           id: string
           number: number
-          opens_at: string
           season_id: string
           weekend_of: string
         }
@@ -310,7 +303,6 @@ export type Database = {
           closes_at: string
           id?: string
           number: number
-          opens_at: string
           season_id: string
           weekend_of: string
         }
@@ -318,7 +310,6 @@ export type Database = {
           closes_at?: string
           id?: string
           number?: number
-          opens_at?: string
           season_id?: string
           weekend_of?: string
         }
@@ -373,10 +364,15 @@ export type Database = {
         Returns: string
       }
       available_budget: { Args: { week_id: string }; Returns: number }
+      close_week: { Args: { week_id: string }; Returns: undefined }
       create_season: { Args: { p: Json }; Returns: string }
       current_player_id: { Args: Record<PropertyKey, never>; Returns: string }
       end_season: { Args: { season_id: string }; Returns: undefined }
       is_commissioner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      move_film: {
+        Args: { film_id: string; week_id: string }
+        Returns: undefined
+      }
       place_bids: { Args: { bids: Json; week_id: string }; Returns: undefined }
       record_score: {
         Args: { film_id: string; gross_m: number; tomatometer: number }
@@ -397,8 +393,8 @@ export type Database = {
           won: boolean
         }[]
       }
-      set_week_times: {
-        Args: { closes_at: string; opens_at: string; week_id: string }
+      set_week_close: {
+        Args: { closes_at: string; week_id: string }
         Returns: undefined
       }
       transfer_commissioner: { Args: { player_id: string }; Returns: undefined }
@@ -535,4 +531,4 @@ export const Constants = {
   },
 } as const
 
-// @migrations-sha256 9102ebc293138ab4d9bc5707f7be5089b775b619b3a7846c7d50a07b4a265951
+// @migrations-sha256 676972fdd1e7ef17c514180fb7796b978c47abe099f1216cce54d24e0da47bc0

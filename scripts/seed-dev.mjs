@@ -213,7 +213,6 @@ async function seedSeason(name, plan, fakes, endedAt) {
           season_id: season.id,
           number: index + 1,
           weekend_of: dateOnly(daysFrom(friday, 7 * week)),
-          opens_at: daysFrom(closesAt, -5).toISOString(),
           closes_at: closesAt.toISOString(),
         })
         .select()

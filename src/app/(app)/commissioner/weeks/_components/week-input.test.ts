@@ -2,47 +2,41 @@ import { describe, expect, test } from "vitest";
 
 import {
   openingDays,
-  parseWeekTimes,
+  parseWeekClose,
   searchProblems,
+  weekCloseProblems,
   weekendOf,
-  weekTimeProblems,
 } from "./week-input";
 
-describe("week times", () => {
+describe("a week's close", () => {
   const NOW = Date.parse("2027-01-01T12:00:00Z");
-  const form = (opens: string, closes: string) => {
+  const form = (closes: string) => {
     const data = new FormData();
-    data.set("opens_at", opens);
     data.set("closes_at", closes);
     return data;
   };
 
-  test("reads both as Toronto time", () => {
-    expect(parseWeekTimes(form("2027-01-04T12:00", "2027-01-07T12:00"), NOW)).toMatchObject({
+  test("is read as Toronto time", () => {
+    expect(parseWeekClose(form("2027-01-07T12:00"), NOW)).toMatchObject({
       ok: true,
-      data: { opensAt: "2027-01-04T17:00:00.000Z", closesAt: "2027-01-07T17:00:00.000Z" },
+      data: "2027-01-07T17:00:00.000Z",
     });
+    expect(weekCloseProblems(form("2027-01-07T12:00"), NOW)).toEqual({});
   });
 
   test.each([
-    ["", "", { opens_at: "Enter a date and a time.", closes_at: "Enter a date and a time." }],
-    [
-      "2027-03-14T02:30",
-      "2027-03-18T12:00",
-      { opens_at: "The clocks skip that hour in spring. Choose another time." },
-    ],
-    [
-      "2027-01-07T12:00",
-      "2027-01-07T12:00",
-      { closes_at: "Bidding must open before it closes." },
-    ],
-    [
-      "2026-12-28T12:00",
-      "2026-12-31T12:00",
-      { closes_at: "The close must be in the future." },
-    ],
-  ])("%o to %o is refused", (opens, closes, problems) => {
-    expect(weekTimeProblems(form(opens, closes), NOW)).toEqual(problems);
+    ["", "Enter a date and a time."],
+    ["2027-03-14T02:30", "The clocks skip that hour in spring. Choose another time."],
+    ["2026-12-31T12:00", "The close must be in the future."],
+    // NOW itself, 7 AM in Toronto.
+    ["2027-01-01T07:00", "The close must be in the future."],
+  ])("%o is refused", (closes, problem) => {
+    expect(weekCloseProblems(form(closes), NOW)).toEqual({ closes_at: problem });
+    expect(parseWeekClose(form(closes), NOW)).toEqual({
+      ok: false,
+      error: problem,
+      field: "closes_at",
+    });
   });
 });
 
