@@ -7,6 +7,12 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-flip: var(--font-barlow-condensed);
+  --animate-loader: loader 1.2s ease-in-out infinite;
+  @keyframes loader {
+    50% {
+      opacity: 0.25;
+    }
+  }
   --color-you: var(--you);
   --color-bar: var(--bar);
   --color-background: var(--background);

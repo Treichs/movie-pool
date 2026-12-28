@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 import { NameMenu } from "./_components/name-menu";
 import { NavLinks } from "./_components/nav-links";
 import { requirePlayer } from "@/lib/session";
@@ -8,7 +10,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <header className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2 md:h-20 md:px-6">
-        <span className="mr-auto shrink-0 text-lg font-bold tracking-tight">The Movie Pool</span>
+        <Image
+          src="/movie-pool-primary.svg"
+          alt="The Movie Pool"
+          width={144}
+          height={24}
+          loading="eager"
+          className="mr-auto shrink-0"
+        />
         <NameMenu
           id={player.id}
           name={player.display_name}

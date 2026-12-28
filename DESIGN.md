@@ -215,7 +215,7 @@ Content sits in one centred column, up to 1152px wide, with 24px side margins fr
 
 Every gap and inset is a multiple of 4px. The one exception is the 2px inset of the two bars on a phone, which fits a 48px target inside a 52px bar.
 
-- **Top row:** the wordmark on the left and the name menu on the right. From 768px the menu pill sits between them, so the top of the page is one row.
+- **Top row:** the still Primary logo on the left and the name menu on the right. From 768px the menu pill sits between them, so the top of the page is one row.
 - **Menu:** one floating pill, fixed in place. On a phone it spans the bottom of the screen, 16px in from each side and 8px up from the bottom. From 768px it sits at the top centre, as wide as its items.
 - **Bidding:** from 768px, posters stand side by side in columns at least 224px wide, each poster filling its column, with the bid field under it. On a phone, each film is a row with a 128px poster beside its bid field. The save bar floats 8px above the menu on a phone and 24px from the bottom on a computer, so it stays in reach however long the week is. On a phone both bars are 52px tall, so the pair takes as little of the screen as a 48px target allows.
 - **Reveal:** one row per film. Posters are 148px wide from 768px and 128px on a phone. From 1024px the winning bids sit in three fixed columns, so amounts line up from film to film. Below that they stack as rows beside the poster, tiles left and names right.
@@ -295,11 +295,24 @@ Use the quietest one that does the job.
 ### Loading
 - **Page:** grey shapes where the content will land, in the same sizes, so little moves when it arrives. A title that never changes shows at once.
 - **Sealed:** the shapes are the same for every player and every week. They never depend on what was bid, so they can't hint at it.
-- **Button:** a small spinner beside the label, and the button can't be pressed twice.
+- **Button:** the loader beside the label, and the button can't be pressed twice.
+- **The loader:** the logo's mark, with light passing between its two halves. It fades and never flips, so it is the same with reduced motion.
 
 ### Posters
 - **With art:** a 2:3 picture with rounded corners, always beside the film's title, never under text.
 - **Without art:** a Field-grey card of the same size and corners, with the film's title centred on it in bold Soft White. At the 48px list size there is no room for a title, so it shows a small film icon instead.
+
+### Logo
+One tile caught mid-flip: the top half of an M over the bottom half of a P, for Movie and Pool. The name beside it is Geist Bold.
+
+- **Primary:** the mark, then the name. The first choice wherever there is width.
+- **Secondary:** the mark above the name, for a narrow or square space.
+- **Simple:** the name alone, where the mark would be too small to read or is already on screen.
+- **Mark:** the tile alone, where the name is already close by. On a black square it is the home-screen icon.
+- **Favicon:** the mark redrawn larger in its square, so it stays readable in a browser tab at 16px.
+- **Colours:** white over Soft White, on black. Never amber, because amber means you.
+- **Space and size:** keep half the mark's height clear on every side, or a capital letter's height around Simple. Primary is at least 144px wide, Secondary and Simple 100px, and the Mark 24px tall; below that, use the Favicon drawing.
+- **Flipping versions:** every version except the Favicon has one. It turns once, from M to P, and stops on the still drawing. With reduced motion it is simply still. It needs a black background, and it stays off any page that plays the reveal. The sign-in page plays Primary's.
 
 ### Flip tiles (signature)
 One character per tile, in Barlow Condensed, each tile split by a dark seam. A tile that changes falls over its seam in about a tenth of a second.

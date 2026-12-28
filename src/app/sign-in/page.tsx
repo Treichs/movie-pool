@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 
 import { SignInForm } from "./_components/sign-in-form";
@@ -17,7 +18,15 @@ export default async function SignInPage({
   const { error } = await searchParams;
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center p-4">
+    <main className="flex flex-1 flex-col items-center justify-center gap-8 p-4">
+      {/* No alt text: the heading right below already says the name. */}
+      <Image
+        src="/movie-pool-primary-flip.svg"
+        alt=""
+        width={240}
+        height={40}
+        loading="eager"
+      />
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>
