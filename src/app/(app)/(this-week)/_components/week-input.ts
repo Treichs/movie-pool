@@ -22,8 +22,8 @@ export const parseWeekClose = (form: FormData, now?: number) => settle(readWeekC
 export const weekCloseProblems = (form: FormData, now?: number) =>
   readWeekClose(form, now).problems;
 
-/** What is wrong with a film search. */
-export function searchProblems(form: FormData): Problems {
+/** What is wrong with a film search, from its form or its address. */
+export function searchProblems(form: Pick<FormData, "get">): Problems {
   const query = String(form.get("query") ?? "").trim();
   if (!query) return { query: "Type a film's title." };
   if (query.length > 100) return { query: "Keep the search to 100 characters." };

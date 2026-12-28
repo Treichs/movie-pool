@@ -5,7 +5,7 @@ import { type ActionResult, fail } from "@/lib/action-result";
 export const GENERIC_FAILURE = "Something went wrong on our side. Try again in a minute.";
 
 /**
- * A server action that answers an unexpected throw (Auth, the admin API, TMDB)
+ * A server action that answers an unexpected throw (Auth, the admin API)
  * with the generic failure instead of letting it reach the browser, where it
  * reads as a lost connection. `redirect()` and `notFound()` still pass through.
  * Only the error's name and code are logged: a message could name a row.

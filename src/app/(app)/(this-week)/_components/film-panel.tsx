@@ -53,6 +53,7 @@ function FilmPanel({ onDone }: { onDone: () => void }) {
   const { week } = useWeekControls();
   const days = openingDays(week.weekend_of);
   const [films, setFilms] = useState<OpeningFilm[] | "failed" | null>(null);
+  const [added, setAdded] = useState("");
 
   useEffect(() => {
     const asked = new AbortController();
@@ -104,12 +105,15 @@ function FilmPanel({ onDone }: { onDone: () => void }) {
         ) : (
           <ul className="-my-3 divide-y">
             {films.map((film) => (
-              <FilmOption key={film.tmdbId} film={film} />
+              <FilmOption key={film.tmdbId} film={film} onAdded={setAdded} />
             ))}
           </ul>
         )}
         <Separator />
-        <FilmSearch />
+        <FilmSearch onAdded={setAdded} />
+        <p role="status" className="sr-only">
+          {added}
+        </p>
       </CardContent>
     </Card>
   );

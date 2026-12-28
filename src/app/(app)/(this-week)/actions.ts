@@ -2,26 +2,12 @@
 
 import { refresh } from "next/cache";
 
-import { parseWeekClose, searchProblems } from "./_components/week-input";
-import { type ActionResult, fail, ok, settle } from "@/lib/action-result";
+import { parseWeekClose } from "./_components/week-input";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
 import { serverAction } from "@/lib/server-action";
 import { requireCommissioner } from "@/lib/session";
-import { searchMovies, type TmdbFilm } from "@/lib/tmdb";
 import { isUuid } from "@/lib/uuid";
-
-/** TMDB's first page of matches for a title, at most ten. */
-export const searchFilms = serverAction(
-  async (form: FormData): Promise<ActionResult<TmdbFilm[]>> => {
-    await requireCommissioner();
-    const query = settle({
-      problems: searchProblems(form),
-      data: String(form.get("query") ?? "").trim(),
-    });
-    if (!query.ok) return query;
-    return ok((await searchMovies(query.data)).slice(0, 10));
-  }
-);
 
 /**
  * Puts a film on a week's slate as the search showed it. The date is TMDB's
