@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 import { FilmOption } from "./film-search";
-import { openingDays } from "./week-input";
+import { openingDays } from "../../../(this-week)/_components/week-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { moviesOpening, type TmdbFilm } from "@/lib/tmdb";
 

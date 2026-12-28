@@ -297,7 +297,7 @@ Use the quietest one that does the job.
 
 - **Toast:** confirms something that worked, or reports a failure with no field to sit under.
 - **Menu:** a short list of places to go or things to do, opened from a button.
-- **Dialog:** a yes or no before something that can't be undone, or one choice that needs explaining first, such as the week a film moves to. It names what will happen, and its buttons say the action, never "OK".
+- **Dialog:** a yes or no before something that can't be undone, one choice that needs explaining first, such as the week a film moves to, or one setting changed in place, such as when a week closes. It names what will happen, and its buttons say the action, never "OK".
 
 ### Loading
 - **Page:** grey shapes where the content will land, in the same sizes, so little moves when it arrives. A title that never changes shows at once.

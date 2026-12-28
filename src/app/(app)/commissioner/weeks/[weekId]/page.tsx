@@ -12,7 +12,7 @@ import {
   RemoveFilmForm,
   WeekCloseForm,
 } from "../_components/week-forms";
-import { openingDays } from "../_components/week-input";
+import { openingDays } from "../../../(this-week)/_components/week-input";
 import { Poster } from "@/components/poster";
 import { TextLink } from "@/components/text-link";
 import { Badge } from "@/components/ui/badge";

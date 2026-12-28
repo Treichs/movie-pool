@@ -2,8 +2,8 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { closeWeek, moveFilm, removeFilm, setWeekClose } from "../actions";
-import { weekCloseProblems } from "./week-input";
+import { closeWeek, moveFilm, removeFilm, setWeekClose } from "../../../(this-week)/actions";
+import { weekCloseProblems } from "../../../(this-week)/_components/week-input";
 import { formatTorontoTime } from "@/lib/format";
 import { torontoInput } from "@/lib/toronto-time";
 import {

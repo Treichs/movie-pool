@@ -6,6 +6,7 @@ import { draftKey } from "../_components/bid-draft";
 import { BidForm } from "../_components/bid-form";
 import { TimeLeft } from "../_components/time-left";
 import { WeekBoxes } from "../_components/week-boxes";
+import { WeekControls, WeekLinks } from "./_components/week-controls";
 import { FilmBoard, FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -48,21 +49,21 @@ export default async function ThisWeekPage({
     );
   }
 
-  const { season, week, state, films, results, budget } = view;
+  const { season, week, state, films, results, budget, controls } = view;
   const held = budget.heldOn.length > 0 ? budget.left - budget.canBid : 0;
   const live = films.filter((film) => film.removed_at === null);
   const bidding = state === "open" && live.length > 0;
   // The form already lists the films still up for bids.
   const listed = films.filter((film) => !bidding || film.removed_at !== null);
 
-  return (
+  const content = (
     <>
       <AutoRefresh at={view.refreshAt} />
       <WeekBoxes boxes={view.boxes} selectedId={week.id} />
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <h1 className="page-title">
+            <h1 className="page-title" {...(controls && { id: "week-title", tabIndex: -1 })}>
               Week {week.number}
             </h1>
             {state === "open" ? (
@@ -127,10 +128,31 @@ export default async function ThisWeekPage({
       )}
     </>
   );
+  if (!controls) return content;
+
+  return (
+    <WeekControls
+      week={{
+        id: week.id,
+        number: week.number,
+        weekend_of: week.weekend_of,
+        closes_at: week.closes_at,
+        state,
+      }}
+      controls={controls}
+      bids={{
+        draftKey: draftKey(session.player.id, week.id),
+        saved: view.myBids,
+        filmIds: live.map((film) => film.id),
+      }}
+    >
+      {content}
+    </WeekControls>
+  );
 }
 
 function WeekTimes({
-  view: { week, state, budget },
+  view: { week, state, budget, controls },
   held,
   bidding,
 }: {
@@ -147,6 +169,7 @@ function WeekTimes({
           <TimeLeft until={week.closes_at} />
         </p>
         <p className="text-sm">Bidding closes {closes}.</p>
+        {controls && <WeekLinks />}
       </div>
     );
   }
@@ -155,6 +178,7 @@ function WeekTimes({
       <p>
         Bidding {state === "closed" ? "closed" : "closes"} {closes}.
       </p>
+      {controls && <WeekLinks />}
       <p>
         <span className="font-semibold">You have ${budget.left} left.</span>
         {held > 0 && ` $${held} is held by your bids ${onWeeks(budget.heldOn)}.`}

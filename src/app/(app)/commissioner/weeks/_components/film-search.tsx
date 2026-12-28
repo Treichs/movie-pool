@@ -1,7 +1,7 @@
 "use client";
 
-import { addFilm, searchFilms } from "../actions";
-import { searchProblems } from "./week-input";
+import { addFilm, searchFilms } from "../../../(this-week)/actions";
+import { searchProblems } from "../../../(this-week)/_components/week-input";
 import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";

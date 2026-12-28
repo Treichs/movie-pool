@@ -1,3 +1,5 @@
+import { parseBid } from "@/lib/game/bid";
+
 // Bids typed but not saved, by film id. They survive the form disappearing: a
 // page that fails to load, or the phone dropping the tab. sessionStorage can
 // throw when the browser blocks it; typing then works without surviving that.
@@ -36,6 +38,18 @@ export function parseDraft(stored: string | null): Draft {
     return {};
   }
 }
+
+/** Whether a bid typed on one of these films differs from the saved one. */
+export const unsavedBids = (
+  draft: Draft,
+  saved: Record<string, number>,
+  filmIds: string[]
+) =>
+  filmIds.some((id) => {
+    if (!(id in draft)) return false;
+    const bid = parseBid(draft[id]);
+    return !bid.ok || bid.amount !== (saved[id] ?? null);
+  });
 
 /** Every player's and week's drafts in this tab. */
 export function clearDrafts() {

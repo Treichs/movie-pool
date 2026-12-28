@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { clearDrafts, draftKey, parseDraft } from "./bid-draft";
+import { clearDrafts, type Draft, draftKey, parseDraft, unsavedBids } from "./bid-draft";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -15,6 +15,20 @@ test.each([null, "", "{oops", "null", "12", '"text"', "[1]"])("%s is an empty dr
 test("values that are not text are dropped", () => {
   expect(parseDraft('{"a":"3","b":{"c":1},"d":null}')).toEqual({ a: "3" });
 });
+
+test.each([
+  ["nothing typed", {}, {}, false],
+  ["a new bid", { film: "12" }, {}, true],
+  ["a bid typed as it was saved", { film: "12" }, { film: 12 }, false],
+  ["a saved bid cleared", { film: "" }, { film: 12 }, true],
+  ["something that isn't a bid", { film: "abc" }, {}, true],
+  ["a bid on a film no longer on the week", { gone: "12" }, {}, false],
+] as [string, Draft, Record<string, number>, boolean][])(
+  "unsavedBids: %s",
+  (_name, draft, saved, unsaved) => {
+    expect(unsavedBids(draft, saved, ["film"])).toBe(unsaved);
+  }
+);
 
 test("clearDrafts removes every draft and nothing else", () => {
   const stored = new Map([

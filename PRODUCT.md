@@ -27,7 +27,7 @@ The week has a rhythm: look at the films, bid, wait, see every bid at once, then
 ## Capabilities and Constraints
 
 - Before a week closes, nothing on screen may hint that a bid exists: no count, badge, colour, loading state or wording. A player sees only their own bids.
-- The clock closes a week, and the commissioner can close the next one early. Only the commissioner's own page says so; a player's screen just says "Closed".
+- The clock closes a week, and the commissioner can close the next one early. Only the commissioner sees that control; a player's screen just says "Closed".
 - Film posters come from the film catalogue and some films have none.
 - Terms the game uses: week, film, bid, reveal, points, Tomatometer, efficiency, pending, Dessert Prize.
 

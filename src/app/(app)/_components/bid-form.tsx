@@ -14,7 +14,7 @@ import {
 import { toast } from "sonner";
 
 import { saveBids } from "../actions";
-import { type Draft, parseDraft, readDraft, saveDraft } from "./bid-draft";
+import { type Draft, parseDraft, readDraft, saveDraft, unsavedBids } from "./bid-draft";
 import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
 import {
@@ -157,19 +157,13 @@ export function BidForm({
   }, [result]);
 
   const rows = films.map((film) => {
-    const saved = film.id in myBids ? myBids[film.id] : null;
-    const value = typed[film.id] ?? saved?.toString() ?? "";
+    const value = typed[film.id] ?? myBids[film.id]?.toString() ?? "";
     const bid = parseBid(value);
-    return {
-      film,
-      value,
-      amount: (bid.ok && bid.amount) || 0,
-      changed: !bid.ok || bid.amount !== saved,
-    };
+    return { film, value, amount: (bid.ok && bid.amount) || 0 };
   });
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const over = total - remaining;
-  const unsaved = rows.some((row) => row.changed);
+  const unsaved = unsavedBids(typed, myBids, films.map((film) => film.id));
   const hasSavedBids = films.some((film) => film.id in myBids);
 
   return (
