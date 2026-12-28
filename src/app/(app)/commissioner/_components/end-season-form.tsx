@@ -2,8 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { endSeason, recordScore } from "../actions";
-import { scoreProblems } from "./score-input";
+import { endSeason } from "../actions";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,76 +14,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { announced, useActionForm } from "@/components/use-action-form";
-
-/** A film's opening gross and Tomatometer. Saving again corrects a locked score. */
-export function ScoreForm({
-  film,
-}: {
-  film: { id: string; title: string; gross_m: number | null; tomatometer: number | null };
-}) {
-  const form = useActionForm(announced(recordScore), scoreProblems);
-  const fields = [
-    {
-      name: "gross_m",
-      label: "Opening gross ($M)",
-      value: film.gross_m?.toFixed(2),
-      inputMode: "decimal" as const,
-    },
-    {
-      name: "tomatometer",
-      label: "Tomatometer (%)",
-      value: film.tomatometer?.toString(),
-      inputMode: "numeric" as const,
-    },
-  ];
-
-  return (
-    <form onSubmit={form.onSubmit} {...form.checks} noValidate>
-      <input type="hidden" name="film" value={film.id} />
-      <FieldGroup className="gap-3">
-        <div className="grid grid-cols-2 gap-3">
-          {fields.map(({ name, label, value, inputMode }) => {
-            const error = form.errorFor(name);
-            const control = `${film.id}-${name}`;
-            return (
-              <Field key={name} data-invalid={!!error}>
-                <FieldLabel htmlFor={control}>
-                  {label}
-                  <span className="sr-only"> for {film.title}</span>
-                </FieldLabel>
-                <Input
-                  id={control}
-                  name={name}
-                  type="text"
-                  inputMode={inputMode}
-                  autoComplete="off"
-                  defaultValue={value}
-                  aria-invalid={!!error}
-                  aria-describedby={error ? `${control}-error` : undefined}
-                />
-                <FieldError id={`${control}-error`}>{error}</FieldError>
-              </Field>
-            );
-          })}
-        </div>
-        <FieldError>{form.formError}</FieldError>
-        <Button
-          type="submit"
-          variant="outline"
-          className="self-start"
-          disabled={form.pending}
-        >
-          {form.pending && <Spinner />}
-          Save<span className="sr-only"> the score for {film.title}</span>
-        </Button>
-      </FieldGroup>
-    </form>
-  );
-}
 
 /** Ending is final; the dialog names every film it refunds. */
 export function EndSeasonForm({
