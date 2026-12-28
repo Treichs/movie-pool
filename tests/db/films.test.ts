@@ -260,6 +260,17 @@ test("saving again leaves an unchanged film's scored_at alone", async () => {
   expect(await scoredAt(second)).not.toBe(other);
 });
 
+test("a gross is rounded to 2 decimals, and saving it again changes nothing", async () => {
+  await moveWeek(week1, -1);
+
+  ok(await score([row(81.456, 89)]));
+  const saved = await film();
+  expect(saved.gross_m).toBe(81.46);
+
+  ok(await score([row(81.456, 89)]));
+  expect(await film()).toEqual(saved);
+});
+
 test("scores are refused for the wrong week or film", async () => {
   const later = await addFilm(commissionerClient, week2, "Later");
   await expectRefusal(score([row(81.4, 89)]), "hasn't closed yet");

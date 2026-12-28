@@ -5,6 +5,7 @@ import {
   openingDays,
   parseWeekClose,
   searchProblems,
+  stillOffered,
   weekCloseProblems,
   weekendOf,
 } from "./week-input";
@@ -39,6 +40,15 @@ describe("a week's close", () => {
       field: "closes_at",
     });
   });
+});
+
+test.each([
+  ["stays while it is open", "week-5", "week-5"],
+  ["is dropped once it closes", "week-4", null],
+  ["is null until one is chosen", null, null],
+])("the week chosen for a film %s", (_name, chosen, offered) => {
+  // Week 4 closed while the question was open, so a refresh left it out.
+  expect(stillOffered(chosen, [{ id: "week-5" }, { id: "week-6" }])).toBe(offered);
 });
 
 test.each([

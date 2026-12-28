@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 
 import { parseDraft, readDraft, unsavedBids } from "../../_components/bid-draft";
 import { closeWeek, moveFilm, removeFilm, setWeekClose } from "../actions";
-import { weekCloseProblems } from "./week-input";
+import { stillOffered, weekCloseProblems } from "./week-input";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -214,7 +214,8 @@ export function CloseDialog({
   );
 
   // No `week`: writing the address would let the close overtake a save that is still
-  // running, and closing must wait for it. The plain address keeps a week just closed.
+  // running, and closing must wait for it. The plain address keeps a week just closed,
+  // unless it has no films.
   return (
     <ConfirmDialog
       title={`Close week ${week.number} now?`}
@@ -253,8 +254,7 @@ export function MoveDialog({
   onClosed: () => void;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
-  // A refreshed page may no longer list the chosen week.
-  const target = weeks.find(({ id }) => id === chosen)?.id ?? null;
+  const target = stillOffered(chosen, weeks);
   const items = weeks.map(({ id, number, closes_at }) => ({
     value: id,
     label: `Week ${number}, closes ${formatTorontoTime(closes_at)}`,

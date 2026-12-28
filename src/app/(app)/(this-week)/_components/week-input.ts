@@ -22,6 +22,10 @@ export const parseWeekClose = (form: FormData, now?: number) => settle(readWeekC
 export const weekCloseProblems = (form: FormData, now?: number) =>
   readWeekClose(form, now).problems;
 
+/** The week chosen for a film, or null once a refreshed page no longer offers it. */
+export const stillOffered = (chosen: string | null, weeks: { id: string }[]) =>
+  weeks.find(({ id }) => id === chosen)?.id ?? null;
+
 /** What is wrong with a film search, from its form or its address. */
 export function searchProblems(form: Pick<FormData, "get">): Problems {
   const query = String(form.get("query") ?? "").trim();

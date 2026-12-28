@@ -191,6 +191,9 @@ export function ScoreGrid({ onHide }: { onHide: () => void }) {
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground tabular-nums">
               {rows.filter((row) => row.gross.trim()).length} of {rows.length} filled in
+              <span role="status" className="block">
+                {unsavedScores(draft, films) && "Not saved"}
+              </span>
             </p>
             <Button type="submit" disabled={form.pending} focusableWhenDisabled>
               {form.pending && <Spinner />}
