@@ -2,26 +2,13 @@
 
 import { refresh } from "next/cache";
 
-import { parseWeekClose, searchProblems } from "./_components/week-input";
-import { type ActionResult, fail, ok, settle } from "@/lib/action-result";
+import { readScores } from "./_components/score-input";
+import { parseWeekClose } from "./_components/week-input";
+import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
 import { serverAction } from "@/lib/server-action";
 import { requireCommissioner } from "@/lib/session";
-import { searchMovies, type TmdbFilm } from "@/lib/tmdb";
 import { isUuid } from "@/lib/uuid";
-
-/** TMDB's first page of matches for a title, at most ten. */
-export const searchFilms = serverAction(
-  async (form: FormData): Promise<ActionResult<TmdbFilm[]>> => {
-    await requireCommissioner();
-    const query = settle({
-      problems: searchProblems(form),
-      data: String(form.get("query") ?? "").trim(),
-    });
-    if (!query.ok) return query;
-    return ok((await searchMovies(query.data)).slice(0, 10));
-  }
-);
 
 /**
  * Puts a film on a week's slate as the search showed it. The date is TMDB's
@@ -72,7 +59,7 @@ export const removeFilm = serverAction(async (form: FormData): Promise<ActionRes
   if (error) return dbFailure(error);
 
   refresh();
-  return ok(undefined, "Removed. Every winner is refunded.");
+  return ok(undefined, "Film removed.");
 });
 
 /** Moves a week's close, which arrives as Toronto wall-clock time. */
@@ -133,4 +120,23 @@ export const moveFilm = serverAction(async (form: FormData): Promise<ActionResul
 
   refresh();
   return ok(undefined, `${film.data.title} is on week ${week.data.number} now.`);
+});
+
+/** Saves the scores of a closed week's films, all of them or none. */
+export const saveScores = serverAction(async (form: FormData): Promise<ActionResult> => {
+  const { supabase } = await requireCommissioner();
+  const weekId = String(form.get("week") ?? "");
+  if (!isUuid(weekId)) return fail("That week does not exist.");
+
+  const scores = readScores(form);
+  if (!scores.ok) return scores;
+
+  const { error } = await supabase.rpc("record_scores", {
+    week_id: weekId,
+    scores: scores.data,
+  });
+  // After a refusal too: a film removed since the page was read leaves the grid.
+  refresh();
+  if (error) return dbFailure(error);
+  return ok(undefined, "Scores saved.");
 });

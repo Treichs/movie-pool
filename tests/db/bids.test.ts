@@ -371,7 +371,7 @@ async function raceBid(
   const answers = () =>
     Promise.race([
       commissionerClient
-        .rpc("record_score", { film_id: filmB, gross_m: null, tomatometer: null })
+        .rpc("record_scores", { week_id: week1, scores: [] })
         .then(() => true),
       sleepUntil(Date.now() + 1_000).then(() => false),
     ]);

@@ -256,7 +256,10 @@ test("end_season refunds unscored films, then nothing can change", async () => {
       })
     );
   const score = (film_id: string, tomatometer: number | null) =>
-    commissionerClient.rpc("record_score", { film_id, gross_m: 50, tomatometer });
+    commissionerClient.rpc("record_scores", {
+      week_id: weekIds[0],
+      scores: [{ film_id, gross_m: 50, tomatometer }],
+    });
   const end = (season_id: string) =>
     commissionerClient.rpc("end_season", { season_id });
 
@@ -344,11 +347,7 @@ test("nobody signed out can call any function", async () => {
       release_date: null,
     }),
     remove_film: client.rpc("remove_film", { film_id: NOBODY }),
-    record_score: client.rpc("record_score", {
-      film_id: NOBODY,
-      gross_m: 1,
-      tomatometer: 1,
-    }),
+    record_scores: client.rpc("record_scores", { week_id: NOBODY, scores: [] }),
     place_bids: client.rpc("place_bids", { week_id: NOBODY, bids: [] }),
     available_budget: client.rpc("available_budget", { week_id: NOBODY }),
     remaining_budget: client.rpc("remaining_budget", {

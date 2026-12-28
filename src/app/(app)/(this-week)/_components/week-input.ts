@@ -1,4 +1,5 @@
 import { type Problems, settle } from "@/lib/action-result";
+import type { TmdbFilm } from "@/lib/tmdb";
 import { fromTorontoInput, isCalendarTime } from "@/lib/toronto-time";
 
 function readWeekClose(form: FormData, now = Date.now()) {
@@ -21,8 +22,8 @@ export const parseWeekClose = (form: FormData, now?: number) => settle(readWeekC
 export const weekCloseProblems = (form: FormData, now?: number) =>
   readWeekClose(form, now).problems;
 
-/** What is wrong with a film search. */
-export function searchProblems(form: FormData): Problems {
+/** What is wrong with a film search, from its form or its address. */
+export function searchProblems(form: Pick<FormData, "get">): Problems {
   const query = String(form.get("query") ?? "").trim();
   if (!query) return { query: "Type a film's title." };
   if (query.length > 100) return { query: "Keep the search to 100 characters." };
@@ -48,4 +49,23 @@ export function openingDays(friday: string) {
     return day.toISOString().slice(0, 10);
   };
   return { from: shifted(-4), to: shifted(2) };
+}
+
+export type OpeningFilm = TmdbFilm & {
+  /** Its first release was before this weekend, so it is back or opened elsewhere first. */
+  earlier: boolean;
+};
+
+/** The most films the list offers; the search finds the rest. */
+export const MOST_OPENING = 12;
+
+/** TMDB's films for a weekend whose Monday is `from`, with the earlier releases last. */
+export function inOpeningOrder(films: TmdbFilm[], from: string): OpeningFilm[] {
+  return films
+    .map((film) => ({
+      ...film,
+      earlier: film.releaseDate !== null && film.releaseDate < from,
+    }))
+    .sort((a, b) => Number(a.earlier) - Number(b.earlier))
+    .slice(0, MOST_OPENING);
 }

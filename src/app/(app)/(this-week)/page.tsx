@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { AutoRefresh } from "../_components/auto-refresh";
-import { draftKey } from "../_components/bid-draft";
+import { draftKey, scoreDraftKey } from "../_components/bid-draft";
 import { BidForm } from "../_components/bid-form";
+import { ForgetGone } from "../_components/forget-gone";
 import { TimeLeft } from "../_components/time-left";
 import { WeekBoxes } from "../_components/week-boxes";
+import { FilmMenu } from "./_components/film-menu";
+import { WeekPanel } from "./_components/film-panel";
+import { WeekControls, WeekLinks } from "./_components/week-controls";
 import { FilmBoard, FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -48,21 +53,29 @@ export default async function ThisWeekPage({
     );
   }
 
-  const { season, week, state, films, results, budget } = view;
+  const { season, week, state, films, results, budget, controls } = view;
   const held = budget.heldOn.length > 0 ? budget.left - budget.canBid : 0;
   const live = films.filter((film) => film.removed_at === null);
+  const liveIds = live.map((film) => film.id);
   const bidding = state === "open" && live.length > 0;
+  // The commissioner's empty week has the header it will have with films, so adding
+  // the first one doesn't move the panel under it.
+  const counting = bidding || (controls !== null && state === "open");
+  const money = <MoneyLeft budget={budget} held={held} />;
   // The form already lists the films still up for bids.
   const listed = films.filter((film) => !bidding || film.removed_at !== null);
+  const menuFor = ({ id, title, removed_at }: (typeof films)[number]) =>
+    controls && removed_at === null && { menu: <FilmMenu film={{ id, title }} /> };
 
-  return (
+  const content = (
     <>
       <AutoRefresh at={view.refreshAt} />
+      <ForgetGone weekId={week.id} filmIds={liveIds} readAt={view.readAt} />
       <WeekBoxes boxes={view.boxes} selectedId={week.id} />
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <h1 className="page-title">
+            <h1 className="page-title" {...(controls && { id: "week-title", tabIndex: -1 })}>
               Week {week.number}
             </h1>
             {state === "open" ? (
@@ -75,10 +88,12 @@ export default async function ThisWeekPage({
             {season.name}, weekend of {formatDate(week.weekend_of)}
           </p>
         </div>
-        <WeekTimes view={view} held={held} bidding={bidding} />
+        <WeekTimes view={view} counting={counting} money={money} />
       </header>
 
-      {live.length === 0 && (
+      {controls && <WeekPanel />}
+      {counting && !bidding && <div className="text-sm">{money}</div>}
+      {live.length === 0 && !counting && (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No films this week</EmptyTitle>
@@ -103,7 +118,9 @@ export default async function ThisWeekPage({
             title: film.title,
             posterPath: film.poster_path,
             inTheatres: film.release_date && formatDate(film.release_date),
+            ...menuFor(film),
           }))}
+          readAt={view.readAt}
           myBids={view.myBids}
           draftKey={draftKey(session.player.id, week.id)}
         />
@@ -116,6 +133,7 @@ export default async function ThisWeekPage({
               film={film}
               bids={results?.[film.id]}
               playerId={session.player.id}
+              {...menuFor(film)}
               // The whole board has turned within five seconds, however long it is.
               reveal={{
                 key: `reveal-${week.id}`,
@@ -127,26 +145,59 @@ export default async function ThisWeekPage({
       )}
     </>
   );
+  if (!controls) return content;
+
+  return (
+    <WeekControls
+      week={{
+        id: week.id,
+        number: week.number,
+        weekend_of: week.weekend_of,
+        closes_at: week.closes_at,
+        state,
+      }}
+      controls={controls}
+      bids={{
+        draftKey: draftKey(session.player.id, week.id),
+        saved: view.myBids,
+        filmIds: liveIds,
+      }}
+      scores={{
+        draftKey: scoreDraftKey(session.player.id, week.id),
+        previewsCounted: season.previews_counted,
+        films: live.map(({ id, title, gross_m, tomatometer }) => ({
+          id,
+          title,
+          gross_m,
+          tomatometer,
+        })),
+      }}
+    >
+      {content}
+    </WeekControls>
+  );
 }
 
 function WeekTimes({
-  view: { week, state, budget },
-  held,
-  bidding,
+  view: { week, state, controls },
+  counting,
+  money,
 }: {
   view: WeekView;
-  held: number;
-  bidding: boolean;
+  /** Shows the time left, and leaves the money to the bids below. */
+  counting: boolean;
+  money: ReactNode;
 }) {
   const closes = `${formatTorontoTime(week.closes_at)}, Toronto time`;
 
-  if (bidding) {
+  if (counting) {
     return (
       <div className="flex flex-col gap-2 md:items-end">
         <p className="text-xl font-medium tabular-nums">
           <TimeLeft until={week.closes_at} />
         </p>
         <p className="text-sm">Bidding closes {closes}.</p>
+        {controls && <WeekLinks />}
       </div>
     );
   }
@@ -155,10 +206,17 @@ function WeekTimes({
       <p>
         Bidding {state === "closed" ? "closed" : "closes"} {closes}.
       </p>
-      <p>
-        <span className="font-semibold">You have ${budget.left} left.</span>
-        {held > 0 && ` $${held} is held by your bids ${onWeeks(budget.heldOn)}.`}
-      </p>
+      {controls && <WeekLinks />}
+      {money}
     </div>
+  );
+}
+
+function MoneyLeft({ budget, held }: { budget: WeekView["budget"]; held: number }) {
+  return (
+    <p>
+      <span className="font-semibold">You have ${budget.left} left.</span>
+      {held > 0 && ` $${held} is held by your bids ${onWeeks(budget.heldOn)}.`}
+    </p>
   );
 }

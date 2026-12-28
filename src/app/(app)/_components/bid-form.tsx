@@ -2,19 +2,13 @@
 
 import { CircleCheckIcon } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { saveBids } from "../actions";
-import { type Draft, parseDraft, readDraft, saveDraft } from "./bid-draft";
+import { unsavedBids } from "./bid-draft";
+import { useDraft } from "./use-draft";
+import { useSayIfGone } from "./use-say-if-gone";
 import { Poster } from "@/components/poster";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,9 +30,9 @@ export type BidFilm = {
   title: string;
   posterPath: string | null;
   inTheatres: string | null;
+  /** Sits at the end of the title's line. */
+  menu?: ReactNode;
 };
-
-const neverChanges = () => () => {};
 
 const tooLow = (minBid: number) => `Enter $0, or $${minBid} or more.`;
 
@@ -56,6 +50,7 @@ export function BidForm({
   remaining,
   held,
   films,
+  readAt,
   myBids,
   draftKey,
 }: {
@@ -66,21 +61,15 @@ export function BidForm({
   /** What this player's bids on other weeks hold, in words. */
   held: string | null;
   films: BidFilm[];
+  /** When the films were read. */
+  readAt: number;
   /** Saved bids by film id. */
   myBids: Record<string, number>;
   /** Where unsaved bids are kept, so a page that fails to load can't lose them. */
   draftKey: string;
 }) {
-  // Null while hydrating, so the first render matches the server's.
-  const stored = useSyncExternalStore(neverChanges, () => readDraft(draftKey), () => null);
-  const restored = useMemo(() => parseDraft(stored), [stored]);
-  // Only what the player has typed, so a refresh never overwrites it. Null until
-  // they type here; until then a draft from before the page reloaded counts.
-  const [edits, setEdits] = useState<Draft | null>(null);
-  const typed = edits ?? restored;
-  useEffect(() => {
-    if (edits) saveDraft(draftKey, edits);
-  }, [draftKey, edits]);
+  const filmIds = films.map((film) => film.id);
+  const { draft: typed, edit, settle } = useDraft(draftKey, filmIds, readAt);
   // The result the player has since typed over. An edit made while a save is
   // still running marks the old result, never the one about to arrive.
   const [dismissed, setDismissed] = useState<ActionResult | null>(null);
@@ -88,14 +77,7 @@ export function BidForm({
   // so a new one isn't called wrong while it is still being typed.
   const [wrong, setWrong] = useState<Record<string, boolean>>({});
   const form = useRef<HTMLFormElement>(null);
-  // A failure the form has not shown yet, in words that make sense without it.
-  // React holds back a week tapped during a save until the save has its result,
-  // so the form can leave in the same step that would have shown it.
-  const unseen = useRef<string | null>(null);
-  const sayIfGone = (message: string) => {
-    if (form.current) unseen.current = message;
-    else toast.error(message);
-  };
+  const { sayIfGone, shown } = useSayIfGone(form);
 
   const [result, submit, pending] = useActionState(
     async (_previous: ActionResult | null, data: FormData): Promise<ActionResult> => {
@@ -108,15 +90,7 @@ export function BidForm({
       try {
         const next = await saveBids(data);
         if (next.ok) {
-          // Saved values come from the server from now on. Anything typed while
-          // the save was running stays.
-          const unsent = (draft: Draft) =>
-            Object.fromEntries(
-              Object.entries(draft).filter(([id, value]) => value !== data.get(`bid-${id}`))
-            );
-          startTransition(() => setEdits((now) => unsent(now ?? restored)));
-          // Also at once, in case the page that comes back fails to load.
-          saveDraft(draftKey, unsent(parseDraft(readDraft(draftKey))));
+          settle((id) => data.get(`bid-${id}`));
         } else {
           const message = `Week ${weekNumber} wasn't saved. ${next.error}`;
           // The form is about to give way to the results, and the message with it.
@@ -138,15 +112,7 @@ export function BidForm({
     null
   );
 
-  useEffect(() => {
-    unseen.current = null;
-  }, [result]);
-  useEffect(
-    () => () => {
-      if (unseen.current) toast.error(unseen.current);
-    },
-    []
-  );
+  useEffect(() => shown(), [result, shown]);
 
   const current = result === dismissed ? null : result;
   const refusal = current && !current.ok ? current : null;
@@ -157,19 +123,13 @@ export function BidForm({
   }, [result]);
 
   const rows = films.map((film) => {
-    const saved = film.id in myBids ? myBids[film.id] : null;
-    const value = typed[film.id] ?? saved?.toString() ?? "";
+    const value = typed[film.id] ?? myBids[film.id]?.toString() ?? "";
     const bid = parseBid(value);
-    return {
-      film,
-      value,
-      amount: (bid.ok && bid.amount) || 0,
-      changed: !bid.ok || bid.amount !== saved,
-    };
+    return { film, value, amount: (bid.ok && bid.amount) || 0 };
   });
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const over = total - remaining;
-  const unsaved = rows.some((row) => row.changed);
+  const unsaved = unsavedBids(typed, myBids, filmIds);
   const hasSavedBids = films.some((film) => film.id in myBids);
 
   return (
@@ -185,6 +145,15 @@ export function BidForm({
           const error =
             (wrong[film.id] && problemWith(value, minBid)) ||
             (refusal?.field === name ? refusal.error : null);
+          const title = (
+            <FieldLabel
+              htmlFor={name}
+              className="block text-xl leading-tight font-bold tracking-tight wrap-anywhere"
+            >
+              <span className="sr-only">Your bid on </span>
+              {film.title}
+            </FieldLabel>
+          );
           return (
             <Field
               key={film.id}
@@ -194,13 +163,14 @@ export function BidForm({
             >
               <Poster path={film.posterPath} size="card" title={film.title} />
               <FieldContent className="min-w-0 gap-1 md:flex-1">
-                <FieldLabel
-                  htmlFor={name}
-                  className="block text-xl leading-tight font-bold tracking-tight wrap-anywhere"
-                >
-                  <span className="sr-only">Your bid on </span>
-                  {film.title}
-                </FieldLabel>
+                {film.menu ? (
+                  <div className="flex items-start justify-between gap-2">
+                    {title}
+                    {film.menu}
+                  </div>
+                ) : (
+                  title
+                )}
                 {film.inTheatres && (
                   <FieldDescription>In theatres {film.inTheatres}</FieldDescription>
                 )}
@@ -219,7 +189,7 @@ export function BidForm({
                     value={value}
                     onChange={(event) => {
                       const { value } = event.target;
-                      setEdits((now) => ({ ...(now ?? restored), [film.id]: value }));
+                      edit(film.id, value);
                       setDismissed(result);
                       if (!problemWith(value, minBid)) {
                         setWrong((now) => ({ ...now, [film.id]: false }));

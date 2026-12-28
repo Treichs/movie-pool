@@ -160,3 +160,16 @@ export const handOver = serverAction(async (form: FormData): Promise<ActionResul
   if (error) return dbFailure(error);
   redirect("/");
 });
+
+/** Ends the season: films with no Tomatometer are refunded, and it goes read-only. */
+export const endSeason = serverAction(async (form: FormData): Promise<ActionResult> => {
+  const { supabase } = await requireCommissioner();
+  const seasonId = String(form.get("season") ?? "");
+  if (!isUuid(seasonId)) return fail("That season does not exist.");
+
+  const { error } = await supabase.rpc("end_season", { season_id: seasonId });
+  if (error) return dbFailure(error);
+
+  refresh();
+  return ok(undefined, "The season has ended.");
+});

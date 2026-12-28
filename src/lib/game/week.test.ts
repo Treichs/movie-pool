@@ -7,6 +7,7 @@ import {
   onSlate,
   pickWeek,
   resultsUntil,
+  scoresDueAt,
   weekState,
 } from "./week";
 
@@ -50,6 +51,16 @@ test.each([
 ])("Mondays around a close: %s", (_, close, email, results) => {
   expect(mondayEmailAt(close)).toEqual(new Date(email));
   expect(resultsUntil(close)).toEqual(new Date(results));
+});
+
+test.each([
+  ["a Thursday noon close", "2027-01-08", "2027-01-07T17:00:00Z", "2027-01-11T05:00:00Z"],
+  ["the clocks go forward", "2027-03-12", "2027-03-11T17:00:00Z", "2027-03-15T04:00:00Z"],
+  ["the clocks go back", "2027-11-05", "2027-11-04T16:00:00Z", "2027-11-08T05:00:00Z"],
+  ["a Sunday close", "2027-01-08", "2027-01-10T20:00:00Z", "2027-01-11T20:00:00Z"],
+  ["a close after that Monday", "2027-01-08", "2027-01-12T17:00:00Z", "2027-01-13T17:00:00Z"],
+])("scores are due: %s", (_, weekend_of, closes_at, due) => {
+  expect(scoresDueAt({ weekend_of, closes_at })).toEqual(new Date(due));
 });
 
 describe("pickWeek", () => {

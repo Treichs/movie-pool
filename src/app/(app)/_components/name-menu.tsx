@@ -23,7 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const ITEM =
+/** How an item looks in a menu opened from a button. */
+export const MENU_ITEM =
   "min-h-11 gap-3 rounded-xl px-3 text-base focus:bg-foreground/10 [&_svg]:text-muted-foreground [&_svg:not([class*='size-'])]:size-4.5";
 
 /** Everything that belongs to the signed-in player, behind their own name. */
@@ -73,22 +74,22 @@ export function NameMenu({
         <ChevronDownIcon aria-hidden className="text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-2xl">
-        <DropdownMenuItem className={ITEM} render={<Link href={`/players/${id}`} />}>
+        <DropdownMenuItem className={MENU_ITEM} render={<Link href={`/players/${id}`} />}>
           <UserRoundIcon aria-hidden />
           Your page
         </DropdownMenuItem>
-        <DropdownMenuItem className={ITEM} render={<Link href="/password" />}>
+        <DropdownMenuItem className={MENU_ITEM} render={<Link href="/password" />}>
           <KeyRoundIcon aria-hidden />
           Password
         </DropdownMenuItem>
         {isCommissioner && (
-          <DropdownMenuItem className={ITEM} render={<Link href="/commissioner" />}>
+          <DropdownMenuItem className={MENU_ITEM} render={<Link href="/commissioner" />}>
             <ClipboardListIcon aria-hidden />
             Commissioner
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem className={ITEM} disabled={pending} onClick={leave}>
+        <DropdownMenuItem className={MENU_ITEM} disabled={pending} onClick={leave}>
           <LogOutIcon aria-hidden />
           Sign out
         </DropdownMenuItem>

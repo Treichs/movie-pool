@@ -2,8 +2,6 @@ import {
   BanknoteIcon,
   CalendarRangeIcon,
   ChevronRightIcon,
-  ClapperboardIcon,
-  TicketIcon,
   UsersIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -33,18 +31,6 @@ export default async function CommissionerPage() {
       description: season.data ? "" : "Start the next one here.",
     },
     {
-      href: "/commissioner/weeks",
-      icon: ClapperboardIcon,
-      title: "Films and weeks",
-      description: "Add, move or remove films, and set when each week closes.",
-    },
-    {
-      href: "/commissioner/scores",
-      icon: TicketIcon,
-      title: "Scores",
-      description: "Enter each closed week's grosses and Tomatometers, and end the season.",
-    },
-    {
       href: "/commissioner/dues",
       icon: BanknoteIcon,
       title: "Dues and payouts",
@@ -62,7 +48,7 @@ export default async function CommissionerPage() {
   return (
     <>
       <h1 className="page-title">Commissioner</h1>
-      {/* The season leads on a wide screen; the four jobs sit in pairs under it. */}
+      {/* The season leads on a wide screen; the other jobs sit in pairs under it. */}
       <ul className="grid gap-3 md:grid-cols-2 md:gap-4">
         {sections.map(({ href, icon: Icon, title, state, description }) => (
           <li key={href} className="md:first:col-span-2">

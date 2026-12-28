@@ -22,14 +22,22 @@ export function FilmCard({
   bids,
   playerId,
   reveal,
+  menu,
 }: {
   film: WeekFilm;
   bids?: FilmBid[];
   playerId: string;
   /** Turns the winning amounts over, starting `delay` ms in, once per `key`. */
   reveal?: { key: string; delay: number };
+  /** Sits at the end of the title's line. */
+  menu?: React.ReactNode;
 }) {
   const removed = film.removed_at !== null;
+  const title = (
+    <h2 className="text-xl leading-tight font-bold tracking-tight wrap-anywhere">
+      {film.title}
+    </h2>
+  );
 
   return (
     <li className="grid grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-x-4 gap-y-3 py-6 lg:grid-cols-[auto_13rem_1fr] lg:grid-rows-1 lg:items-center lg:gap-x-7">
@@ -37,9 +45,14 @@ export function FilmCard({
         <Poster path={film.poster_path} size="row" title={film.title} />
       </div>
       <div className="flex min-w-0 flex-col items-start gap-2">
-        <h2 className="text-xl leading-tight font-bold tracking-tight wrap-anywhere">
-          {film.title}
-        </h2>
+        {menu ? (
+          <div className="flex w-full items-start justify-between gap-2">
+            {title}
+            {menu}
+          </div>
+        ) : (
+          title
+        )}
         <p className="text-sm text-muted-foreground">
           {removed ? (
             "Any bid on it is refunded. It scores for no one."
