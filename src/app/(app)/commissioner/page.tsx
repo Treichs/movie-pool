@@ -2,7 +2,6 @@ import {
   BanknoteIcon,
   CalendarRangeIcon,
   ChevronRightIcon,
-  ClapperboardIcon,
   UsersIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -30,12 +29,6 @@ export default async function CommissionerPage() {
       title: "Season setup",
       state: season.data ? `${season.data.name} is running.` : "No season is running.",
       description: season.data ? "" : "Start the next one here.",
-    },
-    {
-      href: "/commissioner/weeks",
-      icon: ClapperboardIcon,
-      title: "Films and weeks",
-      description: "Add, move or remove films, and set when each week closes.",
     },
     {
       href: "/commissioner/dues",

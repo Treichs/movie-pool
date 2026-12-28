@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { AutoRefresh } from "../_components/auto-refresh";
 import { draftKey } from "../_components/bid-draft";
@@ -7,6 +8,7 @@ import { BidForm } from "../_components/bid-form";
 import { TimeLeft } from "../_components/time-left";
 import { WeekBoxes } from "../_components/week-boxes";
 import { FilmMenu } from "./_components/film-menu";
+import { WeekPanel } from "./_components/film-panel";
 import { WeekControls, WeekLinks } from "./_components/week-controls";
 import { FilmBoard, FilmCard } from "@/components/film-card";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +56,10 @@ export default async function ThisWeekPage({
   const held = budget.heldOn.length > 0 ? budget.left - budget.canBid : 0;
   const live = films.filter((film) => film.removed_at === null);
   const bidding = state === "open" && live.length > 0;
+  // The commissioner's empty week has the header it will have with films, so adding
+  // the first one doesn't move the panel under it.
+  const counting = bidding || (controls !== null && state === "open");
+  const money = <MoneyLeft budget={budget} held={held} />;
   // The form already lists the films still up for bids.
   const listed = films.filter((film) => !bidding || film.removed_at !== null);
   const menuFor = ({ id, title, removed_at }: (typeof films)[number]) =>
@@ -79,10 +85,12 @@ export default async function ThisWeekPage({
             {season.name}, weekend of {formatDate(week.weekend_of)}
           </p>
         </div>
-        <WeekTimes view={view} held={held} bidding={bidding} />
+        <WeekTimes view={view} counting={counting} money={money} />
       </header>
 
-      {live.length === 0 && (
+      {controls && <WeekPanel />}
+      {counting && !bidding && <div className="text-sm">{money}</div>}
+      {live.length === 0 && !counting && (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No films this week</EmptyTitle>
@@ -157,17 +165,18 @@ export default async function ThisWeekPage({
 }
 
 function WeekTimes({
-  view: { week, state, budget, controls },
-  held,
-  bidding,
+  view: { week, state, controls },
+  counting,
+  money,
 }: {
   view: WeekView;
-  held: number;
-  bidding: boolean;
+  /** Shows the time left, and leaves the money to the bids below. */
+  counting: boolean;
+  money: ReactNode;
 }) {
   const closes = `${formatTorontoTime(week.closes_at)}, Toronto time`;
 
-  if (bidding) {
+  if (counting) {
     return (
       <div className="flex flex-col gap-2 md:items-end">
         <p className="text-xl font-medium tabular-nums">
@@ -184,10 +193,16 @@ function WeekTimes({
         Bidding {state === "closed" ? "closed" : "closes"} {closes}.
       </p>
       {controls && <WeekLinks />}
-      <p>
-        <span className="font-semibold">You have ${budget.left} left.</span>
-        {held > 0 && ` $${held} is held by your bids ${onWeeks(budget.heldOn)}.`}
-      </p>
+      {money}
     </div>
+  );
+}
+
+function MoneyLeft({ budget, held }: { budget: WeekView["budget"]; held: number }) {
+  return (
+    <p>
+      <span className="font-semibold">You have ${budget.left} left.</span>
+      {held > 0 && ` $${held} is held by your bids ${onWeeks(budget.heldOn)}.`}
+    </p>
   );
 }

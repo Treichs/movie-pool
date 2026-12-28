@@ -35,7 +35,13 @@ type Shown = {
 };
 
 const WeekControlsContext = createContext<
-  (Shown & { ask: (question: Question | null) => void }) | null
+  | (Shown & {
+      ask: (question: Question | null) => void;
+      /** Whether the week's panel, the one under its title, is open. */
+      panelOpen: boolean;
+      setPanelOpen: (open: boolean) => void;
+    })
+  | null
 >(null);
 
 /**
@@ -54,8 +60,19 @@ export function WeekControls({ children, ...shown }: Shown & { children: ReactNo
   }
   const onClosed = () => ask(null);
 
+  // One choice per week and state: a closed week's panel isn't the one left open before.
+  const panel = `${week.id} ${week.state}`;
+  const [panels, setPanels] = useState<Record<string, boolean>>({});
+  // Taken once, when the open week is first shown. Read from the films each time,
+  // it would close the panel after the first "Add".
+  if (week.state === "open" && !(panel in panels)) {
+    setPanels({ ...panels, [panel]: bids.filmIds.length === 0 });
+  }
+  const panelOpen = panels[panel] ?? false;
+  const setPanelOpen = (open: boolean) => setPanels((now) => ({ ...now, [panel]: open }));
+
   return (
-    <WeekControlsContext value={{ ...shown, ask }}>
+    <WeekControlsContext value={{ ...shown, ask, panelOpen, setPanelOpen }}>
       {children}
       {question?.kind === "change" && <ChangeDialog week={week} onClosed={onClosed} />}
       {question?.kind === "close" && (
