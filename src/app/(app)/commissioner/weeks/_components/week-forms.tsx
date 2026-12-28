@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { closeWeek, moveFilm, removeFilm, setWeekClose } from "../actions";
 import { weekCloseProblems } from "./week-input";
@@ -30,11 +30,24 @@ import { Spinner } from "@/components/ui/spinner";
 import { announced, useActionForm } from "@/components/use-action-form";
 
 /**
- * For a success that takes the pressed button off the page: the keyboard focus
- * moves to the heading of its card instead of dropping to the top.
+ * For a success that takes the pressed button off the page: once its form has
+ * gone, keyboard focus that went with it moves to the heading of its card
+ * instead of dropping to the top. Call what it returns on success.
  */
-const focusHeading = (id: string) => () =>
-  document.getElementById(id)?.focus({ preventScroll: true });
+function useFocusHeading(id: string) {
+  const succeeded = useRef(false);
+  useEffect(
+    () => () => {
+      if (succeeded.current && document.activeElement === document.body) {
+        document.getElementById(id)?.focus({ preventScroll: true });
+      }
+    },
+    [id]
+  );
+  return () => {
+    succeeded.current = true;
+  };
+}
 
 /** A week's close, in Toronto time. `children` sit beside its save button. */
 export function WeekCloseForm({
@@ -80,7 +93,7 @@ export function WeekCloseForm({
 }
 
 export function CloseWeekForm({ week }: { week: { id: string; number: number } }) {
-  const form = useActionForm(announced(closeWeek, focusHeading("bidding")));
+  const form = useActionForm(announced(closeWeek, useFocusHeading("bidding")));
   const formElement = useRef<HTMLFormElement>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -100,6 +113,7 @@ export function CloseWeekForm({ week }: { week: { id: string; number: number } }
               variant="outline"
               className="self-start"
               disabled={form.pending}
+              focusableWhenDisabled
             />
           }
         >
@@ -141,7 +155,7 @@ export function MoveFilmForm({
   film: { id: string; title: string };
   weeks: { id: string; number: number; closes_at: string }[];
 }) {
-  const form = useActionForm(announced(moveFilm, focusHeading("on-this-week")));
+  const form = useActionForm(announced(moveFilm, useFocusHeading("on-this-week")));
   const formElement = useRef<HTMLFormElement>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -157,7 +171,13 @@ export function MoveFilmForm({
     <form ref={formElement} onSubmit={form.onSubmit} noValidate className="flex flex-col gap-1">
       <input type="hidden" name="film" value={film.id} />
       <input type="hidden" name="week" value={target ?? ""} />
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+      <AlertDialog
+        open={confirming}
+        onOpenChange={(open) => {
+          if (open) setChosen(null);
+          setConfirming(open);
+        }}
+      >
         <AlertDialogTrigger
           render={
             <Button
@@ -165,6 +185,7 @@ export function MoveFilmForm({
               variant="outline"
               className="self-start"
               disabled={form.pending}
+              focusableWhenDisabled
             />
           }
         >
@@ -216,7 +237,7 @@ export function MoveFilmForm({
 
 /** Removing only flags the film, which is the refund. */
 export function RemoveFilmForm({ film }: { film: { id: string; title: string } }) {
-  const form = useActionForm(announced(removeFilm));
+  const form = useActionForm(announced(removeFilm, useFocusHeading("on-this-week")));
   const formElement = useRef<HTMLFormElement>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -231,6 +252,7 @@ export function RemoveFilmForm({ film }: { film: { id: string; title: string } }
               variant="outline"
               className="self-start"
               disabled={form.pending}
+              focusableWhenDisabled
             />
           }
         >

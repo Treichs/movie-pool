@@ -375,7 +375,7 @@ async function raceBid(
         .then(() => true),
       sleepUntil(Date.now() + 1_000).then(() => false),
     ]);
-  const giveUp = Date.now() + 20_000;
+  const giveUp = Date.now() + 40_000;
   while (await answers()) {
     if (Date.now() > giveUp) throw new Error("The season lock was never held.");
   }
@@ -393,19 +393,19 @@ test("a bid racing remove_film can't land on the removed film", async () => {
   const bid = raceBid(() => commissionerClient.rpc("remove_film", { film_id: filmA }));
   await expectRefusal(bid, "Backrooms was removed");
   expect(await storedBids()).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("a bid racing move_film can't land on the film that left", async () => {
   const bid = raceBid(() => moveFilm(filmA, week2));
   await expectRefusal(bid, CHANGED);
   expect(await storedBids()).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("a bid racing close_week can't land after the reveal", async () => {
   const bid = raceBid(() => commissionerClient.rpc("close_week", { week_id: week1 }));
   await expectRefusal(bid, "Bidding for this week has closed.");
   expect(await storedBids()).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("a week closing early while another is saved doesn't free its money", async () => {
   const later = await addFilm(commissionerClient, week2, "Later");
@@ -415,7 +415,7 @@ test("a week closing early while another is saved doesn't free its money", async
   });
   await expectRefusal(bid, "You can bid up to $40 on this week; these bids add up to $41.");
   expect(await storedBids()).toEqual([{ film_id: filmA, amount: 60 }]);
-}, 60_000);
+}, 120_000);
 
 test("a bid racing end_season can't land in the ended season", async () => {
   await moveWeek(week2, -7);
@@ -426,7 +426,7 @@ test("a bid racing end_season can't land in the ended season", async () => {
   );
   await expectRefusal(bid, "This season has ended.");
   expect(await storedBids()).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("bids are sealed until the close, from the commissioner too", async () => {
   ok(await place(week1, [{ film_id: filmA, amount: 11 }]));

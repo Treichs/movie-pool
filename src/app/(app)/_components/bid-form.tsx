@@ -51,6 +51,7 @@ function problemWith(typed: string, minBid: number) {
 
 export function BidForm({
   weekId,
+  weekNumber,
   minBid,
   remaining,
   held,
@@ -59,6 +60,7 @@ export function BidForm({
   draftKey,
 }: {
   weekId: string;
+  weekNumber: number;
   minBid: number;
   remaining: number;
   /** What this player's bids on other weeks hold, in words. */
@@ -86,6 +88,14 @@ export function BidForm({
   // so a new one isn't called wrong while it is still being typed.
   const [wrong, setWrong] = useState<Record<string, boolean>>({});
   const form = useRef<HTMLFormElement>(null);
+  // A failure the form has not shown yet, in words that make sense without it.
+  // React holds back a week tapped during a save until the save has its result,
+  // so the form can leave in the same step that would have shown it.
+  const unseen = useRef<string | null>(null);
+  const sayIfGone = (message: string) => {
+    if (form.current) unseen.current = message;
+    else toast.error(message);
+  };
 
   const [result, submit, pending] = useActionState(
     async (_previous: ActionResult | null, data: FormData): Promise<ActionResult> => {
@@ -107,18 +117,35 @@ export function BidForm({
           startTransition(() => setEdits((now) => unsent(now ?? restored)));
           // Also at once, in case the page that comes back fails to load.
           saveDraft(draftKey, unsent(parseDraft(readDraft(draftKey))));
+        } else {
+          const message = `Week ${weekNumber} wasn't saved. ${next.error}`;
+          // The form is about to give way to the results, and the message with it.
+          if (next.field === "week") toast.error(message);
+          else sayIfGone(message);
         }
-        // The form is about to give way to the results, and the message with it.
-        else if (next.field === "week") toast.error(next.error);
         return next;
       } catch (error) {
         unstable_rethrow(error);
+        // The save may have gone through before the connection dropped.
+        sayIfGone(
+          `Week ${weekNumber} may not be saved. Check your connection, then save again.`
+        );
         return fail(
           "We couldn't confirm that save. Check your connection, then save again."
         );
       }
     },
     null
+  );
+
+  useEffect(() => {
+    unseen.current = null;
+  }, [result]);
+  useEffect(
+    () => () => {
+      if (unseen.current) toast.error(unseen.current);
+    },
+    []
   );
 
   const current = result === dismissed ? null : result;

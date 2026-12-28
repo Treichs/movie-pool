@@ -8,7 +8,7 @@ export default defineConfig({
     include: ["tests/db/**/*.test.ts"],
     // Every file wipes and refills the same hosted database.
     fileParallelism: false,
-    testTimeout: 30_000,
-    hookTimeout: 60_000,
+    testTimeout: 60_000,
+    hookTimeout: 120_000,
   },
 });

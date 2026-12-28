@@ -94,6 +94,7 @@ export default async function ThisWeekPage({
         <BidForm
           key={draftKey(session.player.id, week.id)}
           weekId={week.id}
+          weekNumber={week.number}
           minBid={season.min_bid}
           remaining={budget.canBid}
           held={held > 0 ? `$${held} held ${onWeeks(budget.heldOn)}` : null}
