@@ -47,6 +47,9 @@ test.each([
   ["a new bid", { film: "12" }, {}, true],
   ["a bid typed as it was saved", { film: "12" }, { film: 12 }, false],
   ["a saved bid cleared", { film: "" }, { film: 12 }, true],
+  ["a new $0 bid", { film: "0" }, {}, true],
+  ["a $0 bid typed as it was saved", { film: "0" }, { film: 0 }, false],
+  ["a saved $0 bid cleared", { film: "" }, { film: 0 }, true],
   ["something that isn't a bid", { film: "abc" }, {}, true],
   ["a bid on a film no longer on the week", { gone: "12" }, {}, false],
 ] as [string, Draft, Record<string, number>, boolean][])(
