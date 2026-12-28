@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@/lib/supabase";
 import {
   addFilm,
   admin,
-  analyzeBids,
+  analyzeBidsAndFilms,
   anon,
   createPlayer,
   createUser,
@@ -445,7 +445,7 @@ test("row counts do not give away sealed bids", async () => {
       )
       .select("id")
   );
-  await analyzeBids();
+  await analyzeBidsAndFilms();
   const withoutBids = await counts();
 
   ok(
@@ -463,7 +463,7 @@ test("row counts do not give away sealed bids", async () => {
       )
       .select()
   );
-  await analyzeBids();
+  await analyzeBidsAndFilms();
   expect(await counts()).toEqual(withoutBids);
 });
 

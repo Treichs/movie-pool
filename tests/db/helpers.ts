@@ -183,8 +183,11 @@ export async function moveWeek(weekId: string, opens: number, closes: number) {
 const runSql = (sql: string) =>
   promisify(exec)(`npx supabase db query --remote=${testRef} --yes "${sql}"`);
 
-/** Refreshes the planner's statistics on bids, as autovacuum does in a real season. */
-export const analyzeBids = () => runSql("analyze public.bids");
+/**
+ * Refreshes the planner's statistics on bids, as autovacuum does in a real season.
+ * Films too: autovacuum refreshing those between two counts would look like a leak.
+ */
+export const analyzeBidsAndFilms = () => runSql("analyze public.bids, public.films");
 
 /** Public tables and views a signed-in or signed-out user may select as a whole. */
 export async function tableLevelSelects(): Promise<string[]> {
