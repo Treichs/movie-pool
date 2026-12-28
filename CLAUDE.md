@@ -49,9 +49,10 @@ exist. A count, an error or a loading state that hints at one is a defect.
 
 ## Reads and writes
 
-- **Every page composer and every server action, sign-in aside, calls
+- **Every page composer, route handler and server action, sign-in aside, calls
   `requirePlayer()` or `requireCommissioner()` itself**, before it reads or writes. The proxy lets
-  server actions through, so it protects none of them.
+  server actions through, so it protects none of them, and for the rest it checks only that
+  someone is signed in. Routes under `/api` check their own secret instead.
 - **A write of several steps is a SQL function**, so it happens whole or not at
   all. A simple save is a server action under RLS.
 - **A rule refusal raises `P0001` with a sentence a player can read.** Those are
