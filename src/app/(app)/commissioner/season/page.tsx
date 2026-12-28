@@ -23,9 +23,9 @@ export default async function SeasonSetupPage() {
   const { data: season, error } = await supabase
     .from("seasons")
     .select(
-      `name, starts_on, week_count, bankroll, min_bid, tiers, open_dow, open_time,
-      close_dow, close_time, reminder_hours, previews_counted, buy_in,
-      dessert_penalty, season_payouts(place, percent)`
+      `name, starts_on, week_count, bankroll, min_bid, tiers, close_dow, close_time,
+      reminder_hours, previews_counted, buy_in, dessert_penalty,
+      season_payouts(place, percent)`
     )
     .is("ended_at", null)
     .maybeSingle();
@@ -55,7 +55,6 @@ export default async function SeasonSetupPage() {
     ["Bankroll", `$${season.bankroll}`],
     ["Minimum bid", `$${season.min_bid}`],
     ["Winning tiers", String(season.tiers)],
-    ["Bidding opens", at(season.open_dow, season.open_time)],
     ["Bidding closes", at(season.close_dow, season.close_time)],
     ["Reminder", `${season.reminder_hours} hours before the close`],
     ["Previews count", season.previews_counted ? "Yes" : "No"],

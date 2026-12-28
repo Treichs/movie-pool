@@ -7,6 +7,12 @@ const torontoTime = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
+const torontoDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Toronto",
+  month: "short",
+  day: "numeric",
+});
+
 const calendarDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
   month: "short",
@@ -15,6 +21,9 @@ const calendarDate = new Intl.DateTimeFormat("en-US", {
 
 /** A moment in Toronto. Say "Toronto time" beside it. */
 export const formatTorontoTime = (iso: string) => torontoTime.format(new Date(iso));
+
+/** The day a moment falls on in Toronto. */
+export const formatTorontoDate = (iso: string) => torontoDate.format(new Date(iso));
 
 /** A `date` column, which has no time or zone. */
 export const formatDate = (date: string) => calendarDate.format(new Date(date));

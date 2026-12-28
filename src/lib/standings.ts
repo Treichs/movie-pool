@@ -16,7 +16,7 @@ export type { AwardHolder, PlayerSeason, SeasonView, Totals } from "@/lib/game/s
 
 const SEASON = `id, name, bankroll, min_bid, buy_in, dessert_penalty, ended_at,
   season_payouts(place, percent),
-  weeks(id, number, weekend_of, opens_at, closes_at,
+  weeks(id, number, weekend_of, closes_at,
     films(id, title, poster_path, removed_at, gross_m, tomatometer))` as const;
 
 /** The running season first, then ended ones, the latest first. */

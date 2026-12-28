@@ -23,9 +23,9 @@ question is not answered there, surface it — do not invent an answer.
 - **One league, one open season.** Everyone on the allowlist plays every season,
   and an ended season is read-only. There is no league table and no roster.
 - **One commissioner, who also bids** and gets no early sight of anything.
-- **The clock decides open and closed.** A week stores two timestamps and every
-  check compares them with the time now. Never store a status, and never make a
-  scheduled job responsible for opening or closing.
+- **The clock decides open and closed.** A week stores one timestamp, its close,
+  and every check compares it with the time now. Never store a status, and never
+  make a scheduled job responsible for closing.
 - **Winners, money and standings are derived, never stored.** The database decides
   winners and remaining budget; `src/lib/game` computes points, awards and
   payouts from them. Never add a second calculation of either. Removing a film

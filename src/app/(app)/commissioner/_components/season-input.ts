@@ -1,7 +1,8 @@
-import { torontoInput } from "@/lib/toronto-time";
+import { fromTorontoInput, torontoInput } from "@/lib/toronto-time";
 import { fail, type Problems, settle } from "@/lib/action-result";
 import { ordinal } from "@/lib/format";
 import type { Split } from "@/lib/game/types";
+import { mondayEmailAt } from "@/lib/game/week";
 
 /** ISO weekdays: Monday is 1. */
 export const DAYS = [
@@ -22,8 +23,6 @@ export type SeasonInput = {
   bankroll: number;
   min_bid: number;
   tiers: number;
-  open_dow: number;
-  open_time: string;
   close_dow: number;
   close_time: string;
   reminder_hours: number;
@@ -51,10 +50,18 @@ export function splitMessage(total: number) {
 const LARGEST = 1_000_000;
 const MOST_WEEKS = 52;
 
-/** Minutes from a weekday's time to the Friday after it, as create_season counts. */
-const beforeFriday = (dow: number, time: string) => {
-  const [hours, minutes] = time.split(":").map(Number);
-  return (((11 - dow) % 7) + 1) * 24 * 60 - hours * 60 - minutes;
+/** The date a week closes on, given its release Friday, as create_season counts. */
+const closeDate = (friday: Date, dow: number) => {
+  const date = new Date(friday);
+  date.setUTCDate(date.getUTCDate() - (((11 - dow) % 7) + 1));
+  return date.toISOString().slice(0, 10);
+};
+
+/** Hours from the Monday email to the usual close, in a week with no clock change. */
+const afterMondayEmail = (dow: number, time: string) => {
+  const friday = new Date("2027-06-18T12:00:00Z");
+  const close = fromTorontoInput(`${closeDate(friday, dow)}T${time}`)!;
+  return (Date.parse(close) - mondayEmailAt(close).getTime()) / 3_600_000;
 };
 
 /** Reads the season form, refusing it for its first problem. */
@@ -126,28 +133,25 @@ function readSeason(form: FormData, now = new Date()) {
   }
   const tiers = whole("tiers", "number of winning tiers", 1);
 
-  const open_dow = day("open_dow");
-  const open_time = time("open_time", "opening");
   const close_dow = day("close_dow");
   const close_time = time("close_time", "closing");
-  const windowMinutes = beforeFriday(open_dow, open_time) - beforeFriday(close_dow, close_time);
-  if (windowMinutes <= 0) refuse("Bidding must open before it closes.", "close_time");
 
   if (!problems.starts_on && !problems.close_dow && !problems.close_time) {
     // The first week's close as Toronto wall-clock text, compared as text.
-    const firstClose = new Date(start);
-    firstClose.setUTCDate(firstClose.getUTCDate() - (((11 - close_dow) % 7) + 1));
-    if (`${firstClose.toISOString().slice(0, 10)}T${close_time}` <= torontoInput(now)) {
+    if (`${closeDate(start, close_dow)}T${close_time}` <= torontoInput(now)) {
       refuse("Bidding for that weekend has already closed. Choose a later Friday.", "starts_on");
     }
   }
   const reminder_hours = whole("reminder_hours", "reminder", 1);
-  // A reminder at or before the open would go out before anyone can bid.
-  if (!problems.close_time && reminder_hours * 60 >= windowMinutes) {
-    refuse(
-      `The reminder must come after bidding opens: fewer than ${Math.ceil(windowMinutes / 60)} hours before the close.`,
-      "reminder_hours"
-    );
+  // A reminder at or before the Monday email would never be sent.
+  if (!problems.close_dow && !problems.close_time) {
+    const hours = afterMondayEmail(close_dow, close_time);
+    if (reminder_hours >= hours) {
+      refuse(
+        `The reminder must come after the Monday email: fewer than ${Math.ceil(hours)} hours before the close.`,
+        "reminder_hours"
+      );
+    }
   }
 
   const buy_in = whole("buy_in", "buy-in", 0);
@@ -164,8 +168,6 @@ function readSeason(form: FormData, now = new Date()) {
     bankroll,
     min_bid,
     tiers,
-    open_dow,
-    open_time,
     close_dow,
     close_time,
     reminder_hours,

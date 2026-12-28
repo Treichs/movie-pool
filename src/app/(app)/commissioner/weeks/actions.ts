@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 
-import { parseWeekTimes, searchProblems } from "./_components/week-input";
+import { parseWeekClose, searchProblems } from "./_components/week-input";
 import { type ActionResult, fail, ok, settle } from "@/lib/action-result";
 import { dbFailure } from "@/lib/db-failure";
 import { serverAction } from "@/lib/server-action";
@@ -75,22 +75,62 @@ export const removeFilm = serverAction(async (form: FormData): Promise<ActionRes
   return ok(undefined, "Removed. Every winner is refunded.");
 });
 
-/** Moves a week's open, close, or both. Times arrive as Toronto wall-clock time. */
-export const setWeekTimes = serverAction(async (form: FormData): Promise<ActionResult> => {
+/** Moves a week's close, which arrives as Toronto wall-clock time. */
+export const setWeekClose = serverAction(async (form: FormData): Promise<ActionResult> => {
   const { supabase } = await requireCommissioner();
   const weekId = String(form.get("week") ?? "");
   if (!isUuid(weekId)) return fail("That week does not exist.");
 
-  const times = parseWeekTimes(form);
-  if (!times.ok) return times;
+  const closesAt = parseWeekClose(form);
+  if (!closesAt.ok) return closesAt;
 
-  const { error } = await supabase.rpc("set_week_times", {
+  const { error } = await supabase.rpc("set_week_close", {
     week_id: weekId,
-    opens_at: times.data.opensAt,
-    closes_at: times.data.closesAt,
+    closes_at: closesAt.data,
   });
   if (error) return dbFailure(error);
 
   refresh();
-  return ok(undefined, "Times saved.");
+  return ok(undefined, "Time saved.");
+});
+
+/** Closes the week that closes next, which reveals its bids. */
+export const closeWeek = serverAction(async (form: FormData): Promise<ActionResult> => {
+  const { supabase } = await requireCommissioner();
+  const weekId = String(form.get("week") ?? "");
+  if (!isUuid(weekId)) return fail("That week does not exist.");
+
+  const week = await supabase.from("weeks").select("number").eq("id", weekId).maybeSingle();
+  if (week.error) return dbFailure(week.error);
+  if (!week.data) return fail("That week does not exist.");
+
+  const { error } = await supabase.rpc("close_week", { week_id: weekId });
+  if (error) return dbFailure(error);
+
+  refresh();
+  return ok(undefined, `Week ${week.data.number} is closed.`);
+});
+
+/** Moves a film to another open week, and its bids with it. */
+export const moveFilm = serverAction(async (form: FormData): Promise<ActionResult> => {
+  const { supabase } = await requireCommissioner();
+  const filmId = String(form.get("film") ?? "");
+  const weekId = String(form.get("week") ?? "");
+  if (!isUuid(filmId)) return fail("That film does not exist.");
+  if (!isUuid(weekId)) return fail("Choose a week.");
+
+  const [film, week] = await Promise.all([
+    supabase.from("films").select("title").eq("id", filmId).maybeSingle(),
+    supabase.from("weeks").select("number").eq("id", weekId).maybeSingle(),
+  ]);
+  if (film.error) return dbFailure(film.error);
+  if (week.error) return dbFailure(week.error);
+  if (!film.data) return fail("That film does not exist.");
+  if (!week.data) return fail("That week does not exist.");
+
+  const { error } = await supabase.rpc("move_film", { film_id: filmId, week_id: weekId });
+  if (error) return dbFailure(error);
+
+  refresh();
+  return ok(undefined, `${film.data.title} is on week ${week.data.number} now.`);
 });

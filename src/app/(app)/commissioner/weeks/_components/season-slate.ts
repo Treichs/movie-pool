@@ -11,7 +11,7 @@ export async function getSlate(supabase: SupabaseClient, now: Date) {
   const { data: season, error } = await supabase
     .from("seasons")
     .select(
-      `name, weeks(id, number, weekend_of, opens_at, closes_at,
+      `name, weeks(id, number, weekend_of, closes_at,
       films(id, tmdb_id, title, poster_path, release_date, removed_at))`
     )
     .is("ended_at", null)

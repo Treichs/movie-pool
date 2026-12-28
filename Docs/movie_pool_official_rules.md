@@ -13,10 +13,10 @@ supersedes: none
  
 ## 1. Overview
  
-The Movie Pool is a season-long competition in which players use a fixed budget of fake money to bid for ownership of films opening on the upcoming weekend. Owned films earn points based on their opening-weekend box office and their Rotten Tomatoes score. The player with the most total points at the end of the season wins.
+The Movie Pool is a season-long competition in which players use a fixed budget of fake money to bid for ownership of films opening each weekend. Owned films earn points based on their opening-weekend box office and their Rotten Tomatoes score. The player with the most total points at the end of the season wins.
  
 - **Players:** any number. The game does not depend on a particular roster size — how many people play is a fact about a league, not a rule of the game.
-- **Commissioner:** runs the pool — sets the slate, adjusts a week's bidding times when needed, and records results. A league has **exactly one** commissioner, who can **hand the role to another player**; the league is never without one. **The commissioner also plays** — they bid and score like any other player, and see no more of a sealed bid than anyone else.
+- **Commissioner:** runs the pool — sets the slate, moves a week's close when needed, and records results. A league has **exactly one** commissioner, who can **hand the role to another player**; the league is never without one. **The commissioner also plays** — they bid and score like any other player, and see no more of a sealed bid than anyone else.
 - **Season length:** variable, and chosen by the commissioner **when the season is created**. It is fixed for that season once set. Generally 3–4 months. **[Configurable]**
 - **One season at a time.** A league runs a single season at once; the next begins after the current one ends. Seasons therefore run **back to back**, not once a year — Seasons 31, 32 and 33 ran September–December, December–April and April–August, each starting the week after the last one finished.
 - **Currency:** Fake dollars. No real money changes hands for gameplay.
@@ -43,12 +43,12 @@ The Movie Pool is a season-long competition in which players use a fixed budget 
 - Every player begins the season with a bankroll of **$100**. **[Configurable]**
 - The budget is for the **entire season** and is **never replenished or reset**.
 - Money is spent only by winning films (see Bidding). A player's spent dollars plus remaining dollars always equal their starting bankroll.
-- A player may never bid more money than they currently have remaining. When bidding on multiple films in one week, this cap applies to the **sum** of those bids (see §4).
+- A player may never bid more money than they currently have remaining. This cap applies to the **sum** of all of their bids on weeks that haven't closed (see §4).
 ---
  
 ## 3. Film Eligibility (The Slate)
  
-Each week the commissioner publishes the **slate**: the films opening that weekend that are eligible to be bid on.
+The commissioner publishes each week's **slate**: the films opening that weekend that are eligible to be bid on.
  
 - **Release type:** A film belongs on the slate if it is opening in **wide release** that weekend. This is the commissioner's judgement, not a setting: they build the slate week by week, and the release dates and types the film catalogue carries are there to inform that judgement, not to enforce it.
 - **Reclassified films:** A film placed on the slate and later judged not to have been a real wide opening — a title billed as a wide release that in fact opened limited, say:
@@ -76,9 +76,9 @@ Each week the commissioner publishes the **slate**: the films opening that weeke
 >
 > **What carries over unchanged:** the refund path again. A film that should not have been on the slate is removed and refunds every bid in full.
 
-**Adding films mid-season:** The slate is not fixed when the season begins. The commissioner may add films to the season **at any point during the season** — as release schedules firm up, or as titles are announced — but only ever **forward**, to a week whose bidding has not yet closed. A film is always added to the week in which it is scheduled to open.
+**Adding films mid-season:** The slate is not fixed when the season begins. The commissioner may add films to the season **at any point during the season** — as release schedules firm up, or as titles are announced — but only ever **forward**, to a week whose bidding has not yet closed. A film is added to the week in which it is scheduled to open; if that changes, it can be moved (below).
 
-Concretely, a week accepts new films before its bidding opens *or* while bidding is open — the latter so a **late-announced wide release** can still join the weekend it actually opens on. Once bidding closes, the week's slate is final: films can never be added retroactively to a week that has closed or been scored. Those weeks are history.
+Concretely, a week accepts new films until it closes, so a **late-announced wide release** can still join the weekend it actually opens on. If a film's opening moves to another weekend, the commissioner can move it there while both weeks are open. Once bidding closes, the week's slate is final: films can never be added retroactively to a week that has closed or been scored. Those weeks are history.
 
 **Commissioner removal (any reason):** The commissioner may also remove a film from the roster for other reasons (for example, it was added to the season in error). Any removal follows the same flow — the film scores for no one, and every player who bid on or won it is **fully refunded**.
 ---
@@ -89,16 +89,18 @@ Films are acquired through **blind sealed bids**. What is sealed is the whole bi
  
 - **Bidding is blind, entirely.** While a week is open, no one may see any bid's dollar amount, who has bid on a film, or even how many bids a film has drawn — not other players, and **not the commissioner**. A bid becomes visible to nobody but the player who placed it. Everything unseals at once when the week closes: every amount and every bidder, revealed together.
 - **The commissioner is treated exactly like a player.** Although the commissioner runs the week, they gain no early sight of amounts. This replaces the pool's earlier email-workflow arrangement, under which bids were mailed to the commissioner and a commissioner who also played could read every amount before placing their own.
-- **Bidding has fixed weekly times.** Each season sets a weekly **open** time and a weekly **close** time — by default **Monday 12:00 noon** and **Thursday 12:00 noon**, Toronto time. **[Configurable]** A bid is accepted only between the two.
+- **Every week is open from the start.** A week takes bids from the moment the season is created until that week closes. A week with no films yet has nothing to bid on until one is added.
+- **Each week closes at a set time.** Each season sets a weekly **close** time, by default **Thursday 12:00 noon**, Toronto time. **[Configurable]** Weeks close by themselves, in order.
 - **The close is the deadline.** It is **enforced by the application and is final**: when it arrives the week closes itself, every bid is revealed together, and no further bid is accepted for that week (see OQ-3).
-- **There is no late bid.** A player who has not bid on a film by the deadline does not own it. Nothing is held, queued, or accepted afterwards — missing the deadline costs the week, not the season.
-- **The weekly rhythm runs itself.** Every week, the first included, opens and closes at its set times without anyone acting. Between a close and the next open, **no week is open**, and two weeks are never open at once. A week with no films on its slate does not open; if a film is added before that week's close, it can be bid on during what is left of the week's times.
-- **The commissioner may change the times of a single week** — the open, the close, or both, earlier or later. That includes pushing back the close of a week that is already open, as long as it is done **before the original close**. Once a week has closed, its times are final.
-- **Winners follow from the bids** as soon as a week closes (§4.1). Recording scores stays a commissioner act and **never holds up the next week's bidding**.
+- **There is no late bid.** A player who has not bid on a film by the deadline does not own it. Nothing is kept, queued, or accepted afterwards — missing the deadline costs the week, not the season.
+- **The commissioner may move a week's close**, earlier or later, until that week closes, as long as the weeks still close in order. The commissioner may also **close the next week early**, at once. That reveals every bid on that week and is final.
+- **Bids on weeks that haven't closed are held.** They count against what a player can bid on every other week, and the money is free again if the bid is lowered or cleared, loses, or its film is removed.
+- **The commissioner may move a film to another week that is still open.** Its bids move with it, and players can change them until the new week closes.
+- **Winners follow from the bids** as soon as a week closes (§4.1). Recording scores stays a commissioner act and **never holds up bidding on other weeks**.
 - **One bid per film.** A player may bid on **as many different films** in the week's slate as they wish.
 - **Whole dollars only. Minimum bid $1** **[Configurable]** — no fractional bids.
 - **A $0 bid is legal, and never wins.** Zero means "in for nothing": it records that a player looked at the film and declined it at any price, and it is never a winning amount no matter how few others bid. This exists so a player who has spent their bankroll can still take part in a week rather than disappearing from it. Any *non-zero* bid must clear the minimum — in a $1-minimum season the legal amounts are $0 or $1 and up.
-- A player cannot bid more than their remaining budget. **Total weekly exposure is capped:** the **sum of all of a player's bids in a week may not exceed their remaining budget**, so they can always afford every film they might win (this resolves OQ-1). Because money is spent only on films actually won, bids that lose cost nothing and are never deducted.
+- A player cannot bid more than their remaining budget. **Total exposure is capped:** the **sum of all of a player's bids on weeks that haven't closed may not exceed their remaining budget**, so they can always afford every film they might win (this resolves OQ-1). Because money is spent only on films actually won, bids that lose cost nothing and are never deducted.
 
 > **Rule change — 2026-12-21. Fixed weekly times replace one deadline.**
 >
@@ -109,6 +111,14 @@ Films are acquired through **blind sealed bids**. What is sealed is the whole bi
 > **Why:** a fixed open gives everyone the same bidding days every week. Moving a close is safe while bids are still sealed: nobody, the commissioner included, has seen anything that could favour them.
 >
 > **What this does not change:** bids stay sealed until the close, everything is revealed together, and there is still no late bid.
+
+> **Rule change — 2026-12-28. Every week is open from the start.**
+>
+> **What it was:** each season set a weekly open time and close time. One week was open at a time, and none between a close and the next open.
+>
+> **What it is now:** every week is open from the moment the season is created until it closes. The commissioner sets only when each week closes, and may close the next week early. The commissioner may also move a film to another open week, and its bids move with it.
+>
+> **Why:** players want to bid weeks ahead. It is safe because every bid stays sealed until its own week closes, and money bid on one open week can't be bid on another.
 
 ### 4.1 Determining Winners
  
@@ -238,6 +248,7 @@ Each player pays a buy-in, set per season. **[Configurable]** The app works out 
 - **Slate:** The set of eligible films opening in a given week.
 - **Blind sealed bid:** A bid hidden **in full** from everyone — the commissioner included — until the week closes. Neither the amount, nor the bidder's identity, nor the number of bids a film has drawn is visible to anyone but the bidder while bidding is open. All of it is revealed together at the close.
 - **Close:** The moment a week's bidding ends and every bid is revealed. It is the bid deadline (§4).
+- **Held:** money in a player's bids on weeks that haven't closed. It can't be bid on another week.
 - **Winning tiers:** How many distinct dollar amounts win a film. **3** by default, set per season (§4.1).
 - **Top N distinct bids:** The N highest unique dollar amounts bid on a film, where N is the season's winning tiers; all players at those amounts win.
 - **Tomatometer:** Rotten Tomatoes critic score, used as a decimal multiplier.
@@ -250,9 +261,9 @@ Each player pays a buy-in, set per season. **[Configurable]** The app works out 
  
 These do not block the rulebook but should be resolved before or during application design:
  
-- **OQ-1 — Multi-film budget exposure — RESOLVED:** A player's remaining budget is checked against the **sum of all their bids in a week** (worst-case exposure), so they can always afford every film they might win and can never be over-committed. Money is still deducted only for films actually won; losing bids cost nothing. See §2 and §4.
+- **OQ-1 — Multi-film budget exposure — RESOLVED:** A player's remaining budget is checked against the **sum of all their bids on weeks that haven't closed** (worst-case exposure), so they can always afford every film they might win and can never be over-committed. Money is still deducted only for films actually won; losing bids cost nothing. See §2 and §4.
 - **OQ-2 — Bid ties and identical amounts:** Confirmed that identical amounts tie into a winning tier. No further tie-break is applied. (Documented here for the app to enforce as-is unless changed.)
-- **OQ-3 — Late or missing bids — RESOLVED (2026-08-02, second revision — supersedes both earlier resolutions; extended 2026-12-21):** The weekly deadline is **system-enforced and final**. The deadline *is* the close: at that moment the week locks itself and every amount is revealed, so there is no window in which a late bid could exist and **no late-offer mechanism** (see §4). A missed deadline simply costs that week's films. The commissioner may move a week's close, later included, but only before the original close; once a week has closed it stays closed.
+- **OQ-3 — Late or missing bids — RESOLVED (2026-08-02, second revision — supersedes both earlier resolutions; extended 2026-12-21 and 2026-12-28):** The weekly deadline is **system-enforced and final**. The deadline *is* the close: at that moment the week locks itself and every amount is revealed, so there is no window in which a late bid could exist and **no late-offer mechanism** (see §4). A missed deadline simply costs that week's films. The commissioner may move a week's close, later included, or close the next week early, but only before that week closes; once a week has closed it stays closed.
   - The first resolution (advisory deadline, manual close as the only gate) applied through Season 33.
   - The second (enforced deadline plus sealed late offers awaiting commissioner acceptance) was written 2026-08-02 and never ran a season. It was withdrawn the same day: late offers only made sense while the deadline was soft *and* the close was manual, and making the close automatic removed both.
 - **OQ-4 — Awards / tie-breaks — RESOLVED, and extended 2026-08-12:** When an award has multiple tied recipients, the award's **monetary value is split equally among them** — a positive prize is divided; the Dessert Prize (a negative) splits the penalty across the tied worst-pickers.

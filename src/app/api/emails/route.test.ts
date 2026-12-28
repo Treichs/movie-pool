@@ -11,7 +11,9 @@ vi.mock("@/lib/email", () => ({ SITE_URL: "https://example.test", sendEmail: vi.
 
 const SECRET = "s3cret-value";
 const HOUR = 3_600_000;
-const iso = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+// Toronto is UTC-5 all week: the Monday email is due Jan 4 at 17:00Z.
+const NOW = new Date("2027-01-05T17:00:00Z");
+const iso = (hours: number) => new Date(NOW.getTime() + hours * HOUR).toISOString();
 
 type Row = Record<string, unknown>;
 type Db = {
@@ -30,8 +32,15 @@ function fakeAdmin(db: Db, events: unknown[][]) {
     let payload: unknown;
     let range: [number, number] | undefined;
     const builder: Record<string, unknown> = {};
-    for (const name of ["select", "eq", "is", "lte", "gt", "in", "order", "match"]) {
+    const filters: unknown[][] = [];
+    for (const name of ["select", "eq", "is", "gt", "order"]) {
       builder[name] = () => builder;
+    }
+    for (const name of ["in", "match"]) {
+      builder[name] = (...args: unknown[]) => {
+        filters.push(args);
+        return builder;
+      };
     }
     for (const name of ["insert", "delete"]) {
       builder[name] = (value: unknown) => {
@@ -50,7 +59,7 @@ function fakeAdmin(db: Db, events: unknown[][]) {
         return Promise.resolve({ error: db.insertError ?? null }).then(resolve);
       }
       if (op === "delete") {
-        events.push(["delete", table]);
+        events.push(["delete", table, ...filters]);
         return Promise.resolve({ error: db.deleteError ?? null }).then(resolve);
       }
       const rows = { weeks: db.weeks, players: db.players, email_log: db.log }[table] ?? [];
@@ -74,6 +83,7 @@ let events: unknown[][];
 let db: Db;
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   vi.stubEnv("CRON_SECRET", SECRET);
   events = [];
   db = {
@@ -82,7 +92,6 @@ beforeEach(() => {
       {
         id: "w1",
         number: 2,
-        opens_at: iso(-1),
         closes_at: iso(48),
         films: [
           { title: "Backrooms", removed_at: null },
@@ -94,7 +103,7 @@ beforeEach(() => {
       { id: "p1", email: "delivered@resend.dev" },
       { id: "p2", email: "delivered+two@resend.dev" },
     ],
-    log: [{ week_id: "w1", kind: "opens", player_id: "p2" }],
+    log: [{ week_id: "w1", kind: "monday", player_id: "p2" }],
   };
   vi.spyOn(clock, "now").mockReturnValue(0);
   vi.spyOn(clock, "sleep").mockResolvedValue();
@@ -108,6 +117,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.clearAllMocks();
@@ -139,14 +149,14 @@ test("each due email is logged first, then sent once with its idempotency key", 
   expect(await response.json()).toEqual({ sent: 1, failed: 0, stuck: 0 });
 
   expect(events).toEqual([
-    ["insert", { week_id: "w1", kind: "opens", player_id: "p1" }],
+    ["insert", [{ week_id: "w1", kind: "monday", player_id: "p1" }]],
     ["send", "delivered@resend.dev"],
   ]);
   const [, subject, html, key] = vi.mocked(sendEmail).mock.calls[0];
-  expect(subject).toBe("Bidding is open for week 2");
+  expect(subject).toBe("Week 2 closes Thu, Jan 7, 12:00 PM");
   expect(html).toContain("Backrooms");
   expect(html).not.toContain("Gone");
-  expect(key).toMatch(/^opens\/w1:p1\/[0-9a-f]{16}$/);
+  expect(key).toMatch(/^monday\/w1:p1\/[0-9a-f]{16}$/);
 });
 
 test("changed content is sent under a new idempotency key, the same content under the same", async () => {
@@ -168,9 +178,40 @@ test("a failed send removes its log row so the next run retries", async () => {
   const response = await call(`Bearer ${SECRET}`);
   expect(await response.json()).toEqual({ sent: 0, failed: 1, stuck: 0 });
   expect(events).toEqual([
-    ["insert", { week_id: "w1", kind: "opens", player_id: "p1" }],
-    ["delete", "email_log"],
+    ["insert", [{ week_id: "w1", kind: "monday", player_id: "p1" }]],
+    ["delete", "email_log", [{ week_id: "w1", player_id: "p1" }], ["kind", ["monday"]]],
   ]);
+});
+
+test("a late Monday email claims the reminder with it, and releases both if it fails", async () => {
+  db.weeks[0].closes_at = iso(2);
+  vi.mocked(sendEmail).mockImplementation(async (to) => {
+    events.push(["send", to]);
+    return { ok: false, error: "500" };
+  });
+  db.log = [];
+  db.players = [db.players[0]];
+  await call(`Bearer ${SECRET}`);
+  expect(events).toEqual([
+    [
+      "insert",
+      [
+        { week_id: "w1", kind: "monday", player_id: "p1" },
+        { week_id: "w1", kind: "reminder", player_id: "p1" },
+      ],
+    ],
+    ["send", "delivered@resend.dev"],
+    ["delete", "email_log", [{ week_id: "w1", player_id: "p1" }], ["kind", ["monday", "reminder"]]],
+  ]);
+});
+
+test("before a week's Monday noon, neither the log nor the players are read", async () => {
+  db.weeks[0].closes_at = iso(9 * 24);
+  const admin = fakeAdmin(db, events);
+  const from = vi.fn(admin.from);
+  vi.mocked(createAdminClient).mockReturnValue({ from } as unknown as ReturnType<typeof createAdminClient>);
+  expect(await (await call(`Bearer ${SECRET}`)).json()).toEqual({ sent: 0, failed: 0 });
+  expect(from.mock.calls.map(([table]) => table)).toEqual(["seasons", "weeks"]);
 });
 
 test("a row another run already logged is not sent again", async () => {
@@ -204,7 +245,7 @@ test("no new email is claimed once 40 seconds have passed", async () => {
   const response = await call(`Bearer ${SECRET}`);
   expect(await response.json()).toEqual({ sent: 1, failed: 0, stuck: 0 });
   expect(events).toEqual([
-    ["insert", { week_id: "w1", kind: "opens", player_id: "p1" }],
+    ["insert", [{ week_id: "w1", kind: "monday", player_id: "p1" }]],
     ["send", "delivered@resend.dev"],
   ]);
 });

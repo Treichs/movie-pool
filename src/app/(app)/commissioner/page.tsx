@@ -36,7 +36,7 @@ export default async function CommissionerPage() {
       href: "/commissioner/weeks",
       icon: ClapperboardIcon,
       title: "Films and weeks",
-      description: "Add films from TMDB, remove one, or move a week's bidding times.",
+      description: "Add, move or remove films, and set when each week closes.",
     },
     {
       href: "/commissioner/scores",

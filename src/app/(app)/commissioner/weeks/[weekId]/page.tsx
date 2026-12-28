@@ -6,7 +6,12 @@ import { FilmSearch } from "../_components/film-search";
 import { OpeningFilms, OpeningFilmsLoading } from "../_components/opening-films";
 import { getSlate } from "../_components/season-slate";
 import { WeekBadge } from "../_components/week-badge";
-import { RemoveFilmForm, WeekTimesForm } from "../_components/week-forms";
+import {
+  CloseWeekForm,
+  MoveFilmForm,
+  RemoveFilmForm,
+  WeekCloseForm,
+} from "../_components/week-forms";
 import { openingDays } from "../_components/week-input";
 import { Poster } from "@/components/poster";
 import { TextLink } from "@/components/text-link";
@@ -34,6 +39,12 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
   if (!slate || !week) notFound();
 
   const closed = week.state === "closed";
+  const open = slate.weeks
+    .filter(({ state }) => state === "open")
+    .sort((a, b) => Date.parse(a.closes_at) - Date.parse(b.closes_at))
+    .map(({ id, number, closes_at }) => ({ id, number, closes_at }));
+  const closesNext = open[0]?.id === week.id;
+  const otherOpen = open.filter(({ id }) => id !== week.id);
   const onSlate = Object.fromEntries(
     slate.weeks.flatMap(({ number, films }) =>
       films.filter((film) => film.removed_at === null).map((film) => [film.tmdb_id, number])
@@ -62,26 +73,27 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2>Bidding</h2>
+            <h2 id="bidding" tabIndex={-1}>
+              Bidding
+            </h2>
           </CardTitle>
           <CardDescription>
             {closed
-              ? "Bidding has closed, so these times can't change."
-              : "The week opens and closes by itself at these times."}
+              ? "Bidding has closed, so this time can't change."
+              : "The week closes by itself at this time."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {closed ? (
-            <p>
-              Opened {formatTorontoTime(week.opens_at)}. Closed{" "}
-              {formatTorontoTime(week.closes_at)}.
-            </p>
+            <p>Closed {formatTorontoTime(week.closes_at)}.</p>
           ) : (
-            <WeekTimesForm
+            <WeekCloseForm
               // A fresh form once a save comes back, showing what was stored.
-              key={`${week.opens_at}\n${week.closes_at}`}
+              key={week.closes_at}
               week={week}
-            />
+            >
+              {closesNext && <CloseWeekForm week={{ id: week.id, number: week.number }} />}
+            </WeekCloseForm>
           )}
         </CardContent>
       </Card>
@@ -89,7 +101,9 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2>On this week</h2>
+            <h2 id="on-this-week" tabIndex={-1}>
+              On this week
+            </h2>
           </CardTitle>
           {closed && (
             <CardDescription>
@@ -100,7 +114,7 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
         <CardContent>
           {week.films.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {closed ? "No films." : "None yet. A week with no films does not open."}
+              {closed ? "No films." : "None yet."}
             </p>
           ) : (
             <ul className="-my-3 divide-y">
@@ -116,7 +130,15 @@ export default async function WeekPage({ params }: { params: Promise<{ weekId: s
                     </p>
                   </div>
                   {film.removed_at === null ? (
-                    <RemoveFilmForm film={film} />
+                    <div className="flex flex-wrap items-start gap-2">
+                      {!closed && otherOpen.length > 0 && (
+                        <MoveFilmForm
+                          film={{ id: film.id, title: film.title }}
+                          weeks={otherOpen}
+                        />
+                      )}
+                      <RemoveFilmForm film={film} />
+                    </div>
                   ) : (
                     <Badge variant="outline">Removed</Badge>
                   )}

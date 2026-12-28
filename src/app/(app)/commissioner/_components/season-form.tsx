@@ -95,18 +95,7 @@ export function SeasonForm({ startsOn, players }: { startsOn: string; players: n
               <FieldDescription>
                 Times are Toronto time, in the week before each release weekend.
               </FieldDescription>
-              <DayAndTime
-                prefix="open"
-                label="Bidding opens"
-                day="1"
-                errorFor={form.errorFor}
-              />
-              <DayAndTime
-                prefix="close"
-                label="Bidding closes"
-                day="4"
-                errorFor={form.errorFor}
-              />
+              <ClosingDayAndTime errorFor={form.errorFor} />
               <TextField
                 name="reminder_hours"
                 label="Reminder, hours before the close"
@@ -247,29 +236,18 @@ function TextField({
   );
 }
 
-function DayAndTime({
-  prefix,
-  label,
-  day,
-  errorFor,
-}: {
-  prefix: "open" | "close";
-  label: string;
-  day: string;
-  errorFor: ErrorFor;
-}) {
-  const [dayField, timeField] = [`${prefix}_dow`, `${prefix}_time`];
-  const error = errorFor(dayField) ?? errorFor(timeField);
+function ClosingDayAndTime({ errorFor }: { errorFor: ErrorFor }) {
+  const error = errorFor("close_dow") ?? errorFor("close_time");
   return (
     <FieldSet data-invalid={!!error}>
-      <FieldLegend variant="label">{label}</FieldLegend>
+      <FieldLegend variant="label">Bidding closes</FieldLegend>
       <div className="flex gap-2">
         <Field className="w-auto">
-          <FieldLabel htmlFor={dayField} className="sr-only">
-            {label}, day
+          <FieldLabel htmlFor="close_dow" className="sr-only">
+            Bidding closes, day
           </FieldLabel>
-          <Select name={dayField} defaultValue={day} items={DAY_ITEMS}>
-            <SelectTrigger id={dayField} className="w-36" aria-invalid={!!error}>
+          <Select name="close_dow" defaultValue="4" items={DAY_ITEMS}>
+            <SelectTrigger id="close_dow" className="w-36" aria-invalid={!!error}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -282,21 +260,21 @@ function DayAndTime({
           </Select>
         </Field>
         <Field className="w-auto">
-          <FieldLabel htmlFor={timeField} className="sr-only">
-            {label}, time
+          <FieldLabel htmlFor="close_time" className="sr-only">
+            Bidding closes, time
           </FieldLabel>
           <Input
-            id={timeField}
-            name={timeField}
+            id="close_time"
+            name="close_time"
             type="time"
             defaultValue="12:00"
             aria-invalid={!!error}
-            aria-describedby={error ? `${prefix}-error` : undefined}
+            aria-describedby={error ? "close-error" : undefined}
             className="w-32"
           />
         </Field>
       </div>
-      <FieldError id={`${prefix}-error`}>{error}</FieldError>
+      <FieldError id="close-error">{error}</FieldError>
     </FieldSet>
   );
 }

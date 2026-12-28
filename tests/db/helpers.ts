@@ -6,8 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 import { expect } from "vitest";
 
 import { nextFriday } from "@/app/(app)/commissioner/_components/season-input";
-import { fromTorontoInput } from "@/app/(app)/commissioner/weeks/_components/week-input";
 import type { Database, SupabaseClient } from "@/lib/supabase";
+import { fromTorontoInput } from "@/lib/toronto-time";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const testRef = process.env.TEST_SUPABASE_REF;
@@ -168,12 +168,12 @@ export async function startSeason(commissioner: SupabaseClient, settings = {}) {
   return { seasonId, weekIds: weeks.map((week) => week.id) };
 }
 
-/** Moves a week's window past every rule, in hours from now. */
-export async function moveWeek(weekId: string, opens: number, closes: number) {
+/** Moves a week's close past every rule, in hours from now. */
+export async function moveWeek(weekId: string, closes: number) {
   ok(
     await admin
       .from("weeks")
-      .update({ opens_at: fromNow(opens), closes_at: fromNow(closes) })
+      .update({ closes_at: fromNow(closes) })
       .eq("id", weekId)
       .select()
   );

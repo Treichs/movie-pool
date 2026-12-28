@@ -22,6 +22,7 @@ let bidderClient: SupabaseClient;
 
 let seasonId: string;
 let week1: string;
+let week2: string;
 let filmId: string;
 
 beforeAll(async () => {
@@ -32,14 +33,13 @@ beforeAll(async () => {
   bidderClient = await signIn(bidder);
 });
 
-// Every test starts with week 1 open and an $11 bid on its one film.
+// Every test starts with every week open and an $11 bid on week 1's one film.
 beforeEach(async () => {
   await resetSeasons();
   ({
     seasonId,
-    weekIds: [week1],
+    weekIds: [week1, week2],
   } = await startSeason(commissionerClient));
-  await moveWeek(week1, -2, 2);
   filmId = await addFilm(commissionerClient, week1, "Backrooms");
   ok(
     await bidderClient.rpc("place_bids", {
@@ -89,8 +89,61 @@ test("a film can't join a season twice, a closed week, or a week that isn't ther
   await expectRefusal(add(week1, 900), "Stray is already in this season.");
   await expectRefusal(add(seasonId, 901), "That week does not exist.");
 
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
   await expectRefusal(add(week1, 901), "has closed");
+});
+
+test("a film moves only between two open weeks of its season", async () => {
+  const move = (week_id: string, film_id = filmId) =>
+    commissionerClient.rpc("move_film", { film_id, week_id });
+  const weekOf = async () =>
+    ok(await admin.from("films").select("week_id").eq("id", filmId).single()).week_id;
+
+  await expectRefusal(move(week1), "Backrooms is already on week 1.");
+  await expectRefusal(move(seasonId), "That week does not exist.");
+  await expectRefusal(move(week2, seasonId), "That film does not exist.");
+
+  const removed = ok(await add(week1, 900));
+  ok(await commissionerClient.rpc("remove_film", { film_id: removed }));
+  await expectRefusal(move(week2, removed), "Stray was removed, so it can't be moved.");
+
+  await moveWeek(week2, -1);
+  await expectRefusal(
+    move(week2),
+    "Bidding for week 2 has closed, so no film can move to it."
+  );
+  await moveWeek(week2, 48);
+  await moveWeek(week1, -1);
+  await expectRefusal(
+    move(week2),
+    "Bidding for week 1 has closed, so its films can't change."
+  );
+  await moveWeek(week1, 24);
+  expect(await weekOf()).toBe(week1);
+
+  ok(await move(week2));
+  expect(await weekOf()).toBe(week2);
+});
+
+test("a film can't move to another season, or once its season has ended", async () => {
+  ok(
+    await admin
+      .from("seasons")
+      .update({ ended_at: new Date().toISOString() })
+      .eq("id", seasonId)
+      .select()
+  );
+  const { weekIds } = await startSeason(commissionerClient);
+  const next = await addFilm(commissionerClient, weekIds[0], "Next");
+
+  await expectRefusal(
+    commissionerClient.rpc("move_film", { film_id: next, week_id: week2 }),
+    "Next can only move to a week of its own season."
+  );
+  await expectRefusal(
+    commissionerClient.rpc("move_film", { film_id: filmId, week_id: week2 }),
+    "This season has ended."
+  );
 });
 
 test("a removed film refunds its winners", async () => {
@@ -101,7 +154,7 @@ test("a removed film refunds its winners", async () => {
         player_id: bidder.id,
       })
     );
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
   expect(await remaining()).toBe(89);
   expect(
     ok(await bidderClient.rpc("season_bids", { p_season_id: seasonId }))
@@ -125,7 +178,7 @@ test("a removed film refunds its winners", async () => {
 });
 
 test("a score is pending without a Tomatometer, then locks, and can be corrected", async () => {
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
 
   ok(await score(81.4, null));
   expect(await film()).toMatchObject({
@@ -155,14 +208,18 @@ test("a score is pending without a Tomatometer, then locks, and can be corrected
 test("a score needs a closed week and a gross", async () => {
   await expectRefusal(score(81.4, 89), "hasn't closed yet");
 
-  await moveWeek(week1, -2, -1);
+  await moveWeek(week1, -1);
   await expectRefusal(score(null, 89), "Enter the opening weekend gross.");
   expect(await film()).toMatchObject({ gross_m: null, tomatometer: null });
 });
 
-test("a plain player can't add, remove or score a film", async () => {
-  await moveWeek(week1, -2, -1);
+test("a plain player can't add, move, remove or score a film", async () => {
   await expectRefusal(add(week1, 900, bidderClient), "Only the commissioner");
+  await expectRefusal(
+    bidderClient.rpc("move_film", { film_id: filmId, week_id: week2 }),
+    "Only the commissioner"
+  );
+  await moveWeek(week1, -1);
   await expectRefusal(
     bidderClient.rpc("remove_film", { film_id: filmId }),
     "Only the commissioner"

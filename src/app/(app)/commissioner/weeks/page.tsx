@@ -45,7 +45,7 @@ export default async function WeeksPage() {
       <header className="flex flex-col gap-1">
         <h1 className="page-title">Films and weeks</h1>
         <p className="measure text-sm text-muted-foreground">
-          {slate.name}. Choose a week to set its films and bidding times. All times are Toronto
+          {slate.name}. Choose a week to set its films and when it closes. All times are Toronto
           time.
         </p>
       </header>
@@ -62,15 +62,8 @@ export default async function WeeksPage() {
   );
 }
 
-const TIME = {
-  upcoming: ["Opens", "opens_at"],
-  open: ["Closes", "closes_at"],
-  closed: ["Closed", "closes_at"],
-} as const;
-
 function WeekRow({ week }: { week: SlateWeek }) {
   const films = week.films.filter((film) => film.removed_at === null);
-  const [verb, moment] = TIME[week.state];
 
   return (
     <li
@@ -120,7 +113,7 @@ function WeekRow({ week }: { week: SlateWeek }) {
           </span>
           <span className="md:block">
             <span className="md:hidden">. </span>
-            {verb} {formatTorontoTime(week[moment])}
+            {week.state === "open" ? "Closes" : "Closed"} {formatTorontoTime(week.closes_at)}
           </span>
         </p>
       </div>
