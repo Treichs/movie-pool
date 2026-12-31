@@ -14,8 +14,6 @@ question is not answered there, surface it — do not invent an answer.
 
 ## Working with Chris
 
-- **No coding background**, strong agentic-workflow experience. Explain concepts
-  and vernacular in plain language before asking him to decide.
 - **Do not assume.** Check the codebase or ask. A guess that compiles is still a guess.
 
 ## How the game maps to the app
@@ -71,8 +69,8 @@ exist. A count, an error or a loading state that hints at one is a defect.
 - The theme is dark only; [DESIGN.md](DESIGN.md) is its guide. White `--primary`
   is the action colour. Amber `--you` marks the signed-in player and nothing
   else. Change values in `src/app/globals.css`, never colours in a component.
-- For anything DESIGN.md does not cover, follow the `design-principles` skill.
-  Where the two disagree, DESIGN.md wins: suggest the change, don't make it.
+- Where the `design-principles` skill and DESIGN.md disagree, DESIGN.md wins:
+  suggest the change, don't make it.
 
 ## Database and tests
 
